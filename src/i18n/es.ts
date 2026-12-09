@@ -69,18 +69,19 @@ export const t = {
   bestScore: (n: number) => `Récord: ${n}`,
 
   // In game
-  streak: (n: number) => `Racha ×${n}`,
-  correct: "¡Correcto!",
-  wrong: "¡Uy! Era:",
   tapToContinue: "Toca para seguir",
   quit: "Salir",
   keepPlaying: "Seguir jugando",
   confirmQuit: "¿Salir de la partida? Perderás el progreso.",
-  ready: "¿Preparado?",
-  go: "¡Vamos!",
+  you: "Tú",
+  roundOf: (n: number, total: number) => `Ronda ${n} de ${total}`,
+  timeUp: "¡Tiempo!",
 
   // Results
   resultsTitle: "¡Fin de la partida!",
+  youWon: "¡Has ganado!",
+  yourPlace: (n: number) => `Has quedado ${n}º`,
+  ranking: "Clasificación",
   points: "puntos",
   newRecord: "¡Nuevo récord!",
   accuracy: "Aciertos",
@@ -91,15 +92,22 @@ export const t = {
   // Album
   albumTitle: "Álbum de animales",
   albumProgress: (have: number, total: number) => `${have} de ${total} descubiertos`,
-  albumHint: "Juega a El Arca para descubrir animales. Los raros salen con rachas largas.",
+  albumHint: "Recoge animales con tu arca en El Arca. Los más raros valen más puntos.",
+  pointsEach: (n: number) => `${n} pts`,
   unknown: "???",
   collected: (n: number) => `×${n}`,
 
   // El Arca
+  arkQuizIntro: (s: number) => `Tienes ${s} segundos: ¡acierta todas las que puedas! Cuantos más aciertos, más rápido navegará tu arca.`,
+  arkCorrectSoFar: "Aciertos:",
+  arkSpeed: "Velocidad",
+  arkSpeedsTitle: "¡A navegar! Velocidad de cada arca",
+  rightAnswers: (n: number) => (n === 1 ? "1 acierto" : `${n} aciertos`),
+  animalsCount: (n: number) => (n === 1 ? "1 animal" : `${n} animales`),
+  arkSteerHint: "Arrastra el dedo (o usa las flechas) para mover tu arca y recoger animales",
+  arkSail: "¡Navega!",
   arkAboard: "Animales a bordo",
-  arkPairs: "Parejas completas",
-  arkPair: (plural: string) => `¡Pareja de ${plural}! Puntos ×2`,
-  arkFlood: "¡Llega el diluvio! El arca zarpa…",
+  standingsAfter: (n: number) => `Clasificación tras la ronda ${n}`,
 
   mute: "Silenciar",
   unmute: "Activar sonido",

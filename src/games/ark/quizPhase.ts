@@ -1,0 +1,87 @@
+import type { Clock } from "../../engine/clock";
+import type { QuestionDeck } from "../../engine/deck";
+import { t } from "../../i18n/es";
+import { h } from "../../ui/dom";
+import { questionView } from "../../ui/questionView";
+import { sfx } from "../../ui/sfx";
+import { boltMeter } from "./panels";
+
+/**
+ * Timed quiz: answer as many questions as possible before the time runs out.
+ * Resolves with the number of right and total answers.
+ */
+export function runQuiz(
+  root: HTMLElement,
+  clock: Clock,
+  deck: QuestionDeck,
+  seconds: number,
+  roundLabel: string,
+): Promise<{ correct: number; answered: number }> {
+  return new Promise((resolve) => {
+    let left = seconds;
+    let correct = 0;
+    let answered = 0;
+    let done = false;
+    let lastTick = -1;
+
+    const timeFill = h("div", { class: "quiz-time-fill" });
+    const timeText = h("span", { class: "quiz-time-text" });
+    const countEl = h("b", null, "0");
+    const meterSlot = h("div", { class: "quiz-meter-bolts" }, boltMeter(0));
+    const stage = h("div", { class: "quiz-stage" });
+
+    root.replaceChildren(
+      h(
+        "div",
+        { class: "quiz-phase" },
+        h(
+          "div",
+          { class: "quiz-top" },
+          h("span", { class: "quiz-round" }, roundLabel),
+          h("div", { class: "quiz-time" }, timeFill, timeText),
+        ),
+        h("div", { class: "quiz-meter" }, h("span", null, t.arkCorrectSoFar, " ", countEl), meterSlot),
+        stage,
+      ),
+    );
+
+    const next = () => {
+      if (done) return;
+      stage.replaceChildren(questionView(deck.next(), onAnswer, { fast: true }));
+    };
+
+    function onAnswer(ok: boolean) {
+      if (done) return;
+      answered++;
+      if (ok) {
+        correct++;
+        countEl.textContent = String(correct);
+        meterSlot.replaceChildren(boltMeter(correct));
+        meterSlot.classList.remove("bump");
+        void meterSlot.offsetWidth;
+        meterSlot.classList.add("bump");
+      }
+      next();
+    }
+
+    const off = clock.onFrame((dt) => {
+      left = Math.max(0, left - dt);
+      timeFill.style.width = `${(left / seconds) * 100}%`;
+      timeText.textContent = String(Math.ceil(left));
+      const sec = Math.ceil(left);
+      if (sec <= 5 && sec > 0 && sec !== lastTick) {
+        lastTick = sec;
+        sfx.tick();
+      }
+      timeFill.classList.toggle("hurry", left <= 5);
+      if (left <= 0 && !done) {
+        done = true;
+        off();
+        stage.querySelectorAll("button").forEach((b) => (b.disabled = true));
+        resolve({ correct, answered });
+      }
+    });
+
+    next();
+  });
+}

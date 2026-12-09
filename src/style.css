@@ -740,24 +740,13 @@ h3 {
   cursor: default;
 }
 
-/* ---------- In-game HUD ---------- */
+/* ---------- In-game shared ---------- */
 .game {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
   position: relative;
-}
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: calc(10px + var(--safe-top)) 12px 10px;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
 }
 .hud-pill {
   background: rgba(255, 255, 255, 0.95);
@@ -778,7 +767,6 @@ h3 {
   font-size: 1.25rem;
 }
 .hud-pill.time {
-  margin-left: auto;
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
@@ -786,143 +774,6 @@ h3 {
   background: var(--danger);
   color: #fff;
   animation: pulse 1s infinite;
-}
-.hud-streak {
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(90deg, #ff7a2f, #ffb400);
-  border-radius: 999px;
-  padding: 6px 12px;
-  box-shadow: 0 3px 0 #c85f15;
-  transform: scale(0);
-  transition: transform 0.2s;
-  white-space: nowrap;
-}
-.hud-streak.on {
-  transform: scale(1);
-}
-.countdown {
-  margin: auto;
-  font-size: 3rem;
-  font-weight: 700;
-  color: #fff;
-  -webkit-text-stroke: 2px var(--ink);
-  paint-order: stroke fill;
-  text-shadow: 0 5px 0 var(--ink);
-}
-
-/* ---------- El Arca ---------- */
-.ark-scene {
-  position: relative;
-  height: clamp(190px, 34vh, 300px);
-  flex: none;
-  overflow: hidden;
-  background: linear-gradient(180deg, #6f8fb3 0%, #9fc3e3 70%, #b9dcf3 100%);
-}
-.ark-scene .cloud {
-  position: absolute;
-  background: #e9f1f8;
-  border-radius: 999px;
-  opacity: 0.9;
-  height: 34px;
-}
-.ark-scene .cloud::before {
-  content: "";
-  position: absolute;
-  width: 50%;
-  height: 160%;
-  left: 18%;
-  bottom: 20%;
-  border-radius: 50%;
-  background: inherit;
-}
-.ark-scene .c1 { width: 140px; top: 18%; left: 6%; animation: drift 26s linear infinite; }
-.ark-scene .c2 { width: 110px; top: 30%; left: 60%; animation: drift 34s linear infinite -10s; opacity: 0.75; }
-.ark-scene .c3 { width: 170px; top: 10%; left: 82%; animation: drift 30s linear infinite -20s; opacity: 0.8; }
-.rain {
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(105deg, transparent 0 22px, rgba(255, 255, 255, 0.45) 22px 23px, transparent 23px 46px);
-  background-size: 120px 120px;
-  animation: rain 0.6s linear infinite;
-  opacity: 0.6;
-}
-.ark-ship {
-  position: absolute;
-  left: 50%;
-  width: min(330px, 62vw);
-  transform: translateX(-50%);
-  transition: bottom 0.6s ease-out;
-  animation: float 3.2s ease-in-out infinite;
-  z-index: 2;
-}
-.ark-img {
-  width: 100%;
-  display: block;
-  position: relative;
-  z-index: 1;
-}
-.ark-deck {
-  position: absolute;
-  left: 2%;
-  right: 4%;
-  bottom: 50%;
-  height: 34%;
-  z-index: 2;
-}
-.deck-animal {
-  position: absolute;
-  bottom: 0;
-  width: 19%;
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.15));
-}
-.deck-animal.just-boarded {
-  animation: board 0.6s ease-out;
-}
-.ark-water {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 3;
-  transition: height 0.6s ease-out;
-  background: linear-gradient(180deg, #2f8fe0, #1e5fb0);
-}
-.wave {
-  position: absolute;
-  left: -50%;
-  width: 200%;
-  height: 22px;
-  top: -14px;
-  background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2780%27 height=%2720%27 viewBox=%270 0 80 20%27%3E%3Cpath fill=%27%232f8fe0%27 d=%27M0 10 Q20 0 40 10 T80 10 V20 H0z%27/%3E%3C/svg%3E") repeat-x;
-  background-size: 80px 22px;
-  animation: waves 3s linear infinite;
-}
-.wave-back {
-  top: -18px;
-  opacity: 0.5;
-  animation-duration: 5s;
-  animation-direction: reverse;
-}
-.ark-scene.splash .ark-water {
-  animation: splash 0.5s;
-}
-.ark-scene.sailing .ark-ship {
-  animation: sail 2.4s ease-in forwards;
-}
-.ark-stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 14px calc(18px + var(--safe-bottom));
-  background: linear-gradient(180deg, #1e5fb0 0%, #2c7bd0 100%);
-}
-.ark-sail {
-  margin: auto;
-  padding: 20px 26px;
-  font-size: 1.4rem;
-  font-weight: 700;
-  text-align: center;
 }
 .ark-overlay {
   position: fixed;
@@ -938,67 +789,289 @@ h3 {
 .ark-overlay.hidden {
   display: none;
 }
-.reveal {
-  --tone: var(--common);
-  width: min(320px, 100%);
-  padding: 18px 18px 14px;
-  text-align: center;
-  border: 6px solid var(--tone);
+
+/* ---------- El Arca ---------- */
+.ark-game {
+  background: linear-gradient(180deg, #2f8fe0 0%, #1e5fb0 100%);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
-.tone-common { --tone: var(--common); }
-.tone-rare { --tone: var(--rare); }
-.tone-epic { --tone: var(--epic); }
-.tone-legendary { --tone: var(--legendary); }
-.reveal-rarity {
-  display: inline-block;
-  background: var(--tone);
+.ark-quit {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: 12px;
+  z-index: 15;
+}
+.ark-game-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.phase-banner {
+  margin: auto;
+  width: min(460px, calc(100% - 40px));
+  text-align: center;
+  color: #fff;
+  cursor: pointer;
+}
+.phase-banner h2 {
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink);
+}
+.phase-banner p {
+  margin-top: 16px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 12px 16px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+}
+
+/* quiz phase */
+.quiz-phase {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(12px + var(--safe-top)) 14px calc(16px + var(--safe-bottom));
+  min-height: 0;
+}
+.quiz-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 52px;
+}
+.quiz-round {
   color: #fff;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-radius: 999px;
-  padding: 4px 14px;
+  white-space: nowrap;
 }
-.reveal-glow {
-  margin: 8px auto 0;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
+.quiz-time {
+  flex: 1;
+  position: relative;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.quiz-time-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd23f, #ffb400);
+}
+.quiz-time-fill.hurry {
+  background: var(--danger);
+}
+.quiz-time-text {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle, color-mix(in srgb, var(--tone) 35%, #fff) 0%, #fff 70%);
+  font-weight: 700;
+  color: var(--ink);
 }
-.tone-legendary .reveal-glow,
-.tone-epic .reveal-glow {
-  animation: glow 1.4s ease-in-out infinite;
+.quiz-meter {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-weight: 600;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
 }
-.reveal-glow img {
-  width: 170px;
-  height: 170px;
-  animation: hop 0.5s ease-out;
+.quiz-meter b {
+  font-size: 1.2rem;
 }
-.reveal-name {
-  font-size: 1.7rem;
+.quiz-meter-bolts.bump {
+  animation: pulse 0.3s;
+}
+.quiz-stage {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.bolts {
+  display: inline-flex;
+  gap: 1px;
+}
+.bolt {
+  width: 20px;
+  height: 20px;
+  color: #cfd9e6;
+}
+.bolt.on {
+  color: #ffb400;
+  filter: drop-shadow(0 1px 0 #c98a00);
+}
+
+/* sail phase */
+.sail-phase {
+  flex: 1;
+  position: relative;
+  min-height: 0;
+}
+.sail-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.sail-hud {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  left: 64px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+.sail-board {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  right: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 112px;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.9);
+  border-left: 5px solid var(--pc);
+  border-radius: 8px;
+  padding: 2px 8px 2px 5px;
+}
+.board-row.me {
+  background: #fff;
   font-weight: 700;
 }
-.reveal-points {
-  font-size: 1.5rem;
+.board-place {
   font-weight: 700;
-  color: var(--a3-d);
+  color: var(--ink-soft);
 }
-.reveal-pair {
-  margin-top: 6px;
+.board-name {
+  flex: 1;
+}
+.sail-banner {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  font-size: clamp(3rem, 16vw, 5rem);
   font-weight: 700;
   color: #fff;
-  background: var(--secondary);
-  border-radius: 12px;
-  padding: 6px 10px;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 var(--ink);
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.2s;
+  white-space: nowrap;
 }
-.reveal-hint {
-  margin-top: 10px;
+.sail-banner.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+.sail-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + var(--safe-bottom));
+  transform: translateX(-50%);
+  width: min(420px, calc(100% - 32px));
+  text-align: center;
+  font-weight: 600;
+  background: rgba(35, 48, 74, 0.85);
+  color: #fff;
+  border-radius: 14px;
+  padding: 10px 14px;
+  pointer-events: none;
+  animation: pulse 1.6s infinite;
+}
+
+/* panels between phases */
+.ark-panel {
+  width: min(440px, 100%);
+  padding: 20px 18px 14px;
+  text-align: center;
+}
+.ark-panel h2 {
+  font-size: 1.35rem;
+  margin-bottom: 14px;
+}
+.panel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f4f8fc;
+  border-radius: 14px;
+  padding: 8px 10px;
+  text-align: left;
+}
+.panel-row.me {
+  background: #fff3e6;
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.panel-sub {
+  flex: 1;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.panel-score {
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+.panel-hint {
+  margin-top: 12px;
   font-size: 0.85rem;
   color: var(--ink-soft);
 }
+.player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+}
+.player-chip img {
+  height: 30px;
+  transform: rotate(90deg);
+}
+.player-chip b {
+  color: var(--pc);
+}
+.place {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: #dfe7f1;
+  color: var(--ink);
+}
+.place-1 { background: #ffc93c; }
+.place-2 { background: #d5dde8; }
+.place-3 { background: #f0b27a; }
 
 /* ---------- Results ---------- */
 .results .content {
@@ -1098,6 +1171,40 @@ h3 {
   font-size: 0.78rem;
   font-weight: 600;
 }
+.ranking {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ranking h2 {
+  font-size: 1.2rem;
+  margin-bottom: 4px;
+}
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f4f8fc;
+  border-left: 6px solid var(--pc);
+  border-radius: 12px;
+  padding: 6px 12px 6px 8px;
+  text-align: left;
+}
+.rank-row.me {
+  background: #fff3e6;
+}
+.rank-row img {
+  height: 26px;
+  transform: rotate(90deg);
+}
+.rank-name {
+  flex: 1;
+  font-weight: 600;
+}
+.rank-row b {
+  font-size: 1.15rem;
+}
 .results-actions {
   width: min(360px, 100%);
   display: flex;
@@ -1163,6 +1270,12 @@ h3 {
   color: #fff;
   border-radius: 999px;
   padding: 2px 8px;
+}
+.slot-points {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
 .slot-count {
   position: absolute;

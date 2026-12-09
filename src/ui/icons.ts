@@ -18,3 +18,4 @@ export const ICON_TRASH = `<svg viewBox="0 0 24 24"><path fill="none" stroke="cu
 export const ICON_UP = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 15l6-6 6 6"/></svg>`;
 export const ICON_DOWN = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>`;
 export const ICON_CHECK = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+export const ICON_BOLT = `<svg viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M13.5 2L4.5 13.5h6l-1 8.5 9-11.5h-6z"/></svg>`;

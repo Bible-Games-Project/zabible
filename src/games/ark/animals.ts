@@ -1,46 +1,48 @@
 export type Rarity = 0 | 1 | 2 | 3;
 
-export const RARITIES: { name: string; points: number; tone: string }[] = [
-  { name: "Común", points: 10, tone: "common" },
-  { name: "Raro", points: 20, tone: "rare" },
-  { name: "Épico", points: 40, tone: "epic" },
-  { name: "Legendario", points: 80, tone: "legendary" },
+/** How often each rarity shows up on the water (weights add up to 100). */
+export const RARITIES: { name: string; tone: string; weight: number }[] = [
+  { name: "Común", tone: "common", weight: 52 },
+  { name: "Raro", tone: "rare", weight: 28 },
+  { name: "Épico", tone: "epic", weight: 14 },
+  { name: "Legendario", tone: "legendary", weight: 6 },
 ];
 
 export interface Animal {
   id: string;
   name: string;
-  plural: string;
   rarity: Rarity;
+  /** Points this animal is worth when an ark picks it up. */
+  points: number;
 }
 
 export const ANIMALS: Animal[] = [
-  { id: "sheep", name: "Oveja", plural: "ovejas", rarity: 0 },
-  { id: "goat", name: "Cabra", plural: "cabras", rarity: 0 },
-  { id: "hen", name: "Gallina", plural: "gallinas", rarity: 0 },
-  { id: "rabbit", name: "Conejo", plural: "conejos", rarity: 0 },
-  { id: "duck", name: "Pato", plural: "patos", rarity: 0 },
-  { id: "horse", name: "Caballo", plural: "caballos", rarity: 1 },
-  { id: "camel", name: "Camello", plural: "camellos", rarity: 1 },
-  { id: "donkey", name: "Burro", plural: "burros", rarity: 1 },
-  { id: "cow", name: "Vaca", plural: "vacas", rarity: 1 },
-  { id: "elephant", name: "Elefante", plural: "elefantes", rarity: 2 },
-  { id: "giraffe", name: "Jirafa", plural: "jirafas", rarity: 2 },
-  { id: "bear", name: "Oso", plural: "osos", rarity: 2 },
-  { id: "lion", name: "León", plural: "leones", rarity: 3 },
-  { id: "dove", name: "Paloma", plural: "palomas", rarity: 3 },
+  { id: "hen", name: "Gallina", rarity: 0, points: 3 },
+  { id: "duck", name: "Pato", rarity: 0, points: 3 },
+  { id: "rabbit", name: "Conejo", rarity: 0, points: 4 },
+  { id: "sheep", name: "Oveja", rarity: 0, points: 5 },
+  { id: "goat", name: "Cabra", rarity: 0, points: 5 },
+  { id: "donkey", name: "Burro", rarity: 1, points: 8 },
+  { id: "horse", name: "Caballo", rarity: 1, points: 10 },
+  { id: "cow", name: "Vaca", rarity: 1, points: 10 },
+  { id: "camel", name: "Camello", rarity: 1, points: 12 },
+  { id: "bear", name: "Oso", rarity: 2, points: 18 },
+  { id: "giraffe", name: "Jirafa", rarity: 2, points: 20 },
+  { id: "elephant", name: "Elefante", rarity: 2, points: 25 },
+  { id: "lion", name: "León", rarity: 3, points: 40 },
+  { id: "dove", name: "Paloma", rarity: 3, points: 50 },
 ];
 
-export const animalImg = (id: string) => `${import.meta.env.BASE_URL}img/animals/${id}.webp`;
-export const ARK_IMG = `${import.meta.env.BASE_URL}img/ark.webp`;
+const base = import.meta.env.BASE_URL;
+export const animalImg = (id: string) => `${base}img/animals/${id}.webp`;
+export const ARK_IMG = `${base}img/ark.webp`;
+export const ISLAND_IMG = `${base}img/island.webp`;
+export const arkTopImg = (color: string) => `${base}img/ark-top-${color}.webp`;
 
-/** Longer streaks make rarer animals more likely. Weights always add up to 100. */
-export function rollAnimal(streak: number): Animal {
-  const s = Math.min(Math.max(streak - 1, 0), 6);
-  const weights = [62 - 7 * s, 28 + 2 * s, 8 + 3.5 * s, 2 + 1.5 * s];
+export function randomAnimal(): Animal {
   let r = Math.random() * 100;
   let rarity = 0;
-  while (rarity < 3 && r >= weights[rarity]) r -= weights[rarity++];
+  while (rarity < 3 && r >= RARITIES[rarity].weight) r -= RARITIES[rarity++].weight;
   const pool = ANIMALS.filter((a) => a.rarity === rarity);
   return pool[Math.floor(Math.random() * pool.length)];
 }

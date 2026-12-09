@@ -8,7 +8,7 @@ export const GAMES: GameDef[] = [
   {
     id: "ark",
     title: "El Arca",
-    tagline: "Sube animales al arca antes del diluvio. ¡Las rachas traen animales raros!",
+    tagline: "Responde rápido para que tu arca navegue más deprisa y recoge más animales que las demás arcas.",
     cover: ARK_IMG,
     color: "#5bc0f8",
     ready: true,

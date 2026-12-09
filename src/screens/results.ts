@@ -19,7 +19,7 @@ export function resultsScreen(set: QuestionSet, game: GameDef, r: GameResult): H
       h(
         "div",
         { class: "card results-card pop-in" },
-        h("h1", null, t.resultsTitle),
+        h("h1", null, r.headline ?? t.resultsTitle),
         h("div", { class: "big-score" }, String(r.score), h("small", null, t.points)),
         isRecord ? h("div", { class: "record-badge" }, t.newRecord) : h("div", { class: "muted" }, t.bestScore(prevBest)),
         h(
@@ -28,6 +28,23 @@ export function resultsScreen(set: QuestionSet, game: GameDef, r: GameResult): H
           h("div", { class: "stat" }, h("b", null, `${r.correct}/${r.answered}`), h("span", null, `${t.accuracy} (${accuracy}%)`)),
           r.stats.map(([label, value]) => h("div", { class: "stat" }, h("b", null, value), h("span", null, label))),
         ),
+        r.ranking?.length
+          ? h(
+              "div",
+              { class: "ranking" },
+              h("h2", null, t.ranking),
+              r.ranking.map((p, i) =>
+                h(
+                  "div",
+                  { class: `rank-row${p.isMe ? " me" : ""}`, style: `--pc:${p.color}` },
+                  h("span", { class: `place place-${i + 1}` }, String(i + 1)),
+                  p.img ? h("img", { src: p.img, alt: "" }) : null,
+                  h("span", { class: "rank-name" }, p.name),
+                  h("b", null, String(p.score)),
+                ),
+              ),
+            )
+          : null,
         r.gallery?.length
           ? h(
               "div",

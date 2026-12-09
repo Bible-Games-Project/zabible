@@ -4,6 +4,10 @@ export interface GameResult {
   score: number;
   answered: number;
   correct: number;
+  /** Big line under the title, e.g. "¡Has ganado!". */
+  headline?: string;
+  /** Final scoreboard when the game has rivals. */
+  ranking?: { name: string; score: number; color: string; isMe: boolean; img?: string }[];
   /** Extra stat lines for the results screen, e.g. ["Animales", "12"]. */
   stats: [string, string][];
   /** Images shown on the results screen (e.g. collected animals). isNew marks first-time finds. */

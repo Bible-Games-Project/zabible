@@ -7,7 +7,11 @@ import { sfx } from "./sfx";
  * Shared question UI used by every game: question card plus up to four answer buttons.
  * Calls onAnswer once, after briefly showing which answer was right.
  */
-export function questionView(q: DealtQuestion, onAnswer: (correct: boolean) => void): HTMLElement {
+export function questionView(
+  q: DealtQuestion,
+  onAnswer: (correct: boolean) => void,
+  opts: { fast?: boolean } = {},
+): HTMLElement {
   let answered = false;
   const buttons = q.options.map((text, i) =>
     h(
@@ -32,7 +36,8 @@ export function questionView(q: DealtQuestion, onAnswer: (correct: boolean) => v
       else b.classList.add("is-dim");
     });
     ok ? sfx.correct() : sfx.wrong();
-    setTimeout(() => onAnswer(ok), ok ? 450 : 1300);
+    const delay = opts.fast ? (ok ? 250 : 900) : ok ? 450 : 1300;
+    setTimeout(() => onAnswer(ok), delay);
   }
 
   const long = q.text.length > 90 ? " long" : "";

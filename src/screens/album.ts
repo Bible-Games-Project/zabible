@@ -34,6 +34,7 @@ export function albumScreen(): HTMLElement {
             h("span", { class: "slot-rarity" }, r.name),
             h("img", { src: animalImg(a.id), alt: n ? a.name : "" }),
             h("figcaption", null, n ? a.name : t.unknown),
+            h("span", { class: "slot-points" }, t.pointsEach(a.points)),
             n ? h("span", { class: "slot-count" }, t.collected(n)) : null,
           );
         }),

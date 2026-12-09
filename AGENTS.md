@@ -84,6 +84,12 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `bun run build` runs `tsc` then `vite build`.
 - All player-facing text lives in `src/i18n/es.ts` (Spanish). Built-in question sets
   in `src/data/builtinSets.ts` are content and are written in Spanish.
+- Game design rule from the maintainer: games ALTERNATE phases — a timed quiz phase
+  (answer as many as possible), then a play phase whose advantage depends on the right
+  answers (in El Arca: ark speed). Never "one right answer = one reward" mixed together.
+- El Arca rivals are computer-controlled arks for now (`src/games/ark/players.ts`);
+  they are meant to be replaced by real players when live multiplayer exists.
+- Game timing goes through `Clock` (`src/engine/clock.ts`) so pausing freezes every phase.
 - Adding a minigame: create `src/games/<id>/`, implement `GameDef.start` from
   `src/games/types.ts` (use `QuestionDeck` + `questionView` for the questions), and
   register it in `src/games/registry.ts`. Results go through the shared results screen.
