@@ -2,11 +2,13 @@ import type { QuestionSet } from "../data/types";
 import type { GameDef, GameResult } from "../games/types";
 import type { LiveSession } from "../net/rooms";
 
+export type HubTab = "mine" | "discover" | "create";
+
 /** Every screen of the app. main.ts renders the current one. */
 export type Route =
   | { name: "home" }
-  | { name: "library" }
-  | { name: "editor"; set?: QuestionSet }
+  | { name: "library"; tab?: HubTab; solo?: boolean }
+  | { name: "editor"; set?: QuestionSet; fresh?: boolean }
   | { name: "pickGame"; set: QuestionSet }
   | { name: "play"; set: QuestionSet; game: GameDef }
   | { name: "results"; set: QuestionSet; game: GameDef; result: GameResult }

@@ -41,6 +41,8 @@ export interface RoomState {
 
 /** [spot id, animal id, x, y] */
 export type SpotTuple = [number, string, number, number];
+/** [spot id, player id, points earned] */
+export type PickTuple = [number, string, number];
 /** [player id, x, y, angle] */
 export type BoatTuple = [string, number, number, number];
 
@@ -70,8 +72,8 @@ export type ServerMsg =
       /** [player id, speed in world units per second] */
       speeds: [string, number][];
     }
-  /** ~10 times per second while sailing. p = pickups [spot id, player id]. */
-  | { t: "tick"; b: BoatTuple[]; p: [number, string][]; s: SpotTuple[] }
+  /** ~10 times per second while sailing. p = pickups [spot id, player id, points earned]. */
+  | { t: "tick"; b: BoatTuple[]; p: PickTuple[]; s: SpotTuple[] }
   | { t: "error"; code: "notfound" | "full" | "badkey" | "badname" }
   | { t: "kicked" }
   | { t: "closed" };

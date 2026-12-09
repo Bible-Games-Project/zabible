@@ -6,36 +6,35 @@
 export type Rarity = 0 | 1 | 2 | 3;
 
 /** How often each rarity shows up on the water (weights add up to 100). */
-export const RARITIES: { name: string; tone: string; weight: number }[] = [
-  { name: "Común", tone: "common", weight: 52 },
-  { name: "Raro", tone: "rare", weight: 28 },
-  { name: "Épico", tone: "epic", weight: 14 },
-  { name: "Legendario", tone: "legendary", weight: 6 },
+export const RARITIES: { tone: string; weight: number }[] = [
+  { tone: "common", weight: 52 },
+  { tone: "rare", weight: 28 },
+  { tone: "epic", weight: 14 },
+  { tone: "legendary", weight: 6 },
 ];
 
 export interface Animal {
   id: string;
-  name: string;
   rarity: Rarity;
   /** Points this animal is worth when an ark picks it up. */
   points: number;
 }
 
 export const ANIMALS: Animal[] = [
-  { id: "hen", name: "Gallina", rarity: 0, points: 3 },
-  { id: "duck", name: "Pato", rarity: 0, points: 3 },
-  { id: "rabbit", name: "Conejo", rarity: 0, points: 4 },
-  { id: "sheep", name: "Oveja", rarity: 0, points: 5 },
-  { id: "goat", name: "Cabra", rarity: 0, points: 5 },
-  { id: "donkey", name: "Burro", rarity: 1, points: 8 },
-  { id: "horse", name: "Caballo", rarity: 1, points: 10 },
-  { id: "cow", name: "Vaca", rarity: 1, points: 10 },
-  { id: "camel", name: "Camello", rarity: 1, points: 12 },
-  { id: "bear", name: "Oso", rarity: 2, points: 18 },
-  { id: "giraffe", name: "Jirafa", rarity: 2, points: 20 },
-  { id: "elephant", name: "Elefante", rarity: 2, points: 25 },
-  { id: "lion", name: "León", rarity: 3, points: 40 },
-  { id: "dove", name: "Paloma", rarity: 3, points: 50 },
+  { id: "hen", rarity: 0, points: 3 },
+  { id: "duck", rarity: 0, points: 3 },
+  { id: "rabbit", rarity: 0, points: 4 },
+  { id: "sheep", rarity: 0, points: 5 },
+  { id: "goat", rarity: 0, points: 5 },
+  { id: "donkey", rarity: 1, points: 8 },
+  { id: "horse", rarity: 1, points: 10 },
+  { id: "cow", rarity: 1, points: 10 },
+  { id: "camel", rarity: 1, points: 12 },
+  { id: "bear", rarity: 2, points: 18 },
+  { id: "giraffe", rarity: 2, points: 20 },
+  { id: "elephant", rarity: 2, points: 25 },
+  { id: "lion", rarity: 3, points: 40 },
+  { id: "dove", rarity: 3, points: 50 },
 ];
 
 export const animalById = (id: string) => ANIMALS.find((a) => a.id === id);
@@ -64,7 +63,7 @@ export const COLORS: [string, string][] = [
   ["gray", "#7c8796"],
 ];
 
-export const BOT_NAMES = ["Rut", "Samuel", "Ester", "Tobías", "Miriam", "Gedeón", "Débora", "Jonás", "Lidia", "Bernabé", "Ana", "Elías", "Sara", "Caleb", "Noemí", "Josué"];
+export const BOT_NAMES = ["Ruth", "Samuel", "Esther", "Tobias", "Miriam", "Gideon", "Deborah", "Jonah", "Lydia", "Barnabas", "Hannah", "Elijah", "Sarah", "Caleb", "Naomi", "Joshua"];
 
 export const ROUNDS = 3;
 export const QUIZ_SECONDS = 15;
@@ -76,15 +75,49 @@ export function simulateBotCorrect(skill: number): number {
   return Math.max(0, Math.min(10, Math.round(guess)));
 }
 
-/** Speed level 0..5 shown as lightning bolts. */
-export const speedLevel = (correct: number) => Math.min(5, Math.ceil(Math.min(correct, 10) / 2));
+/** Seconds you wait after a wrong answer before the next question. */
+export const WRONG_COOLDOWN = 2;
 
-/** Ark speed as a fraction of the arena's short side per second. */
-export const speedFactor = (correct: number) => 0.1 + 0.045 * Math.min(correct, 10);
+/**
+ * Ark speed as a fraction of the arena's short side per second. Every right answer
+ * (one lightning bolt each) adds speed, with smaller gains the more you have.
+ */
+export const speedFactor = (correct: number) => 0.1 + 0.5 * (1 - Math.exp(-Math.max(0, correct) / 7));
+
+/**
+ * Two by two, like in Noah's ark: the animal that completes a pair of the same species
+ * is worth three times its points, so the pair is worth double.
+ */
+export function pickPoints(points: number, alreadyHave: number): { points: number; pair: boolean } {
+  const pair = alreadyHave % 2 === 1;
+  return { points: pair ? points * 3 : points, pair };
+}
+
+/** Random, well spread starting places for the arks inside a w×h sea. */
+export function scatterStarts(n: number, w: number, h: number, margin: number): [number, number][] {
+  const out: [number, number][] = [];
+  const minGap = Math.min(margin * 3, Math.sqrt((w * h) / Math.max(1, n)) * 0.6);
+  for (let i = 0; i < n; i++) {
+    let best: [number, number] = [w / 2, h / 2];
+    let bestGap = -1;
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const x = margin + Math.random() * (w - 2 * margin);
+      const y = margin + Math.random() * (h - 2 * margin);
+      const gap = out.reduce((g, [ox, oy]) => Math.min(g, Math.hypot(ox - x, oy - y)), Infinity);
+      if (gap > bestGap) {
+        best = [x, y];
+        bestGap = gap;
+      }
+      if (gap >= minGap) break;
+    }
+    out.push(best);
+  }
+  return out;
+}
 
 // ---- Live rooms (world units; the camera scales them to the screen)
 
-export const MAX_PLAYERS = 30;
+export const MAX_PLAYERS = 100;
 export const ARK_W = 56;
 export const ARK_H = ARK_W * (220 / 129);
 export const ISLAND_R = 36;
@@ -100,7 +133,7 @@ export function worldSize(players: number): { w: number; h: number } {
 }
 
 /** How many animals are on the water at once. */
-export const wantedSpots = (players: number) => Math.min(70, Math.round(8 + players * 2.2));
+export const wantedSpots = (players: number) => Math.min(200, Math.round(8 + players * 2.2));
 
 /** Keeps an ark's center inside the sea. */
 export function clampToWorld(x: number, y: number, w: number, h: number): [number, number] {

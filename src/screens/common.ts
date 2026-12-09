@@ -1,5 +1,5 @@
 import { isMuted, setMuted } from "../data/storage";
-import { t } from "../i18n/es";
+import { t } from "../i18n";
 import { h, svg } from "../ui/dom";
 import { ICON_BACK, ICON_SOUND_OFF, ICON_SOUND_ON } from "../ui/icons";
 import { sfx } from "../ui/sfx";

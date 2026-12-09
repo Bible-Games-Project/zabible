@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "isolatedModules": true
   },
-  "include": ["src", "../src/net/protocol.ts", "../src/games/ark/rules.ts", "../src/data/types.ts"]
+  "include": ["src", "../src/net/protocol.ts", "../src/games/ark/rules.ts", "../src/data/types.ts", "../src/i18n/langs.ts"]
 }

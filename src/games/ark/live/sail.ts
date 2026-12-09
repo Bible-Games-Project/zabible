@@ -1,5 +1,5 @@
 import type { Clock } from "../../../engine/clock";
-import { t } from "../../../i18n/es";
+import { t } from "../../../i18n";
 import type { ClientMsg, PlayerInfo, ServerMsg } from "../../../net/protocol";
 import { h } from "../../../ui/dom";
 import { sfx } from "../../../ui/sfx";
@@ -312,17 +312,66 @@ export function liveSail(
     ctx.setLineDash([]);
     drawRipples(ctx, ripples, W0, H0, now);
     drawWakes(ctx, wakes, now);
-    drawSpots(ctx, [...spots.values()], now, ISLAND_R);
+    // On the host's whole-sea view a big room makes arks tiny: keep them readable.
+    const grow = meId ? 1 : Math.max(1, Math.min(3, 24 / (ARK_W * zoom)));
+    drawSpots(ctx, [...spots.values()], now, ISLAND_R * Math.min(grow, 1.8));
+    // Name tags: everybody nearby on a phone; on the host only the leaders when it is crowded.
+    const tagged = meId || boats.size <= 16 ? null : new Set(ranked([...info.values()]).slice(0, 5).map((p) => p.id));
     const arks = [...boats.values()]
       .filter((b) => info.has(b.id))
       .map((b) => {
         const p = info.get(b.id)!;
-        return { x: b.x, y: b.y, angle: b.angle, sprite: arkSprite(COLORS[p.color % COLORS.length][0]), css: cssOf(b.id), label: nameOf(b.id), me: b.id === meId };
+        const label = !tagged || tagged.has(b.id) ? nameOf(b.id) : "";
+        return { x: b.x, y: b.y, angle: b.angle, sprite: arkSprite(COLORS[p.color % COLORS.length][0]), css: cssOf(b.id), label, me: b.id === meId };
       });
     // my ark last so it is never hidden under another one
     arks.sort((a, b) => Number(a.me) - Number(b.me));
-    drawArks(ctx, arks, ARK_W);
-    drawFloats(ctx, floats, now, ISLAND_R * (meId ? 1 : 1.6));
+    drawArks(ctx, arks, ARK_W * grow);
+    drawFloats(ctx, floats, now, ISLAND_R * (meId ? 1 : 1.6 * grow));
+    if (meId) drawMinimap();
+  }
+
+  /** Small map in a corner when the sea is bigger than the screen. */
+  function drawMinimap() {
+    const vw = W / zoom;
+    const vh = (H - top()) / zoom;
+    if (vw >= W0 * 0.98 && vh >= H0 * 0.98) return;
+    const mw = Math.min(120, W * 0.3);
+    const s = mw / W0;
+    const mh = H0 * s;
+    const x0 = 10;
+    const y0 = H - mh - 10;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "rgba(12,48,96,0.72)";
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(x0, y0, mw, mh, 6);
+    ctx.fill();
+    ctx.stroke();
+    for (const sp of spots.values()) {
+      if (sp.takenBy || sp.animal.rarity < 2) continue;
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillRect(x0 + sp.x * s - 1.5, y0 + sp.y * s - 1.5, 3, 3);
+    }
+    for (const b of boats.values()) {
+      if (b.id === meId) continue;
+      ctx.fillStyle = cssOf(b.id);
+      ctx.fillRect(x0 + b.x * s - 1.5, y0 + b.y * s - 1.5, 3, 3);
+    }
+    ctx.strokeStyle = "rgba(255,255,255,0.6)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + (camX - vw / 2) * s, y0 + (camY - vh / 2) * s, vw * s, vh * s);
+    const me = boats.get(meId!);
+    if (me) {
+      ctx.fillStyle = cssOf(me.id);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x0 + me.x * s, y0 + me.y * s, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   return {
@@ -340,20 +389,21 @@ export function liveSail(
         } else Object.assign(b, { tx: x, ty: y, ta: r });
       }
       for (const id of boats.keys()) if (!seen.has(id)) boats.delete(id);
-      for (const [sid, pid] of msg.p) {
+      for (const [sid, pid, pts] of msg.p) {
         const s = spots.get(sid);
         const p = info.get(pid);
         if (!s || s.takenBy) continue;
         s.takenBy = boats.get(pid) ?? { x: s.x, y: s.y };
         s.takenAt = now;
+        const pair = pts > s.animal.points;
         if (p) {
-          p.score += s.animal.points;
+          p.score += pts;
           p.animals++;
         }
-        floats.push({ text: `+${s.animal.points}`, color: cssOf(pid), x: s.x, y: s.y - ISLAND_R, born: now });
+        floats.push({ text: pair ? t.pairPoints(pts) : `+${pts}`, color: cssOf(pid), x: s.x, y: s.y - ISLAND_R, born: now });
         if (pid === meId) {
           myCounts[s.animal.id] = (myCounts[s.animal.id] ?? 0) + 1;
-          sfx.reveal(s.animal.rarity);
+          pair ? sfx.correct() : sfx.reveal(s.animal.rarity);
         }
       }
       for (const [id, a, x, y] of msg.s) addSpot(id, a, x, y, now);

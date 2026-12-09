@@ -1,15 +1,16 @@
 import type { QuestionSet } from "../data/types";
 import { GAMES } from "../games/registry";
-import { t } from "../i18n/es";
+import { t } from "../i18n";
 import { h } from "../ui/dom";
 import { topBar } from "./common";
+import { isSoloMode } from "./library";
 import { go } from "./nav";
 
 export function pickGameScreen(set: QuestionSet): HTMLElement {
   return h(
     "main",
     { class: "screen pick-game" },
-    topBar(t.chooseGame, () => go({ name: "library" })),
+    topBar(t.chooseGame, () => go({ name: "library", solo: isSoloMode() })),
     h(
       "section",
       { class: "content" },
@@ -36,7 +37,7 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
                     "div",
                     { class: "game-actions" },
                     h("button", { class: "btn primary", onclick: () => go({ name: "play", set, game }) }, t.playSolo),
-                    game.live ? h("button", { class: "btn secondary", onclick: () => go({ name: "hostCreate", set }) }, t.hostRoom) : null,
+                    game.live && !isSoloMode() ? h("button", { class: "btn secondary", onclick: () => go({ name: "hostCreate", set }) }, t.hostRoom) : null,
                   )
                 : h("span", { class: "badge" }, t.comingSoon),
             ),

@@ -1,9 +1,10 @@
 import type { Clock } from "../../engine/clock";
-import { t } from "../../i18n/es";
+import { t } from "../../i18n";
 import { h } from "../../ui/dom";
 import { sfx } from "../../ui/sfx";
 import { randomAnimal, type Animal } from "./animals";
 import { ranked, speedFactor, type Player } from "./players";
+import { pickPoints, scatterStarts } from "./rules";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type FloatText, type Wake } from "./sailDraw";
 
 /** Space kept free at the top for the HUD, in CSS pixels. */
@@ -102,9 +103,11 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     const me = boats[0];
 
     resize();
-    boats.forEach((b, i) => {
-      b.x = ((i + 1) / (boats.length + 1)) * W;
-      b.y = H - arkW * 1.3;
+    // Everybody starts somewhere different each round.
+    scatterStarts(boats.length, W, H - HUD_SPACE, arkW).forEach(([x, y], i) => {
+      boats[i].x = x;
+      boats[i].y = y + HUD_SPACE;
+      boats[i].angle = Math.random() * Math.PI * 2;
     });
 
     // ---- Animals on islands
@@ -169,7 +172,8 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
       for (const s of spots) {
         if (s.takenBy) continue;
         const d = Math.hypot(s.x - b.x, s.y - b.y);
-        const value = (s.animal.points + 4) / (d + unit * 0.25) * (0.6 + Math.random() * 0.8);
+        const pairBonus = (b.p.counts[s.animal.id] ?? 0) % 2 ? 2 : 1;
+        const value = (s.animal.points * pairBonus + 4) / (d + unit * 0.25) * (0.6 + Math.random() * 0.8);
         if (value > bestValue) {
           bestValue = value;
           best = s;
@@ -238,11 +242,12 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
           if (Math.hypot(s.x - b.x, s.y - b.y) > islandR + arkW * 0.45) continue;
           s.takenBy = b;
           s.takenAt = clock.time;
-          b.p.score += s.animal.points;
+          const got = pickPoints(s.animal.points, b.p.counts[s.animal.id] ?? 0);
+          b.p.score += got.points;
           b.p.animals++;
           b.p.counts[s.animal.id] = (b.p.counts[s.animal.id] ?? 0) + 1;
-          floats.push({ text: `+${s.animal.points}`, color: b.p.css, x: s.x, y: s.y - islandR, born: clock.time });
-          if (b === me) sfx.reveal(s.animal.rarity);
+          floats.push({ text: got.pair ? t.pairPoints(got.points) : `+${got.points}`, color: b.p.css, x: s.x, y: s.y - islandR, born: clock.time });
+          if (b === me) got.pair ? sfx.correct() : sfx.reveal(s.animal.rarity);
           respawnIn.push(0.6 + Math.random() * 1.2);
           break;
         }

@@ -82,8 +82,14 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   rooms (a host screen shows a 6-digit code/QR, players join from their phones).
 - Stack: Vite + TypeScript, plain DOM (no framework), helper `h()` in `src/ui/dom.ts`.
   `bun run build` runs `tsc` then `vite build`.
-- All player-facing text lives in `src/i18n/es.ts` (Spanish). Built-in question sets
-  in `src/data/builtinSets.ts` are content and are written in Spanish.
+- 13 languages (`src/i18n/langs.ts`): en (master, default), es, ca, fr, de, it, pt, nl,
+  pl, ru, zh, ja, ko. All player-facing text is in `src/i18n/<code>.ts`; `en.ts` defines the
+  `Strings` type, so a missing key fails `tsc`. Import `t` from `src/i18n` (never a single
+  language file) and read `t.x` when rendering: switching language mutates `t` and
+  re-renders. The built-in sets are content inside each language file (`t.builtin`, right
+  answer always at index 0); `src/data/builtinSets.ts` only adds their ids. Animal and
+  game names also come from `t` (`animalName(id)`, registry getters). When adding a key,
+  add it to all 13 files.
 - Game design rule from the maintainer: games ALTERNATE phases — a timed quiz phase
   (answer as many as possible), then a play phase whose advantage depends on the right
   answers (in El Arca: ark speed). Never "one right answer = one reward" mixed together.
@@ -109,6 +115,20 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   register it in `src/games/registry.ts`. Results go through the shared results screen.
 - Sets, the animal album and best scores are kept in `localStorage` only (keys
   `zabible.*`). Sharing encodes the whole set in the URL hash (`#set=…`), no server.
+- Home: "Join a room" is the main button; "Play solo" and "My sets" open the same hub
+  (`src/screens/library.ts`, tabs My sets / Discover / Create). In solo mode the game
+  picker hides "Create room".
+- Discover + AI sets live in the same Worker: `Library` Durable Object
+  (`server/src/library.ts`, SQLite) and `server/src/ai.ts` (OpenAI `gpt-5.4-mini` with a
+  JSON schema; publishing passes `omni-moderation-latest`, fails closed). Limits: AI 12
+  per IP per hour and 600 per day; publish 30 per IP per day; 3 reports hide a set. The
+  Worker needs the secret `OPENAI_API_KEY` (already set; to change it pipe
+  `$OPENAI_API_KEY` into `bunx wrangler secret put OPENAI_API_KEY`, never write it to a
+  file). Local `wrangler dev` can't reach OpenAI through the sandbox proxy: run a small bun
+  forwarder to api.openai.com and pass `--var OPENAI_BASE_URL:http://127.0.0.1:<port>`.
+- Rooms: up to 100 players; closed 30 min after nobody is connected, 4 h at most. Big
+  rooms get a bigger sea (`worldSize`); phones follow their ark with a minimap.
+
 - Answer slots always have the same color + shape (heart/drop/star/leaf). Chosen on
   purpose so it does not copy Kahoot's triangle/diamond/circle/square.
 - Art: cute sticker-style animals made with OpenAI `gpt-image-2.6-flare` (it supports

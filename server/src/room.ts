@@ -13,7 +13,9 @@ import {
   SPEED_UNIT,
   animalById,
   clampToWorld,
+  pickPoints,
   randomAnimal,
+  scatterStarts,
   simulateBotCorrect,
   speedFactor,
   wantedSpots,
@@ -25,14 +27,19 @@ import {
   type BoatTuple,
   type ClientMsg,
   type Phase,
+  type PickTuple,
   type PlayerInfo,
   type RoomState,
   type ServerMsg,
   type SpotTuple,
 } from "../../src/net/protocol";
 
-/** Rooms (and their codes) are deleted this long after being created. */
-const ROOM_TTL_MS = 12 * 60 * 60 * 1000;
+/** A room (and its code) never lives longer than this. */
+const ROOM_MAX_MS = 4 * 60 * 60 * 1000;
+/** A room nobody is connected to is deleted after this long. */
+const ROOM_IDLE_MS = 30 * 60 * 1000;
+/** Joins and leaves are sent to everybody at most this often (big rooms fill up fast). */
+const STATE_BATCH_MS = 200;
 /** A player who drops out of the lobby is removed after this long without reconnecting. */
 const LOBBY_GONE_MS = 20_000;
 const TICK_MS = 50;
@@ -98,6 +105,7 @@ export class Room implements DurableObject {
   private round = 0;
   private endsAt = 0;
   private phaseTimer: ReturnType<typeof setTimeout> | undefined;
+  private stateTimer: ReturnType<typeof setTimeout> | undefined;
   private botTimers: ReturnType<typeof setTimeout>[] = [];
   private nextPlayer = 1;
 
@@ -109,7 +117,7 @@ export class Room implements DurableObject {
   private sailStart = 0;
   private loop: ReturnType<typeof setInterval> | undefined;
   private tickCount = 0;
-  private picks: [number, string][] = [];
+  private picks: PickTuple[] = [];
   private spawned: SpotTuple[] = [];
 
   constructor(private state: DurableObjectState) {}
@@ -127,7 +135,7 @@ export class Room implements DurableObject {
       const { code, set } = await req.json<{ code: string; set: QuestionSet }>();
       this.meta = { code, set, hostKey: crypto.randomUUID(), created: Date.now() };
       await this.state.storage.put("meta", this.meta);
-      await this.state.storage.setAlarm(Date.now() + ROOM_TTL_MS);
+      await this.state.storage.setAlarm(Date.now() + ROOM_IDLE_MS);
       return Response.json({ code, hostKey: this.meta.hostKey });
     }
 
@@ -149,7 +157,25 @@ export class Room implements DurableObject {
   }
 
   async alarm() {
-    this.closeRoom();
+    const meta = await this.load();
+    if (!meta) return;
+    const deadline = meta.created + ROOM_MAX_MS;
+    if (Date.now() >= deadline || this.connections() === 0) this.closeRoom();
+    else await this.state.storage.setAlarm(deadline);
+  }
+
+  private connections(): number {
+    let n = this.hosts.size;
+    for (const p of this.players.values()) if (p.ws) n++;
+    return n;
+  }
+
+  /** Somebody connected or left: (re)arm the alarm that deletes forgotten rooms. */
+  private watchIdle() {
+    if (!this.meta) return;
+    const deadline = this.meta.created + ROOM_MAX_MS;
+    const at = this.connections() ? deadline : Math.min(deadline, Date.now() + ROOM_IDLE_MS);
+    void this.state.storage.setAlarm(at);
   }
 
   // ---- Connections
@@ -169,7 +195,11 @@ export class Room implements DurableObject {
       const msg = this.parse(e.data);
       if (msg) this.onHostMsg(msg);
     });
-    const gone = () => this.hosts.delete(ws);
+    this.watchIdle();
+    const gone = () => {
+      this.hosts.delete(ws);
+      this.watchIdle();
+    };
     ws.addEventListener("close", gone);
     ws.addEventListener("error", gone);
   }
@@ -188,7 +218,9 @@ export class Room implements DurableObject {
     const me = p;
     me.ws = ws;
     this.send(ws, { t: "welcome", role: "player", code: meta.code, id: me.id, token: me.token, set: meta.set });
-    this.broadcastState();
+    this.send(ws, this.stateMsg());
+    this.stateSoon();
+    this.watchIdle();
     if (this.phase === "sail") this.send(ws, this.sailMsg());
     ws.addEventListener("message", (e) => {
       const msg = this.parse(e.data);
@@ -198,7 +230,8 @@ export class Room implements DurableObject {
       if (me.ws !== ws) return;
       me.ws = null;
       if (this.phase === "lobby") me.goneTimer = setTimeout(() => !me.ws && this.removePlayer(me), LOBBY_GONE_MS);
-      this.broadcastState();
+      this.watchIdle();
+      this.stateSoon();
     };
     ws.addEventListener("close", gone);
     ws.addEventListener("error", gone);
@@ -254,7 +287,8 @@ export class Room implements DurableObject {
       p.ws = null;
       ws.close(1000, "removed");
     }
-    this.broadcastState();
+    this.watchIdle();
+    this.stateSoon();
   }
 
   private parse(data: unknown): ClientMsg | null {
@@ -391,6 +425,7 @@ export class Room implements DurableObject {
 
   private closeRoom() {
     stopTimer(this.phaseTimer);
+    stopTimer(this.stateTimer);
     stopLoop(this.loop);
     this.botTimers.forEach(stopTimer);
     const bye = JSON.stringify({ t: "closed" } satisfies ServerMsg);
@@ -421,10 +456,10 @@ export class Room implements DurableObject {
     this.picks = [];
     this.spawned = [];
     this.sailStart = Date.now() + SAIL_COUNTDOWN_MS;
+    const starts = scatterStarts(list.length, w, h, ARK_H);
     list.forEach((p, i) => {
-      p.x = ((i + 1) / (list.length + 1)) * w;
-      p.y = h - ARK_H * 0.7;
-      p.r = 0;
+      [p.x, p.y] = starts[i];
+      p.r = Math.random() * Math.PI * 2;
       p.speed = speedFactor(p.correct) * SPEED_UNIT;
       p.lastPos = this.sailStart;
       p.tx = p.ty = null;
@@ -439,10 +474,9 @@ export class Room implements DurableObject {
     this.loop = setInterval(() => this.step(), TICK_MS);
   }
 
-  /** Somebody joined while sailing: put them at the bottom, at minimum speed. */
+  /** Somebody joined while sailing: put them anywhere, at minimum speed. */
   private placeLate(p: P) {
-    p.x = ARK_W + Math.random() * (this.world.w - ARK_W * 2);
-    p.y = this.world.h - ARK_H * 0.7;
+    [[p.x, p.y]] = scatterStarts(1, this.world.w, this.world.h, ARK_H);
     p.speed = speedFactor(0) * SPEED_UNIT;
     p.lastPos = Date.now();
   }
@@ -495,11 +529,11 @@ export class Room implements DurableObject {
       const s = this.spots[k];
       if (now - s.born < 250 || Math.hypot(s.x - p.x, s.y - p.y) > reach) continue;
       this.spots.splice(k, 1);
-      const animal = animalById(s.a);
-      p.score += animal?.points ?? 0;
+      const got = pickPoints(animalById(s.a)?.points ?? 0, p.counts[s.a] ?? 0);
+      p.score += got.points;
       p.animals++;
       p.counts[s.a] = (p.counts[s.a] ?? 0) + 1;
-      this.picks.push([s.i, p.id]);
+      this.picks.push([s.i, p.id, got.points]);
       this.respawns.push(now + 600 + Math.random() * 1200);
       this.respawns.sort((a, b) => a - b);
     }
@@ -512,7 +546,8 @@ export class Room implements DurableObject {
     let bestValue = -1;
     for (const s of this.spots) {
       const d = Math.hypot(s.x - p.x, s.y - p.y);
-      const value = ((animalById(s.a)?.points ?? 1) + 4) / (d + SPEED_UNIT * 0.25) * (0.6 + Math.random() * 0.8);
+      const pairBonus = (p.counts[s.a] ?? 0) % 2 ? 2 : 1;
+      const value = ((animalById(s.a)?.points ?? 1) * pairBonus + 4) / (d + SPEED_UNIT * 0.25) * (0.6 + Math.random() * 0.8);
       if (value > bestValue) {
         bestValue = value;
         best = s;
@@ -609,7 +644,18 @@ export class Room implements DurableObject {
   }
 
   private broadcastState() {
+    stopTimer(this.stateTimer);
+    this.stateTimer = undefined;
     this.broadcast(this.stateMsg());
+  }
+
+  /** Batches the state messages of many joins/leaves in a row. */
+  private stateSoon() {
+    if (this.stateTimer !== undefined) return;
+    this.stateTimer = setTimeout(() => {
+      this.stateTimer = undefined;
+      this.broadcastState();
+    }, STATE_BATCH_MS);
   }
 
   private send(ws: WebSocket, msg: ServerMsg) {

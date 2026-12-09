@@ -1,7 +1,7 @@
 import { addToAlbum } from "../../../data/storage";
 import { Clock } from "../../../engine/clock";
 import { QuestionDeck } from "../../../engine/deck";
-import { t } from "../../../i18n/es";
+import { animalName, t } from "../../../i18n";
 import { QUIZ_GRACE_MS, type PlayerInfo, type RoomState, type ServerMsg } from "../../../net/protocol";
 import { RoomConnection, clearSession, saveSession, type LiveSession } from "../../../net/rooms";
 import { confirmDialog, h, svg } from "../../../ui/dom";
@@ -122,14 +122,14 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave
         return;
       }
       case "speeds":
-        overlay.replaceChildren(speedsPanel(players(), null));
+        overlay.replaceChildren(speedsPanel(players(), null, 10));
         overlay.classList.remove("hidden");
         return;
       case "sail":
         // The sea appears when the "sail" message arrives (right after this one).
         return;
       case "standings":
-        overlay.replaceChildren(standingsPanel(players(), t.standingsAfter(s.round), null));
+        overlay.replaceChildren(standingsPanel(players(), t.standingsAfter(s.round), null, 10));
         overlay.classList.remove("hidden");
         return;
       case "end":
@@ -192,7 +192,7 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave
                       { class: `tone-${RARITIES[a.rarity].tone}${discovered.includes(a.id) ? " new" : ""}` },
                       discovered.includes(a.id) ? h("span", { class: "new-badge" }, t.newBadge) : null,
                       h("img", { src: animalImg(a.id), alt: "" }),
-                      h("figcaption", null, `${a.name} ×${counts[a.id]}`),
+                      h("figcaption", null, `${animalName(a.id)} ×${counts[a.id]}`),
                     ),
                   ),
               )

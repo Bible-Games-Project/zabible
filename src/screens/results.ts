@@ -1,7 +1,7 @@
 import { recordBest } from "../data/storage";
 import type { QuestionSet } from "../data/types";
 import type { GameDef, GameResult } from "../games/types";
-import { t } from "../i18n/es";
+import { t } from "../i18n";
 import { h } from "../ui/dom";
 import { go } from "./nav";
 

@@ -1,7 +1,7 @@
 import { addToAlbum } from "../../data/storage";
 import { Clock } from "../../engine/clock";
 import { QuestionDeck } from "../../engine/deck";
-import { t } from "../../i18n/es";
+import { animalName, t } from "../../i18n";
 import { confirmDialog, h, svg } from "../../ui/dom";
 import { ICON_BACK } from "../../ui/icons";
 import type { GameContext } from "../types";
@@ -92,7 +92,7 @@ export function startArk(root: HTMLElement, ctx: GameContext): () => void {
         .sort((a, b) => b.points - a.points)
         .map((a) => ({
           src: animalImg(a.id),
-          label: `${a.name} ×${me.counts[a.id]}`,
+          label: `${animalName(a.id)} ×${me.counts[a.id]}`,
           tone: RARITIES[a.rarity].tone,
           isNew: discovered.includes(a.id),
         })),

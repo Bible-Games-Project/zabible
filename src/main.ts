@@ -16,7 +16,7 @@ import { startLiveHost } from "./games/ark/live/host";
 import { startLivePlayer } from "./games/ark/live/player";
 import { clearSession, loadSession } from "./net/rooms";
 import { modal, h } from "./ui/dom";
-import { t } from "./i18n/es";
+import { initialLang, setLang, t } from "./i18n";
 
 const app = document.getElementById("app")!;
 let cleanup: (() => void) | null = null;
@@ -33,9 +33,9 @@ function render(route: Route) {
     case "home":
       return app.append(homeScreen());
     case "library":
-      return app.append(libraryScreen());
+      return app.append(libraryScreen(route.tab, route.solo));
     case "editor":
-      return app.append(editorScreen(route.set));
+      return app.append(editorScreen(route.set, route.fresh));
     case "pickGame":
       return app.append(pickGameScreen(route.set));
     case "album":
@@ -79,6 +79,8 @@ function notice(message: string) {
 }
 
 setNavigator(render);
+// Text first (English is built in; other languages load in a moment), then the first screen.
+await setLang(initialLang(), false);
 // A reload in the middle of a live room brings you back into it.
 const session = loadSession();
 render(session ? { name: "live", session } : { name: "home" });

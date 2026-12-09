@@ -1,7 +1,7 @@
 import { arkSprite } from "./animals";
 import { BOT_NAMES, COLORS, simulateBotCorrect } from "./rules";
 
-export { speedFactor, speedLevel } from "./rules";
+export { speedFactor } from "./rules";
 
 export interface Player {
   name: string;

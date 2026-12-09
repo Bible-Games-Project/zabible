@@ -1,10 +1,11 @@
 import type { Clock } from "../../engine/clock";
 import type { QuestionDeck } from "../../engine/deck";
-import { t } from "../../i18n/es";
+import { t } from "../../i18n";
 import { h } from "../../ui/dom";
 import { questionView } from "../../ui/questionView";
 import { sfx } from "../../ui/sfx";
 import { boltMeter } from "./panels";
+import { WRONG_COOLDOWN } from "./rules";
 
 /**
  * Timed quiz: answer as many questions as possible before the time runs out.
@@ -24,6 +25,9 @@ export function runQuiz(
     let answered = 0;
     let done = false;
     let lastTick = -1;
+    /** Seconds left of the pause after a wrong answer. */
+    let cooldown = 0;
+    let cooldownNum: HTMLElement | null = null;
 
     const timeFill = h("div", { class: "quiz-time-fill" });
     const timeText = h("span", { class: "quiz-time-text" });
@@ -63,7 +67,10 @@ export function runQuiz(
         meterSlot.classList.add("bump");
       }
       onProgress?.(correct, answered);
-      next();
+      if (ok) return next();
+      cooldown = WRONG_COOLDOWN;
+      cooldownNum = h("b", { class: "cooldown-num" }, String(Math.ceil(cooldown)));
+      stage.replaceChildren(h("div", { class: "quiz-cooldown pop-in" }, h("p", null, t.wrongCooldown), cooldownNum));
     }
 
     const off = clock.onFrame((dt) => {
@@ -76,6 +83,11 @@ export function runQuiz(
         sfx.tick();
       }
       timeFill.classList.toggle("hurry", left <= 5);
+      if (cooldown > 0 && !done) {
+        cooldown -= dt;
+        if (cooldownNum) cooldownNum.textContent = String(Math.max(1, Math.ceil(cooldown)));
+        if (cooldown <= 0) next();
+      }
       if (left <= 0 && !done) {
         done = true;
         off();

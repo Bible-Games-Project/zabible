@@ -1,4 +1,4 @@
-import { t } from "../../../i18n/es";
+import { t } from "../../../i18n";
 import type { PlayerInfo } from "../../../net/protocol";
 import { h } from "../../../ui/dom";
 import { makePlayer, ranked, type Player } from "../players";

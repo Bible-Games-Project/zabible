@@ -1,13 +1,13 @@
 import { renderSVG } from "uqr";
 import { publicBase } from "../../../data/share";
 import { Clock } from "../../../engine/clock";
-import { t } from "../../../i18n/es";
+import { t } from "../../../i18n";
 import type { RoomState, ServerMsg } from "../../../net/protocol";
 import { RoomConnection, clearSession, type LiveSession } from "../../../net/rooms";
 import { confirmDialog, h, svg } from "../../../ui/dom";
-import { ICON_BACK, ICON_TRASH } from "../../../ui/icons";
+import { ICON_BACK, ICON_BOLT, ICON_TRASH } from "../../../ui/icons";
 import { sfx } from "../../../ui/sfx";
-import { boltMeter, speedsPanel, standingsPanel } from "../panels";
+import { speedsPanel, standingsPanel } from "../panels";
 import { ranked } from "../players";
 import { MAX_PLAYERS, QUIZ_SECONDS } from "../rules";
 import { prettyCode, rankingRows, statusPill, toPlayers } from "./common";
@@ -190,7 +190,7 @@ export function startLiveHost(root: HTMLElement, session: HostSession, leave: (m
       { class: `host-quiz-row${p?.on ? "" : " off"}`, style: `--pc:${p?.css}` },
       p ? h("img", { src: p.sprite.src, alt: "" }) : null,
       h("span", { class: "host-player-name" }, p?.name ?? "?"),
-      boltMeter(c),
+      svg(ICON_BOLT, c ? "bolt on" : "bolt"),
       h("b", null, String(c)),
     );
   }

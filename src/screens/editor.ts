@@ -1,8 +1,9 @@
 import { newId, saveSet } from "../data/storage";
 import type { Question, QuestionSet } from "../data/types";
-import { t } from "../i18n/es";
+import { t } from "../i18n";
 import { confirmDialog, h, svg, toast } from "../ui/dom";
 import { ANSWER_ICONS, ICON_CHECK, ICON_DOWN, ICON_PLUS, ICON_TRASH, ICON_UP } from "../ui/icons";
+import { republish } from "./library";
 import { topBar } from "./common";
 import { go } from "./nav";
 
@@ -14,8 +15,9 @@ interface Draft {
 
 const emptyQuestion = (): Draft => ({ text: "", options: ["", "", "", ""], correct: 0 });
 
-export function editorScreen(existing?: QuestionSet): HTMLElement {
-  const isNew = !existing;
+export function editorScreen(existing?: QuestionSet, fresh = false): HTMLElement {
+  // `fresh`: a set made by the AI that is not saved yet.
+  const isNew = !existing || fresh;
   const id = existing?.id ?? newId();
   let title = existing?.title ?? "";
   let description = existing?.description ?? "";
@@ -26,7 +28,7 @@ export function editorScreen(existing?: QuestionSet): HTMLElement {
         correct: q.correct,
       }))
     : [emptyQuestion()];
-  let dirty = false;
+  let dirty = fresh;
   const touch = () => (dirty = true);
 
   const list = h("div", { class: "q-list" });
@@ -147,15 +149,17 @@ export function editorScreen(existing?: QuestionSet): HTMLElement {
   function save() {
     const result = validate();
     if (typeof result === "string") return toast(result);
-    saveSet({ id, title: title.trim(), description: description.trim(), questions: result, updatedAt: Date.now() });
+    const set: QuestionSet = { ...existing, id, title: title.trim(), description: description.trim(), questions: result, builtin: false, updatedAt: Date.now() };
+    saveSet(set);
     dirty = false;
     toast(t.saved);
-    go({ name: "library" });
+    if (set.published) void republish(set);
+    go({ name: "library", tab: "mine" });
   }
 
   async function leave() {
     if (dirty && !(await confirmDialog(t.discardChanges, t.exitWithoutSaving, t.cancel))) return;
-    go({ name: "library" });
+    go({ name: "library", tab: fresh ? "create" : "mine" });
   }
 
   renderList();
@@ -167,6 +171,7 @@ export function editorScreen(existing?: QuestionSet): HTMLElement {
     h(
       "section",
       { class: "content narrow" },
+      fresh ? h("p", { class: "editor-note card" }, t.aiReview) : null,
       h(
         "div",
         { class: "card meta-card" },

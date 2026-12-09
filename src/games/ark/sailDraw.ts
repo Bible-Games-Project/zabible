@@ -153,6 +153,7 @@ export function drawArks(ctx: CanvasRenderingContext2D, arks: DrawArk[], arkW: n
     ctx.restore();
   }
   for (const b of arks) {
+    if (!b.label) continue;
     ctx.font = `700 ${Math.round(arkW * 0.3)}px Fredoka, sans-serif`;
     const tw = ctx.measureText(b.label).width + 14;
     const th = arkW * 0.42;

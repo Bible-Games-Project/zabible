@@ -1,5 +1,5 @@
 import type { QuestionSet } from "../data/types";
-import { t } from "../i18n/es";
+import { t } from "../i18n";
 import { createRoom, lastName, rememberName, saveSession } from "../net/rooms";
 import { h } from "../ui/dom";
 import { sfx } from "../ui/sfx";

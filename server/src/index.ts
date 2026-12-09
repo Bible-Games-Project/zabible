@@ -1,11 +1,28 @@
 import type { Question, QuestionSet } from "../../src/data/types";
+import { isLang } from "../../src/i18n/langs";
+import { flagged, generateSet } from "./ai";
+import { Library } from "./library";
 import { Room } from "./room";
 
-export { Room };
+export { Library, Room };
 
 export interface Env {
   ROOMS: DurableObjectNamespace;
+  LIBRARY: DurableObjectNamespace;
+  /** Secret (wrangler secret put OPENAI_API_KEY): AI sets and moderation. */
+  OPENAI_API_KEY?: string;
+  /** Local testing only: where to send OpenAI requests instead of api.openai.com. */
+  OPENAI_BASE_URL?: string;
 }
+
+const openAi = (env: Env) => ({ key: env.OPENAI_API_KEY ?? "", base: env.OPENAI_BASE_URL || "https://api.openai.com" });
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+/** Limits that keep the AI bill small even if somebody abuses the endpoint. */
+const AI_PER_IP_HOUR = 12;
+const AI_PER_DAY = 600;
+const PUBLISH_PER_IP_DAY = 30;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -40,6 +57,79 @@ function cleanSet(raw: unknown): QuestionSet | null {
     questions,
     updatedAt: Date.now(),
   };
+}
+
+const library = (env: Env) => env.LIBRARY.get(env.LIBRARY.idFromName("main"));
+
+async function callLibrary(env: Env, path: string, body?: unknown): Promise<Response> {
+  return library(env).fetch(`https://library${path}`, body === undefined ? undefined : { method: "POST", body: JSON.stringify(body) });
+}
+
+/** True while the caller is under the limit (and counts this use). */
+async function underQuota(env: Env, k: string, max: number, windowMs: number): Promise<boolean> {
+  const res = await callLibrary(env, "/quota", { k, max, windowMs });
+  return (await res.json<{ ok: boolean }>()).ok;
+}
+
+async function readJson(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await req.json();
+    return body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function handleLibrary(req: Request, env: Env, url: URL, ip: string): Promise<Response | null> {
+  if (url.pathname === "/library" && req.method === "GET") {
+    const res = await library(env).fetch(`https://library/list${url.search}`);
+    return json(await res.json());
+  }
+  if (url.pathname === "/library" && req.method === "POST") {
+    const body = await readJson(req);
+    const set = cleanSet(body?.set);
+    const lang = body?.lang;
+    if (!set || !isLang(lang)) return json({ error: "bad set" }, 400);
+    if (!env.OPENAI_API_KEY) return json({ error: "failed" }, 503);
+    if (!(await underQuota(env, `pub:${ip}`, PUBLISH_PER_IP_DAY, DAY))) return json({ error: "limit" }, 429);
+    const text = [set.title, set.description, ...set.questions.flatMap((q) => [q.text, ...q.options])].join("\n");
+    const bad = await flagged(openAi(env), text);
+    if (bad === null) return json({ error: "failed" }, 503);
+    if (bad) return json({ error: "moderation" }, 422);
+    const res = await callLibrary(env, "/publish", { set, lang, id: clip(body?.id, 20), key: clip(body?.key, 60) });
+    return json(await res.json());
+  }
+  const one = url.pathname.match(/^\/library\/([a-z0-9]{4,20})(?:\/(play|report|delete))?$/);
+  if (!one) return null;
+  const [, id, action] = one;
+  if (!action && req.method === "GET") {
+    const res = await library(env).fetch(`https://library/get?id=${id}`);
+    return json(await res.json(), res.status);
+  }
+  if (req.method !== "POST") return null;
+  if (action === "play") {
+    if (await underQuota(env, `play:${ip}:${id}`, 1, 10 * 60 * 1000)) await callLibrary(env, "/play", { id });
+    return json({ ok: true });
+  }
+  if (action === "report") return json(await (await callLibrary(env, "/report", { id, who: ip })).json());
+  if (action === "delete") {
+    const body = await readJson(req);
+    return json(await (await callLibrary(env, "/delete", { id, key: clip(body?.key, 60) })).json());
+  }
+  return null;
+}
+
+async function handleAi(req: Request, env: Env, ip: string): Promise<Response> {
+  const body = await readJson(req);
+  const topic = clip(body?.topic, 300);
+  const count = Math.max(3, Math.min(20, Math.round(Number(body?.count) || 10)));
+  const lang = body?.lang;
+  if (!topic || !isLang(lang)) return json({ error: "bad request" }, 400);
+  if (!env.OPENAI_API_KEY) return json({ error: "failed" }, 503);
+  if (!(await underQuota(env, `ai:${ip}`, AI_PER_IP_HOUR, HOUR))) return json({ error: "limit" }, 429);
+  if (!(await underQuota(env, "ai:all", AI_PER_DAY, DAY))) return json({ error: "limit" }, 429);
+  const out = await generateSet(openAi(env), topic, count, lang);
+  return json(out, "set" in out ? 200 : out.error === "refused" ? 422 : 502);
 }
 
 export default {
@@ -78,6 +168,13 @@ export default {
       const res = await env.ROOMS.get(env.ROOMS.idFromName(info[1])).fetch("https://room/info");
       return json(await res.json(), res.status);
     }
+
+    const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+    if (url.pathname.startsWith("/library")) {
+      const res = await handleLibrary(req, env, url, ip);
+      if (res) return res;
+    }
+    if (url.pathname === "/ai/set" && req.method === "POST") return handleAi(req, env, ip);
 
     if (url.pathname === "/") return json({ ok: true, service: "zabible-rooms" });
     return json({ error: "not found" }, 404);
