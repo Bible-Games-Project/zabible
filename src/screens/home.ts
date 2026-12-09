@@ -2,6 +2,7 @@ import { animalImg } from "../games/ark/animals";
 import { LANGS, lang, setLang, t } from "../i18n";
 import { h, modal } from "../ui/dom";
 import { muteButton } from "./common";
+import { DEV_TOOLS, isTestMode, setTestMode } from "../dev";
 import { go } from "./nav";
 
 const ICON_GLOBE = `<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></g></svg>`;
@@ -76,5 +77,23 @@ export function homeScreen(): HTMLElement {
       ),
       h("button", { class: "btn light big", onclick: () => go({ name: "album" }) }, t.album),
     ),
+    DEV_TOOLS ? testToggle() : null,
   );
+}
+
+/** Dev-only switch (see src/dev.ts). Not translated: players never see it. */
+function testToggle(): HTMLElement {
+  const input = h("input", { type: "checkbox", checked: isTestMode() }) as HTMLInputElement;
+  input.onchange = () => {
+    setTestMode(input.checked);
+    label.classList.toggle("on", input.checked);
+  };
+  const label = h(
+    "label",
+    { class: `dev-toggle${isTestMode() ? " on" : ""}`, title: "Only on the preview, never in production" },
+    input,
+    h("span", { class: "dev-switch" }),
+    h("span", null, "Test mode: skip questions"),
+  );
+  return label;
 }

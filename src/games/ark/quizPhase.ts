@@ -1,4 +1,5 @@
 import type { Clock } from "../../engine/clock";
+import { TEST_CORRECT, isTestMode } from "../../dev";
 import type { QuestionDeck } from "../../engine/deck";
 import { t } from "../../i18n";
 import { h } from "../../ui/dom";
@@ -20,6 +21,10 @@ export function runQuiz(
   onProgress?: (correct: number, answered: number) => void,
 ): Promise<{ correct: number; answered: number }> {
   return new Promise((resolve) => {
+    if (isTestMode()) {
+      onProgress?.(TEST_CORRECT, TEST_CORRECT);
+      return resolve({ correct: TEST_CORRECT, answered: TEST_CORRECT });
+    }
     let left = seconds;
     let correct = 0;
     let answered = 0;

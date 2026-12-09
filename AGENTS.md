@@ -131,11 +131,18 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 
 - Answer slots always have the same color + shape (heart/drop/star/leaf). Chosen on
   purpose so it does not copy Kahoot's triangle/diamond/circle/square.
-- Art: animals are made with OpenAI `gpt-image-2.6-flare` (it supports
-  `background: "transparent"`; `gpt-image-2` does not), trimmed and saved as 256px WebP
-  in `public/img/animals/`. The maintainer wants a teen look, NOT cute/chibi. Style suffix
-  used: "stylized game character art for a teen mobile game, confident cool expression with
-  determined eyes, natural proportions (not chibi, not baby-like), dynamic three-quarter pose
-  facing right, bold clean dark outline, cel shading with crisp highlights and rim light, rich
-  saturated colors, whole body visible with empty margin, isolated on a fully transparent
-  background, no text, no ground shadow". Reuse it so new art matches.
+- Art: animals are PIXEL ART (the maintainer rejected both cute/chibi and anime/cel-shaded).
+  Made with OpenAI `gpt-image-2.6-flare` at quality "low" (cheaper; it supports
+  `background: "transparent"`, `gpt-image-2` does not) with the suffix: "low-resolution pixel
+  art sprite, about 48 pixels tall, chunky clearly visible square pixels, bold dark outline, flat
+  colors with 2 to 3 shades each, charming retro RPG creature style (pretty, not anime, not
+  babyish), side view facing right, whole body visible, isolated on a fully transparent
+  background, no text, no ground shadow". Then made into real pixel art with sharp: trim,
+  lanczos down to a 46x46 grid + 1 px margin (48x48), alpha >120 hard, palette 16 colours no
+  dither, 1 px dark outline (#2a1c1e) around the silhouette, nearest-neighbour x5, 8 px padding
+  → 256px lossless WebP in `public/img/animals/`. CSS `img[src*="img/animals/"]` and the sail
+  canvas draw them without smoothing.
+- Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
+  (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
+  domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped
+  as if you answered `TEST_CORRECT` right. Live rooms are not affected.
