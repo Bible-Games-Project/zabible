@@ -1989,12 +1989,4 @@ h3 {
   transform: translateX(18px);
 }
 
-/* The animals are pixel art: keep their pixels crisp at any size. */
-img[src*="img/animals/"] {
-  image-rendering: pixelated;
-}
 
-/* The animals are pixel art: keep their pixels crisp at any size. */
-img[src*="img/animals/"] {
-  image-rendering: pixelated;
-}

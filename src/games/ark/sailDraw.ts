@@ -116,10 +116,7 @@ export function drawSpots(ctx: CanvasRenderingContext2D, spots: readonly DrawSpo
       ay += (s.takenBy.y - ay) * gone;
     }
     const size = r * 1.7;
-    // Pixel-art animals: no smoothing, so the pixels stay crisp when scaled.
-    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(animalImgs[s.animal.id], ax - size / 2, ay - size / 2, size, size);
-    ctx.imageSmoothingEnabled = true;
     if (!s.takenBy) {
       const label = `${s.animal.points}`;
       ctx.font = `700 ${Math.round(islandR * 0.48)}px Fredoka, sans-serif`;

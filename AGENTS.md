@@ -131,17 +131,19 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 
 - Answer slots always have the same color + shape (heart/drop/star/leaf). Chosen on
   purpose so it does not copy Kahoot's triangle/diamond/circle/square.
-- Art: animals are PIXEL ART (the maintainer rejected both cute/chibi and anime/cel-shaded).
-  Made with OpenAI `gpt-image-2.6-flare` at quality "low" (cheaper; it supports
-  `background: "transparent"`, `gpt-image-2` does not) with the suffix: "low-resolution pixel
-  art sprite, about 48 pixels tall, chunky clearly visible square pixels, bold dark outline, flat
-  colors with 2 to 3 shades each, charming retro RPG creature style (pretty, not anime, not
-  babyish), side view facing right, whole body visible, isolated on a fully transparent
-  background, no text, no ground shadow". Then made into real pixel art with sharp: trim,
-  lanczos down to a 46x46 grid + 1 px margin (48x48), alpha >120 hard, palette 16 colours no
-  dither, 1 px dark outline (#2a1c1e) around the silhouette, nearest-neighbour x5, 8 px padding
-  → 256px lossless WebP in `public/img/animals/`. CSS `img[src*="img/animals/"]` and the sail
-  canvas draw them without smoothing.
+- Art: animals are flat geometric "app mascot" art; the maintainer likes the Duolingo
+  mascot look (do not copy Duo itself). Rejected before: cute/chibi, anime/cel-shaded, pixel
+  art. Made with OpenAI `gpt-image-2.6-flare` at quality "low" (cheap; it supports
+  `background: "transparent"`, `gpt-image-2` does not) as "<animal>, " + this suffix:
+  "flat vector character design built only from a few simple geometric shapes (rounded
+  rectangles, circles, rounded triangles), very minimal detail, chunky compact body with a
+  slightly squarish head, short sturdy legs, big round eyes with simple white shine and thick
+  eyebrows-like brow shapes giving a bold confident look, NO outlines, solid saturated flat
+  colors, only one darker tone for the belly and far limbs, modern clean app-mascot style like
+  a premium language-learning app, not realistic, not babyish, front three-quarter view facing
+  right, whole body visible with empty margin, isolated on a fully transparent background, no
+  text, no shadow, no gradients". Then trimmed, fit in 240px + 8px padding, WebP q90 in
+  `public/img/animals/`.
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped
