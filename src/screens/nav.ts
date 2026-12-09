@@ -1,5 +1,6 @@
 import type { QuestionSet } from "../data/types";
 import type { GameDef, GameResult } from "../games/types";
+import type { LiveSession } from "../net/rooms";
 
 /** Every screen of the app. main.ts renders the current one. */
 export type Route =
@@ -9,7 +10,10 @@ export type Route =
   | { name: "pickGame"; set: QuestionSet }
   | { name: "play"; set: QuestionSet; game: GameDef }
   | { name: "results"; set: QuestionSet; game: GameDef; result: GameResult }
-  | { name: "album" };
+  | { name: "album" }
+  | { name: "join"; code?: string; error?: string }
+  | { name: "hostCreate"; set: QuestionSet }
+  | { name: "live"; session: LiveSession };
 
 type Navigate = (route: Route) => void;
 

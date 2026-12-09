@@ -25,6 +25,7 @@ export function homeScreen(): HTMLElement {
       "nav",
       { class: "home-menu" },
       h("button", { class: "btn primary big", onclick: () => go({ name: "library" }) }, t.play),
+      h("button", { class: "btn join-btn big", onclick: () => go({ name: "join" }) }, t.joinRoom),
       h("button", { class: "btn secondary big", onclick: () => go({ name: "editor" }) }, t.createSet),
       h("button", { class: "btn light big", onclick: () => go({ name: "album" }) }, t.album),
     ),

@@ -32,6 +32,8 @@ export interface GameDef {
   /** Card background color in the game picker. */
   color: string;
   ready: boolean;
+  /** Can be played in a live room (host + join code). */
+  live?: boolean;
   /** Mounts the game into root. Returns a cleanup function. */
   start?: (root: HTMLElement, ctx: GameContext) => () => void;
 }

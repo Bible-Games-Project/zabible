@@ -11,6 +11,12 @@ import { libraryScreen, showReceivedSet } from "./screens/library";
 import { type Route, go, setNavigator } from "./screens/nav";
 import { pickGameScreen } from "./screens/pickGame";
 import { resultsScreen } from "./screens/results";
+import { hostCreateScreen, joinScreen } from "./screens/live";
+import { startLiveHost } from "./games/ark/live/host";
+import { startLivePlayer } from "./games/ark/live/player";
+import { clearSession, loadSession } from "./net/rooms";
+import { modal, h } from "./ui/dom";
+import { t } from "./i18n/es";
 
 const app = document.getElementById("app")!;
 let cleanup: (() => void) | null = null;
@@ -18,6 +24,8 @@ let cleanup: (() => void) | null = null;
 function render(route: Route) {
   cleanup?.();
   cleanup = null;
+  // Anywhere but the live screen means we are not in a room any more.
+  if (route.name !== "live") clearSession();
   document.querySelectorAll(".modal-backdrop").forEach((m) => m.remove());
   app.replaceChildren();
   window.scrollTo(0, 0);
@@ -34,6 +42,24 @@ function render(route: Route) {
       return app.append(albumScreen());
     case "results":
       return app.append(resultsScreen(route.set, route.game, route.result));
+    case "join":
+      return app.append(joinScreen(route.code, route.error));
+    case "hostCreate":
+      return app.append(hostCreateScreen(route.set));
+    case "live": {
+      const { session } = route;
+      if (session.role === "host") {
+        cleanup = startLiveHost(app, session, (message) => {
+          go({ name: "home" });
+          if (message) notice(message);
+        });
+      } else {
+        cleanup = startLivePlayer(app, session, (message) =>
+          message ? go({ name: "join", code: session.code, error: message }) : go({ name: "home" }),
+        );
+      }
+      return;
+    }
     case "play": {
       const { set, game } = route;
       cleanup = game.start!(app, {
@@ -46,8 +72,16 @@ function render(route: Route) {
   }
 }
 
+function notice(message: string) {
+  const close = modal(
+    h("div", { class: "stack" }, h("p", { class: "modal-text" }, message), h("div", { class: "row end" }, h("button", { class: "btn primary", onclick: () => close() }, t.close))),
+  );
+}
+
 setNavigator(render);
-render({ name: "home" });
+// A reload in the middle of a live room brings you back into it.
+const session = loadSession();
+render(session ? { name: "live", session } : { name: "home" });
 
 // Opened from a share link: offer to play or save the set.
 function checkSharedLink() {
@@ -61,3 +95,13 @@ function checkSharedLink() {
 }
 checkSharedLink();
 window.addEventListener("hashchange", checkSharedLink);
+
+// Opened from a room link or QR code: go to the join form with the code filled in.
+function checkJoinLink() {
+  const join = location.hash.match(/#join=(\d{6})/);
+  if (!join) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  go({ name: "join", code: join[1] });
+}
+checkJoinLink();
+window.addEventListener("hashchange", checkJoinLink);

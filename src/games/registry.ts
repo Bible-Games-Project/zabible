@@ -12,6 +12,7 @@ export const GAMES: GameDef[] = [
     cover: ARK_IMG,
     color: "#5bc0f8",
     ready: true,
+    live: true,
     start: startArk,
   },
   {

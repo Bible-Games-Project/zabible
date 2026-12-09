@@ -1,0 +1,108 @@
+/**
+ * El Arca rules shared by the browser game and the room server (server/). Keep this
+ * file free of DOM, Vite or Worker APIs so both sides can import it.
+ */
+
+export type Rarity = 0 | 1 | 2 | 3;
+
+/** How often each rarity shows up on the water (weights add up to 100). */
+export const RARITIES: { name: string; tone: string; weight: number }[] = [
+  { name: "Común", tone: "common", weight: 52 },
+  { name: "Raro", tone: "rare", weight: 28 },
+  { name: "Épico", tone: "epic", weight: 14 },
+  { name: "Legendario", tone: "legendary", weight: 6 },
+];
+
+export interface Animal {
+  id: string;
+  name: string;
+  rarity: Rarity;
+  /** Points this animal is worth when an ark picks it up. */
+  points: number;
+}
+
+export const ANIMALS: Animal[] = [
+  { id: "hen", name: "Gallina", rarity: 0, points: 3 },
+  { id: "duck", name: "Pato", rarity: 0, points: 3 },
+  { id: "rabbit", name: "Conejo", rarity: 0, points: 4 },
+  { id: "sheep", name: "Oveja", rarity: 0, points: 5 },
+  { id: "goat", name: "Cabra", rarity: 0, points: 5 },
+  { id: "donkey", name: "Burro", rarity: 1, points: 8 },
+  { id: "horse", name: "Caballo", rarity: 1, points: 10 },
+  { id: "cow", name: "Vaca", rarity: 1, points: 10 },
+  { id: "camel", name: "Camello", rarity: 1, points: 12 },
+  { id: "bear", name: "Oso", rarity: 2, points: 18 },
+  { id: "giraffe", name: "Jirafa", rarity: 2, points: 20 },
+  { id: "elephant", name: "Elefante", rarity: 2, points: 25 },
+  { id: "lion", name: "León", rarity: 3, points: 40 },
+  { id: "dove", name: "Paloma", rarity: 3, points: 50 },
+];
+
+export const animalById = (id: string) => ANIMALS.find((a) => a.id === id);
+
+export function randomAnimal(): Animal {
+  let r = Math.random() * 100;
+  let rarity = 0;
+  while (rarity < 3 && r >= RARITIES[rarity].weight) r -= RARITIES[rarity++].weight;
+  const pool = ANIMALS.filter((a) => a.rarity === rarity);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/** Roof colors: [sprite name, CSS color]. Players get them in this order. */
+export const COLORS: [string, string][] = [
+  ["red", "#ef4d5a"],
+  ["blue", "#3d8bff"],
+  ["green", "#2fb760"],
+  ["purple", "#9b59f6"],
+  ["yellow", "#f0b400"],
+  ["orange", "#ff8a1f"],
+  ["pink", "#f2609f"],
+  ["teal", "#14a89a"],
+  ["lime", "#7cc410"],
+  ["brown", "#9a5b2e"],
+  ["navy", "#2b3f9e"],
+  ["gray", "#7c8796"],
+];
+
+export const BOT_NAMES = ["Rut", "Samuel", "Ester", "Tobías", "Miriam", "Gedeón", "Débora", "Jonás", "Lidia", "Bernabé", "Ana", "Elías", "Sara", "Caleb", "Noemí", "Josué"];
+
+export const ROUNDS = 3;
+export const QUIZ_SECONDS = 15;
+export const SAIL_SECONDS = 20;
+
+/** Simulates how many questions a computer player got right in a quiz phase. */
+export function simulateBotCorrect(skill: number): number {
+  const guess = skill * 9 + (Math.random() * 4 - 2);
+  return Math.max(0, Math.min(10, Math.round(guess)));
+}
+
+/** Speed level 0..5 shown as lightning bolts. */
+export const speedLevel = (correct: number) => Math.min(5, Math.ceil(Math.min(correct, 10) / 2));
+
+/** Ark speed as a fraction of the arena's short side per second. */
+export const speedFactor = (correct: number) => 0.1 + 0.045 * Math.min(correct, 10);
+
+// ---- Live rooms (world units; the camera scales them to the screen)
+
+export const MAX_PLAYERS = 30;
+export const ARK_W = 56;
+export const ARK_H = ARK_W * (220 / 129);
+export const ISLAND_R = 36;
+/** World units that play the role of the solo arena's short side when computing speed. */
+export const SPEED_UNIT = 640;
+/** Pickup distance between an ark's center and an island's center. */
+export const PICK_DIST = ISLAND_R + ARK_W * 0.45;
+
+/** The sea grows with the number of players so there is room for everybody. */
+export function worldSize(players: number): { w: number; h: number } {
+  const k = Math.sqrt(Math.max(1, players / 5));
+  return { w: Math.round(1500 * k), h: Math.round(950 * k) };
+}
+
+/** How many animals are on the water at once. */
+export const wantedSpots = (players: number) => Math.min(70, Math.round(8 + players * 2.2));
+
+/** Keeps an ark's center inside the sea. */
+export function clampToWorld(x: number, y: number, w: number, h: number): [number, number] {
+  return [Math.max(ARK_W / 2, Math.min(w - ARK_W / 2, x)), Math.max(ARK_H * 0.4, Math.min(h - ARK_H * 0.4, y))];
+}

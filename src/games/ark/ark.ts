@@ -9,11 +9,9 @@ import { ANIMALS, RARITIES, animalImg } from "./animals";
 import { speedsPanel, standingsPanel } from "./panels";
 import { createPlayers, ranked, simulateRivalCorrect } from "./players";
 import { runQuiz } from "./quizPhase";
+import { QUIZ_SECONDS, ROUNDS, SAIL_SECONDS } from "./rules";
 import { runSail } from "./sailPhase";
 
-const ROUNDS = 3;
-const QUIZ_SECONDS = 15;
-const SAIL_SECONDS = 20;
 const RIVALS = 3;
 
 /**

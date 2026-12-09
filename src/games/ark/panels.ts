@@ -22,7 +22,7 @@ function playerChip(p: Player): HTMLElement {
 }
 
 /** After the quiz: everybody's right answers and resulting speed. */
-export function speedsPanel(players: Player[]): HTMLElement {
+export function speedsPanel(players: Player[], hint: string | null = t.tapToContinue): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
@@ -40,12 +40,12 @@ export function speedsPanel(players: Player[]): HTMLElement {
         ),
       ),
     ),
-    h("p", { class: "panel-hint" }, t.tapToContinue),
+    hint ? h("p", { class: "panel-hint" }, hint) : null,
   );
 }
 
 /** Scoreboard between rounds. */
-export function standingsPanel(players: Player[], title: string): HTMLElement {
+export function standingsPanel(players: Player[], title: string, hint: string | null = t.tapToContinue): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
@@ -64,6 +64,6 @@ export function standingsPanel(players: Player[], title: string): HTMLElement {
         ),
       ),
     ),
-    h("p", { class: "panel-hint" }, t.tapToContinue),
+    hint ? h("p", { class: "panel-hint" }, hint) : null,
   );
 }

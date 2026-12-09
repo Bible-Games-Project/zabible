@@ -16,6 +16,7 @@ export function runQuiz(
   deck: QuestionDeck,
   seconds: number,
   roundLabel: string,
+  onProgress?: (correct: number, answered: number) => void,
 ): Promise<{ correct: number; answered: number }> {
   return new Promise((resolve) => {
     let left = seconds;
@@ -61,6 +62,7 @@ export function runQuiz(
         void meterSlot.offsetWidth;
         meterSlot.classList.add("bump");
       }
+      onProgress?.(correct, answered);
       next();
     }
 

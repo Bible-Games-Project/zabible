@@ -19,19 +19,26 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
         { class: "game-grid" },
         GAMES.map((game) =>
           h(
-            "button",
-            {
-              class: `game-card card${game.ready ? "" : " soon"}`,
-              disabled: !game.ready,
-              onclick: () => go({ name: "play", set, game }),
-            },
-            h("div", { class: "game-cover", style: `background:${game.color}` }, h("img", { src: game.cover, alt: "" })),
+            "div",
+            { class: `game-card card${game.ready ? "" : " soon"}` },
+            h(
+              "button",
+              { class: "game-cover", style: `background:${game.color}`, disabled: !game.ready, "aria-label": game.title, onclick: () => go({ name: "play", set, game }) },
+              h("img", { src: game.cover, alt: "" }),
+            ),
             h(
               "div",
               { class: "game-info" },
               h("h3", null, game.title),
               h("p", null, game.tagline),
-              game.ready ? null : h("span", { class: "badge" }, t.comingSoon),
+              game.ready
+                ? h(
+                    "div",
+                    { class: "game-actions" },
+                    h("button", { class: "btn primary", onclick: () => go({ name: "play", set, game }) }, t.playSolo),
+                    game.live ? h("button", { class: "btn secondary", onclick: () => go({ name: "hostCreate", set }) }, t.hostRoom) : null,
+                  )
+                : h("span", { class: "badge" }, t.comingSoon),
             ),
           ),
         ),

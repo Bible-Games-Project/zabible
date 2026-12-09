@@ -2,20 +2,12 @@ import type { Clock } from "../../engine/clock";
 import { t } from "../../i18n/es";
 import { h } from "../../ui/dom";
 import { sfx } from "../../ui/sfx";
-import { ANIMALS, ISLAND_IMG, RARITIES, animalImg, randomAnimal, type Animal } from "./animals";
+import { randomAnimal, type Animal } from "./animals";
 import { ranked, speedFactor, type Player } from "./players";
+import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type FloatText, type Wake } from "./sailDraw";
 
-const RARITY_COLORS = ["#ffffff", "#3d8bff", "#a259ff", "#ffb400"];
 /** Space kept free at the top for the HUD, in CSS pixels. */
 const HUD_SPACE = 64;
-
-const islandImg = new Image();
-islandImg.src = ISLAND_IMG;
-const animalImgs: Record<string, HTMLImageElement> = {};
-for (const a of ANIMALS) {
-  animalImgs[a.id] = new Image();
-  animalImgs[a.id].src = animalImg(a.id);
-}
 
 interface Boat {
   p: Player;
@@ -37,14 +29,6 @@ interface Spot {
   born: number;
   takenBy: Boat | null;
   takenAt: number;
-}
-
-interface FloatText {
-  text: string;
-  color: string;
-  x: number;
-  y: number;
-  born: number;
 }
 
 /**
@@ -110,8 +94,8 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     const boats: Boat[] = players.map((p) => ({ p, x: 0, y: 0, angle: 0, speed: 0, tx: null, ty: null, think: 0, target: null }));
     const spots: Spot[] = [];
     const floats: FloatText[] = [];
-    const wakes: { x: number; y: number; born: number }[] = [];
-    const ripples = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), phase: Math.random() * 6 }));
+    const wakes: Wake[] = [];
+    const ripples = makeRipples(26);
     let left = seconds;
     let started = false;
     let finished = false;
@@ -225,7 +209,7 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       b.angle += diff * Math.min(1, dt * 10);
-      if (Math.random() < dt * 14) wakes.push({ x: b.x - Math.sin(b.angle) * arkW * 0.7, y: b.y + Math.cos(b.angle) * arkW * 0.7, born: clock.time });
+      maybeWake(wakes, b.x, b.y, b.angle, arkW, clock.time, dt);
     }
 
     function separate() {
@@ -266,138 +250,18 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     }
 
     // ---- Drawing
-    function roundRect(x: number, y: number, w: number, hh: number, r: number) {
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, hh, r);
-    }
-
     function draw() {
       const now = clock.time;
-      const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, "#3a9be8");
-      g.addColorStop(1, "#1f64b8");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-
-      // ripples
-      ctx.strokeStyle = "rgba(255,255,255,0.28)";
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = "round";
-      for (const r of ripples) {
-        const x = ((r.x * W + now * 12) % (W + 40)) - 20;
-        const y = r.y * H + Math.sin(now * 1.5 + r.phase) * 3;
-        ctx.beginPath();
-        ctx.arc(x, y - 6, 8, Math.PI * 0.2, Math.PI * 0.8);
-        ctx.stroke();
-      }
-
-      // wakes
-      for (let i = wakes.length - 1; i >= 0; i--) {
-        const w = wakes[i];
-        const age = now - w.born;
-        if (age > 0.9) {
-          wakes.splice(i, 1);
-          continue;
-        }
-        ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - age / 0.9)})`;
-        ctx.beginPath();
-        ctx.arc(w.x, w.y, 3 + age * 10, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // islands + animals
-      for (const s of spots) {
-        const age = now - s.born;
-        const appear = Math.min(1, age / 0.3);
-        const gone = s.takenBy ? Math.min(1, (now - s.takenAt) / 0.35) : 0;
-        const scale = appear * (1 - gone);
-        if (scale <= 0) continue;
-        const r = islandR * scale;
-        const bob = Math.sin(now * 2 + s.x) * 2;
-        if (s.animal.rarity >= 2) {
-          ctx.fillStyle = RARITY_COLORS[s.animal.rarity] + "55";
-          ctx.beginPath();
-          ctx.arc(s.x, s.y + bob, r * (1.35 + Math.sin(now * 4) * 0.08), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.drawImage(islandImg, s.x - r, s.y - r + bob, r * 2, r * 2);
-        let ax = s.x;
-        let ay = s.y - r * 0.35 + bob;
-        if (s.takenBy) {
-          ax += (s.takenBy.x - s.x) * gone;
-          ay += (s.takenBy.y - ay) * gone;
-        }
-        const size = r * 1.7;
-        ctx.drawImage(animalImgs[s.animal.id], ax - size / 2, ay - size / 2, size, size);
-        if (!s.takenBy) {
-          const label = `${s.animal.points}`;
-          ctx.font = `700 ${Math.round(islandR * 0.48)}px Fredoka, sans-serif`;
-          const tw = ctx.measureText(label).width + 12;
-          const th = islandR * 0.62;
-          const lx = s.x - tw / 2;
-          const ly = s.y + r * 0.55 + bob;
-          ctx.fillStyle = s.animal.rarity ? RARITY_COLORS[s.animal.rarity] : "#23304a";
-          roundRect(lx, ly, tw, th, th / 2);
-          ctx.fill();
-          ctx.fillStyle = s.animal.rarity === 3 ? "#23304a" : "#fff";
-          ctx.textAlign = "center";
-          ctx.textBaseline = "middle";
-          ctx.fillText(label, s.x, ly + th / 2 + 1);
-        }
-      }
-
-      // arks
-      const arkH = arkW * (220 / 129);
-      for (const b of boats) {
-        ctx.save();
-        ctx.translate(b.x, b.y);
-        ctx.rotate(b.angle);
-        if (b === me) {
-          ctx.fillStyle = "rgba(255,255,255,0.35)";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, arkW * 0.75, arkH * 0.62, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.drawImage(b.p.sprite, -arkW / 2, -arkH / 2, arkW, arkH);
-        ctx.restore();
-      }
-      // name tags on top of every ark
-      for (const b of boats) {
-        const name = b.p.isMe ? t.you : b.p.name;
-        ctx.font = `700 ${Math.round(arkW * 0.3)}px Fredoka, sans-serif`;
-        const tw = ctx.measureText(name).width + 14;
-        const th = arkW * 0.42;
-        const ty = b.y - arkH * 0.62 - th;
-        ctx.fillStyle = b.p.css;
-        roundRect(b.x - tw / 2, ty, tw, th, th / 2);
-        ctx.fill();
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = "#fff";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(name, b.x, ty + th / 2 + 1);
-      }
-
-      // floating points
-      for (let i = floats.length - 1; i >= 0; i--) {
-        const f = floats[i];
-        const age = now - f.born;
-        if (age > 1) {
-          floats.splice(i, 1);
-          continue;
-        }
-        ctx.globalAlpha = 1 - age;
-        ctx.font = `700 ${Math.round(islandR * 0.8)}px Fredoka, sans-serif`;
-        ctx.lineWidth = 5;
-        ctx.strokeStyle = "#fff";
-        ctx.textAlign = "center";
-        ctx.strokeText(f.text, f.x, f.y - age * 40);
-        ctx.fillStyle = f.color;
-        ctx.fillText(f.text, f.x, f.y - age * 40);
-        ctx.globalAlpha = 1;
-      }
+      fillSea(ctx, 0, 0, W, H);
+      drawRipples(ctx, ripples, W, H, now);
+      drawWakes(ctx, wakes, now);
+      drawSpots(ctx, spots, now, islandR);
+      drawArks(
+        ctx,
+        boats.map((b) => ({ x: b.x, y: b.y, angle: b.angle, sprite: b.p.sprite, css: b.p.css, label: b.p.isMe ? t.you : b.p.name, me: b === me })),
+        arkW,
+      );
+      drawFloats(ctx, floats, now, islandR);
     }
 
     function renderHud() {

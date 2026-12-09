@@ -78,8 +78,8 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 ## ZaBible — project notes
 
 - Quiz game in the spirit of Blooket, but with original art and games: players make
-  sets of 2–4-option questions and play them through minigames. Solo mode first; a
-  live multiplayer mode (host + join code) is planned later.
+  sets of 2–4-option questions and play them through minigames. Solo mode plus live
+  rooms (a host screen shows a 6-digit code/QR, players join from their phones).
 - Stack: Vite + TypeScript, plain DOM (no framework), helper `h()` in `src/ui/dom.ts`.
   `bun run build` runs `tsc` then `vite build`.
 - All player-facing text lives in `src/i18n/es.ts` (Spanish). Built-in question sets
@@ -87,8 +87,22 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 - Game design rule from the maintainer: games ALTERNATE phases — a timed quiz phase
   (answer as many as possible), then a play phase whose advantage depends on the right
   answers (in El Arca: ark speed). Never "one right answer = one reward" mixed together.
-- El Arca rivals are computer-controlled arks for now (`src/games/ark/players.ts`);
-  they are meant to be replaced by real players when live multiplayer exists.
+- Solo El Arca uses computer rivals (`src/games/ark/players.ts`). Rules/constants shared
+  with the room server live in `src/games/ark/rules.ts` (no DOM, no Vite APIs there).
+- Live rooms: `server/` is a separate package (own node_modules) with a Cloudflare
+  Worker + SQLite Durable Object `Room` (`server/src/room.ts`) that runs the phases,
+  bots, movement clamping and pickups; the browser only renders. Protocol types are in
+  `src/net/protocol.ts`, the client connection in `src/net/rooms.ts`, screens in
+  `src/games/ark/live/`. Server URL: https://zabible-rooms.biblegamesproject.workers.dev
+  (overridable with `VITE_ROOMS_URL`). The sandbox cannot reach that domain.
+- Deploy the room server (NOT done by the console; do it after changing `server/` or
+  shared files it imports): `cd server && CLOUDFLARE_ACCOUNT_ID=bf129c5e79b2496cd5f888ebed71f88f
+  bunx wrangler deploy` (uses the `CLOUDFLARE_API_TOKEN` env var, an account token with
+  Workers Scripts edit). Type-check with `bunx tsc --noEmit -p .` inside `server/`.
+- Local test of rooms: start `bunx wrangler dev --port 8787 --ip 127.0.0.1` detached
+  (nohup) inside `server/`, build the client with
+  `VITE_ROOMS_URL=http://127.0.0.1:8787 bunx vite build --outDir /tmp/dist-local` and drive
+  several browser contexts with `openGame`. Never `pkill -f wrangler`: it kills your shell.
 - Game timing goes through `Clock` (`src/engine/clock.ts`) so pausing freezes every phase.
 - Adding a minigame: create `src/games/<id>/`, implement `GameDef.start` from
   `src/games/types.ts` (use `QuestionDeck` + `questionView` for the questions), and

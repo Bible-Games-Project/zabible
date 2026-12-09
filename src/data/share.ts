@@ -51,11 +51,15 @@ export function decodeSet(code: string): QuestionSet | null {
   }
 }
 
-export function shareLink(set: QuestionSet): string {
+/** Address of this game other people can open (the public site inside the app shell or on localhost). */
+export function publicBase(): string {
   const { protocol, hostname, origin, pathname } = location;
   const isWeb = protocol.startsWith("http") && hostname !== "localhost" && hostname !== "127.0.0.1";
-  const base = isWeb ? origin + pathname : PUBLIC_URL;
-  return `${base}#set=${encodeSet(set)}`;
+  return isWeb ? origin + pathname : PUBLIC_URL;
+}
+
+export function shareLink(set: QuestionSet): string {
+  return `${publicBase()}#set=${encodeSet(set)}`;
 }
 
 /** Accepts either a full share link or the bare code. */
