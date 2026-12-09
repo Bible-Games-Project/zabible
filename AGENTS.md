@@ -74,3 +74,23 @@ the next sync; if a rule you are adding applies to every game, it belongs in
 bgp-admin at `templates/agent-docs/`, so ask before adding it.
 
 <!-- BGP-ADMIN:END -->
+
+## ZaBible — project notes
+
+- Quiz game in the spirit of Blooket, but with original art and games: players make
+  sets of 2–4-option questions and play them through minigames. Solo mode first; a
+  live multiplayer mode (host + join code) is planned later.
+- Stack: Vite + TypeScript, plain DOM (no framework), helper `h()` in `src/ui/dom.ts`.
+  `bun run build` runs `tsc` then `vite build`.
+- All player-facing text lives in `src/i18n/es.ts` (Spanish). Built-in question sets
+  in `src/data/builtinSets.ts` are content and are written in Spanish.
+- Adding a minigame: create `src/games/<id>/`, implement `GameDef.start` from
+  `src/games/types.ts` (use `QuestionDeck` + `questionView` for the questions), and
+  register it in `src/games/registry.ts`. Results go through the shared results screen.
+- Sets, the animal album and best scores are kept in `localStorage` only (keys
+  `zabible.*`). Sharing encodes the whole set in the URL hash (`#set=…`), no server.
+- Answer slots always have the same color + shape (heart/drop/star/leaf). Chosen on
+  purpose so it does not copy Kahoot's triangle/diamond/circle/square.
+- Art: cute sticker-style animals made with OpenAI `gpt-image-2.6-flare` (it supports
+  `background: "transparent"`; `gpt-image-2` does not), trimmed and saved as 256px WebP
+  in `public/img/`. Reuse the same style prompt for new characters so they match.

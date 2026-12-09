@@ -1,0 +1,33 @@
+import type { QuestionSet } from "../data/types";
+
+export interface GameResult {
+  score: number;
+  answered: number;
+  correct: number;
+  /** Extra stat lines for the results screen, e.g. ["Animales", "12"]. */
+  stats: [string, string][];
+  /** Images shown on the results screen (e.g. collected animals). isNew marks first-time finds. */
+  gallery?: { src: string; label: string; tone?: string; isNew?: boolean }[];
+}
+
+export interface GameContext {
+  set: QuestionSet;
+  finish: (result: GameResult) => void;
+  quit: () => void;
+}
+
+/**
+ * A minigame. Every game gets the same question set and decides what a right answer is
+ * worth. To add a game: create a folder under src/games and register it in registry.ts.
+ */
+export interface GameDef {
+  id: string;
+  title: string;
+  tagline: string;
+  cover: string;
+  /** Card background color in the game picker. */
+  color: string;
+  ready: boolean;
+  /** Mounts the game into root. Returns a cleanup function. */
+  start?: (root: HTMLElement, ctx: GameContext) => () => void;
+}
