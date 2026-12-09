@@ -131,6 +131,11 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 
 - Answer slots always have the same color + shape (heart/drop/star/leaf). Chosen on
   purpose so it does not copy Kahoot's triangle/diamond/circle/square.
-- Art: cute sticker-style animals made with OpenAI `gpt-image-2.6-flare` (it supports
+- Art: animals are made with OpenAI `gpt-image-2.6-flare` (it supports
   `background: "transparent"`; `gpt-image-2` does not), trimmed and saved as 256px WebP
-  in `public/img/`. Reuse the same style prompt for new characters so they match.
+  in `public/img/animals/`. The maintainer wants a teen look, NOT cute/chibi. Style suffix
+  used: "stylized game character art for a teen mobile game, confident cool expression with
+  determined eyes, natural proportions (not chibi, not baby-like), dynamic three-quarter pose
+  facing right, bold clean dark outline, cel shading with crisp highlights and rim light, rich
+  saturated colors, whole body visible with empty margin, isolated on a fully transparent
+  background, no text, no ground shadow". Reuse it so new art matches.
