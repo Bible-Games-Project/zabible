@@ -3,7 +3,6 @@ export { ANIMALS, RARITIES, animalById, randomAnimal, type Animal, type Rarity }
 const base = import.meta.env.BASE_URL;
 export const animalImg = (id: string) => `${base}img/animals/${id}.webp`;
 export const ARK_IMG = `${base}img/ark.webp`;
-export const ISLAND_IMG = `${base}img/island.webp`;
 export const arkTopImg = (color: string) => `${base}img/ark-top-${color}.webp`;
 
 const sprites: Record<string, HTMLImageElement> = {};

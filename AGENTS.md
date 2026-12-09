@@ -144,6 +144,14 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   right, whole body visible with empty margin, isolated on a fully transparent background, no
   text, no shadow, no gradients". Then trimmed, fit in 240px + 8px padding, WebP q90 in
   `public/img/animals/`.
+- Arks use the same flat style (suffix without the face/body parts). `ark-top-*.webp` (258x440,
+  top-down, bow up) are ONE red-roof image recoloured per `COLORS` in rules.ts by swapping
+  the hue of the red roof pixels; `ark.webp` is the side view for the game card.
+- Sailing: animals swim half under water (no islands): `drawSpots` clips each animal at a
+  waterline, draws the lower part tinted sea-blue, plus foam ring and ripples.
+- Steering (`src/games/ark/steer.ts`, solo and live): finger/mouse sails to the point,
+  turning smoothly; keys work like a rudder (←/→ turn, ↑ forward, ↓ back slowly) so any
+  direction is possible — the maintainer found 8-way keys odd.
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped

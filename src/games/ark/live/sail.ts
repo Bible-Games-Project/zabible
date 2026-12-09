@@ -6,6 +6,7 @@ import { sfx } from "../../../ui/sfx";
 import { animalById, arkSprite } from "../animals";
 import { ranked } from "../players";
 import { ARK_W, COLORS, ISLAND_R, clampToWorld } from "../rules";
+import { steerKeys, steerTo } from "../steer";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type DrawSpot, type FloatText, type Wake } from "../sailDraw";
 
 type SailMsg = Extract<ServerMsg, { t: "sail" }>;
@@ -179,28 +180,17 @@ export function liveSail(
   function steerMe(dt: number) {
     const me = meId ? boats.get(meId) : undefined;
     if (!me) return;
-    let dx = 0;
-    let dy = 0;
-    let toPoint = false;
+    const speed = speeds.get(me.id) ?? 64;
+    let moved = false;
     if (keys.size) {
-      dx = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
-      dy = (keys.has("d") ? 1 : 0) - (keys.has("u") ? 1 : 0);
+      moved = steerKeys(me, keys, speed, dt);
       target = null;
     } else {
       if (pointer) target = toWorld(...pointer);
-      if (target) {
-        dx = target[0] - me.x;
-        dy = target[1] - me.y;
-        toPoint = true;
-        if (Math.hypot(dx, dy) < 2) dx = dy = 0;
-      }
+      if (target) moved = steerTo(me, target[0], target[1], speed, dt);
     }
-    const len = Math.hypot(dx, dy);
-    if (!len) return;
-    const speed = speeds.get(me.id) ?? 64;
-    const step = toPoint ? Math.min(speed * dt, len) : speed * dt;
-    [me.x, me.y] = clampToWorld(me.x + (dx / len) * step, me.y + (dy / len) * step, W0, H0);
-    me.angle += wrap(Math.atan2(dy, dx) + Math.PI / 2 - me.angle) * Math.min(1, dt * 10);
+    if (!moved) return;
+    [me.x, me.y] = clampToWorld(me.x, me.y, W0, H0);
     me.tx = me.x;
     me.ty = me.y;
     maybeWake(wakes, me.x, me.y, me.angle, ARK_W, clock.time, dt);

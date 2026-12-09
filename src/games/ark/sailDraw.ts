@@ -1,4 +1,4 @@
-import { ANIMALS, ISLAND_IMG, animalImg, type Animal } from "./animals";
+import { ANIMALS, animalImg, type Animal } from "./animals";
 
 /**
  * Canvas drawing for the sailing phase, shared by solo play (screen pixels) and live
@@ -7,12 +7,24 @@ import { ANIMALS, ISLAND_IMG, animalImg, type Animal } from "./animals";
 
 export const RARITY_COLORS = ["#ffffff", "#3d8bff", "#a259ff", "#ffb400"];
 
-const islandImg = new Image();
-islandImg.src = ISLAND_IMG;
 const animalImgs: Record<string, HTMLImageElement> = {};
+/** The same animal tinted with sea color: its part under the water. */
+const underwater: Record<string, HTMLCanvasElement> = {};
 for (const a of ANIMALS) {
-  animalImgs[a.id] = new Image();
-  animalImgs[a.id].src = animalImg(a.id);
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(31,100,184,0.6)";
+    g.fillRect(0, 0, c.width, c.height);
+    underwater[a.id] = c;
+  };
+  img.src = animalImg(a.id);
+  animalImgs[a.id] = img;
 }
 
 export interface DrawSpot {
@@ -93,46 +105,100 @@ export function maybeWake(wakes: Wake[], x: number, y: number, angle: number, ar
   if (Math.random() < dt * 14) wakes.push({ x: x - Math.sin(angle) * arkW * 0.7, y: y + Math.cos(angle) * arkW * 0.7, born: now });
 }
 
+/**
+ * The animals swim half under the water: the top of the body above the waterline, the rest
+ * seen faintly through the water, a foam ring and ripples around them. When an ark picks
+ * one up it jumps out of the water and flies to it. `islandR` is the pickup radius.
+ */
 export function drawSpots(ctx: CanvasRenderingContext2D, spots: readonly DrawSpot[], now: number, islandR: number) {
   for (const s of spots) {
-    const age = now - s.born;
-    const appear = Math.min(1, age / 0.3);
-    const gone = s.takenBy ? Math.min(1, (now - s.takenAt) / 0.35) : 0;
-    const scale = appear * (1 - gone);
-    if (scale <= 0) continue;
-    const r = islandR * scale;
-    const bob = Math.sin(now * 2 + s.x) * 2;
-    if (s.animal.rarity >= 2) {
-      ctx.fillStyle = RARITY_COLORS[s.animal.rarity] + "55";
-      ctx.beginPath();
-      ctx.arc(s.x, s.y + bob, r * (1.35 + Math.sin(now * 4) * 0.08), 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.drawImage(islandImg, s.x - r, s.y - r + bob, r * 2, r * 2);
-    let ax = s.x;
-    let ay = s.y - r * 0.35 + bob;
+    const img = animalImgs[s.animal.id];
+    const size = islandR * 2.2;
+    const bob = Math.sin(now * 2 + s.x) * islandR * 0.05;
+    const waterY = s.y + islandR * 0.3 + bob;
     if (s.takenBy) {
-      ax += (s.takenBy.x - s.x) * gone;
-      ay += (s.takenBy.y - ay) * gone;
-    }
-    const size = r * 1.7;
-    ctx.drawImage(animalImgs[s.animal.id], ax - size / 2, ay - size / 2, size, size);
-    if (!s.takenBy) {
-      const label = `${s.animal.points}`;
-      ctx.font = `700 ${Math.round(islandR * 0.48)}px Fredoka, sans-serif`;
-      const tw = ctx.measureText(label).width + 12;
-      const th = islandR * 0.62;
-      const lx = s.x - tw / 2;
-      const ly = s.y + r * 0.55 + bob;
-      ctx.fillStyle = s.animal.rarity ? RARITY_COLORS[s.animal.rarity] : "#23304a";
+      const gone = Math.min(1, (now - s.takenAt) / 0.35);
+      if (gone >= 1) continue;
+      const k = 1 - gone;
+      const ax = s.x + (s.takenBy.x - s.x) * gone;
+      const ay = s.y + (s.takenBy.y - s.y) * gone - Math.sin(gone * Math.PI) * islandR;
+      ctx.drawImage(img, ax - (size * k) / 2, ay - (size * k) / 2, size * k, size * k);
+      // the splash it leaves behind
+      ctx.strokeStyle = `rgba(255,255,255,${0.8 * k})`;
+      ctx.lineWidth = islandR * 0.08;
       ctx.beginPath();
-      ctx.roundRect(lx, ly, tw, th, th / 2);
-      ctx.fill();
-      ctx.fillStyle = s.animal.rarity === 3 ? "#23304a" : "#fff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, s.x, ly + th / 2 + 1);
+      ctx.ellipse(s.x, waterY, islandR * (0.7 + gone * 0.6), islandR * (0.2 + gone * 0.15), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      continue;
     }
+    const appear = Math.min(1, (now - s.born) / 0.45);
+    // Pops up out of the water when it appears.
+    const ay = s.y + bob + (1 - appear) * size * 0.2;
+    ctx.globalAlpha = appear;
+    const sway = Math.sin(now * 1.6 + s.y) * 0.06;
+    const ringW = islandR * 0.85 * (0.4 + appear * 0.6);
+    const ringH = ringW * 0.28;
+
+    if (s.animal.rarity >= 2) {
+      ctx.fillStyle = RARITY_COLORS[s.animal.rarity] + "66";
+      ctx.beginPath();
+      const p = 1.5 + Math.sin(now * 4) * 0.12;
+      ctx.ellipse(s.x, waterY, ringW * p, ringH * p, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // ripples spreading out
+    for (let i = 0; i < 2; i++) {
+      const t = (now * 0.6 + i * 0.5 + s.x * 0.01) % 1;
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 * (1 - t) * appear})`;
+      ctx.lineWidth = islandR * 0.05;
+      ctx.beginPath();
+      ctx.ellipse(s.x, waterY, ringW * (1 + t * 0.9), ringH * (1 + t * 0.9), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const drawBody = (src: CanvasImageSource, below: boolean) => {
+      ctx.save();
+      ctx.beginPath();
+      if (below) ctx.rect(s.x - size, waterY, size * 2, size);
+      else ctx.rect(s.x - size, waterY - size * 2, size * 2, size * 2);
+      ctx.clip();
+      ctx.translate(s.x, ay);
+      ctx.rotate(sway);
+      ctx.drawImage(src, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    };
+    // Foam ring at the waterline: its back half behind the animal, its front half in front.
+    const foam = (from: number, to: number) => {
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = islandR * 0.09;
+      ctx.beginPath();
+      ctx.ellipse(s.x, waterY, ringW, ringH, 0, from, to);
+      ctx.stroke();
+    };
+    foam(Math.PI, Math.PI * 2);
+    const under = underwater[s.animal.id];
+    if (under) {
+      ctx.globalAlpha = 0.55 * appear;
+      drawBody(under, true);
+      ctx.globalAlpha = appear;
+    }
+    drawBody(img, false);
+    foam(0, Math.PI);
+
+    const label = `${s.animal.points}`;
+    ctx.font = `700 ${Math.round(islandR * 0.48)}px Fredoka, sans-serif`;
+    const tw = ctx.measureText(label).width + 12;
+    const th = islandR * 0.62;
+    const ly = waterY + ringH + islandR * 0.12;
+    ctx.fillStyle = s.animal.rarity ? RARITY_COLORS[s.animal.rarity] : "#23304a";
+    ctx.beginPath();
+    ctx.roundRect(s.x - tw / 2, ly, tw, th, th / 2);
+    ctx.fill();
+    ctx.fillStyle = s.animal.rarity === 3 ? "#23304a" : "#fff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, s.x, ly + th / 2 + 1);
+    ctx.globalAlpha = 1;
   }
 }
 

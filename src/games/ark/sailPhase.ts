@@ -5,6 +5,7 @@ import { sfx } from "../../ui/sfx";
 import { randomAnimal, type Animal } from "./animals";
 import { ranked, speedFactor, type Player } from "./players";
 import { pickPoints, scatterStarts } from "./rules";
+import { steerKeys, steerTo } from "./steer";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type FloatText, type Wake } from "./sailDraw";
 
 /** Space kept free at the top for the HUD, in CSS pixels. */
@@ -188,31 +189,14 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
 
     // ---- Simulation
     function moveBoat(b: Boat, dt: number) {
-      let dx = 0;
-      let dy = 0;
-      let toPoint = false;
+      let moved = false;
       if (b === me && keys.size) {
-        dx = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
-        dy = (keys.has("d") ? 1 : 0) - (keys.has("u") ? 1 : 0);
+        moved = steerKeys(b, keys, b.speed, dt);
         b.tx = b.ty = null;
-      } else if (b.tx !== null && b.ty !== null) {
-        dx = b.tx - b.x;
-        dy = b.ty - b.y;
-        toPoint = true;
-        if (Math.hypot(dx, dy) < 2) dx = dy = 0;
-      }
-      const len = Math.hypot(dx, dy);
-      if (!len) return;
-      const step = toPoint ? Math.min(b.speed * dt, len) : b.speed * dt;
-      b.x += (dx / len) * step;
-      b.y += (dy / len) * step;
+      } else if (b.tx !== null && b.ty !== null) moved = steerTo(b, b.tx, b.ty, b.speed, dt);
+      if (!moved) return;
       b.x = Math.max(arkW / 2, Math.min(W - arkW / 2, b.x));
       b.y = Math.max(HUD_SPACE * 0.6, Math.min(H - arkW * 0.8, b.y));
-      const goal = Math.atan2(dy, dx) + Math.PI / 2;
-      let diff = goal - b.angle;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      b.angle += diff * Math.min(1, dt * 10);
       maybeWake(wakes, b.x, b.y, b.angle, arkW, clock.time, dt);
     }
 
