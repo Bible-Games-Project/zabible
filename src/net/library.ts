@@ -13,7 +13,7 @@ export interface LibraryEntry {
 }
 
 /** Why a request failed, in terms the screens can show. */
-export type ApiError = "moderation" | "limit" | "refused" | "failed" | "network";
+export type ApiError = "moderation" | "limit" | "tomorrow" | "refused" | "failed" | "network";
 
 export class ApiFailure extends Error {
   constructor(public reason: ApiError) {
@@ -31,7 +31,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) {
     const e = data.error;
-    throw new ApiFailure(e === "moderation" || e === "limit" || e === "refused" ? e : "failed");
+    throw new ApiFailure(e === "moderation" || e === "limit" || e === "tomorrow" || e === "refused" ? e : "failed");
   }
   return data as T;
 }

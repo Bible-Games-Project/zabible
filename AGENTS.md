@@ -119,16 +119,25 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   (`src/screens/library.ts`, tabs My sets / Discover / Create). In solo mode the game
   picker hides "Create room".
 - Discover + AI sets live in the same Worker: `Library` Durable Object
-  (`server/src/library.ts`, SQLite) and `server/src/ai.ts` (OpenAI `gpt-5.4-mini` with a
-  JSON schema; publishing passes `omni-moderation-latest`, fails closed). AI sets take 1–200
-  questions: over 25, one call plans a sub-topic per batch of 25, then the batches run in
-  parallel (150 questions ≈ 10 s, ≈ 2k input + 6k output tokens). Test `generateSet`
-  directly with bun + `$OPENAI_API_KEY`. Limits count batches: AI 24 per IP per hour and
-  600 per day; publish 30 per IP per day; 3 reports hide a set. The
-  Worker needs the secret `OPENAI_API_KEY` (already set; to change it pipe
-  `$OPENAI_API_KEY` into `bunx wrangler secret put OPENAI_API_KEY`, never write it to a
-  file). Local `wrangler dev` can't reach OpenAI through the sandbox proxy: run a small bun
-  forwarder to api.openai.com and pass `--var OPENAI_BASE_URL:http://127.0.0.1:<port>`.
+  (`server/src/library.ts`, SQLite) and `server/src/ai.ts`. The maintainer wants AI sets
+  free for now (paid maybe later as a user premium plan), so `ask()` goes down a chain:
+  Gemini free tier (`GEMINI_MODELS`: 3.5-flash-lite, then 3.6-flash, 3.5-flash; each has
+  its own daily quota and they often answer 503 "high demand" for a moment), then Cloudflare
+  Workers AI `@cf/openai/gpt-oss-120b` through the `[ai]` binding (10k free neurons a day,
+  ≈ 88 per 20 questions, noticeably less accurate), then OpenAI `gpt-5.4-mini` only if the
+  var `AI_PAID` is "1" (off). When every AI says "used up" the client shows
+  `errTomorrow`. Publishing still passes OpenAI `omni-moderation-latest` (free, fails
+  closed). AI sets take 1–200 questions: over 50 (`AI_BATCH`), one call plans a sub-topic
+  per batch, then the batches run in parallel (150 questions ≈ 10–40 s on Gemini). Models
+  sometimes write HTML entities (`&eacute;`): `clean()` decodes them. Test `generateSet`
+  directly with bun, e.g. `generateSet({ gemini: process.env.GEMINI_API_KEY }, …)`. Limits
+  count calls (batches + 1 for the plan): AI 12 per IP per hour and 600 per day; publish 30
+  per IP per day; 3 reports hide a set. Worker secrets `GEMINI_API_KEY` and
+  `OPENAI_API_KEY` are set (to change one, pipe the env var into `bunx wrangler secret put
+  <NAME>`, never write it to a file). The Workers AI REST API answers 401 with our token,
+  so test that model through a throwaway Worker with the binding. Local `wrangler dev`
+  can't reach OpenAI through the sandbox proxy: run a small bun forwarder to api.openai.com
+  and pass `--var OPENAI_BASE_URL:http://127.0.0.1:<port>`.
 - Rooms: up to 100 players; closed 30 min after nobody is connected, 4 h at most. Big
   rooms get a bigger sea (`worldSize`); phones follow their ark with a minimap.
 

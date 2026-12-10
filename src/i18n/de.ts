@@ -60,6 +60,7 @@ export const de: Strings = {
   unpublishedToast: "Aus „Entdecken“ entfernt",
   errModeration: "Dieses Set kann nicht veröffentlicht werden: Manche Texte sind nicht für alle geeignet.",
   errLimit: "Du hast das Limit für heute erreicht. Versuch es später noch mal.",
+  errTomorrow: "Die KI hat die kostenlosen Fragen für heute aufgebraucht. Versuch es morgen wieder oder schreib die Fragen selbst.",
   errNetwork: "Etwas ist schiefgelaufen. Prüfe deine Verbindung und versuch es noch mal.",
 
   // Create

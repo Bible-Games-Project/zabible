@@ -29,6 +29,7 @@ function errorText(e: unknown): string {
   const reason = e instanceof ApiFailure ? e.reason : "network";
   if (reason === "moderation") return t.errModeration;
   if (reason === "limit") return t.errLimit;
+  if (reason === "tomorrow") return t.errTomorrow;
   if (reason === "refused") return t.aiRefused;
   return t.errNetwork;
 }

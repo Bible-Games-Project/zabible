@@ -60,6 +60,7 @@ export const nl: Strings = {
   unpublishedToast: "Uit Ontdekken gehaald",
   errModeration: "Deze set kan niet worden gepubliceerd: sommige teksten zijn niet geschikt voor iedereen.",
   errLimit: "Je hebt de limiet van vandaag bereikt. Probeer het later nog eens.",
+  errTomorrow: "De AI heeft de gratis vragen van vandaag op. Probeer het morgen weer of schrijf de vragen zelf.",
   errNetwork: "Er ging iets mis. Controleer je verbinding en probeer het opnieuw.",
 
   // Create

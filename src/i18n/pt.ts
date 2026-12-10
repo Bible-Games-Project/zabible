@@ -60,6 +60,7 @@ export const pt: Strings = {
   unpublishedToast: "Retirado de Descobrir",
   errModeration: "Este conjunto não pode ser publicado: há textos que não são adequados para todos.",
   errLimit: "Chegou ao limite de hoje. Tente mais tarde.",
+  errTomorrow: "A IA gastou as perguntas grátis de hoje. Volte amanhã ou escreva você mesmo as perguntas.",
   errNetwork: "Algo deu errado. Verifique a conexão e tente de novo.",
 
   // Create

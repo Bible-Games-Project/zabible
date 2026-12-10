@@ -60,6 +60,7 @@ export const zh: Strings = {
   unpublishedToast: "已从「发现」撤回",
   errModeration: "这个题集不能发布：有些内容不适合所有人。",
   errLimit: "你已经达到今天的次数上限，请稍后再试。",
+  errTomorrow: "AI 今天的免费题目已经用完了。明天再来，或者自己写题目吧。",
   errNetwork: "出了点问题。请检查网络连接后再试一次。",
 
   // Create

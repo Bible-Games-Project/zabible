@@ -60,6 +60,7 @@ export const ko: Strings = {
   unpublishedToast: "‘둘러보기’에서 내렸어요",
   errModeration: "이 세트는 공개할 수 없어요. 모두에게 알맞지 않은 내용이 있어요.",
   errLimit: "오늘 할 수 있는 만큼 다 했어요. 나중에 다시 해 봐요.",
+  errTomorrow: "AI가 오늘 무료로 만들 수 있는 문제를 다 썼어요. 내일 다시 하거나 직접 문제를 써 봐요.",
   errNetwork: "문제가 생겼어요. 인터넷 연결을 확인하고 다시 해 봐요.",
 
   // Create

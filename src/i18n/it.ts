@@ -60,6 +60,7 @@ export const it: Strings = {
   unpublishedToast: "Ritirato da Scopri",
   errModeration: "Questo quiz non si può pubblicare: alcuni testi non sono adatti a tutti.",
   errLimit: "Hai raggiunto il limite di oggi. Riprova più tardi.",
+  errTomorrow: "L'IA ha esaurito le domande gratis di oggi. Riprova domani o scrivi tu le domande.",
   errNetwork: "Qualcosa è andato storto. Controlla la connessione e riprova.",
 
   // Create

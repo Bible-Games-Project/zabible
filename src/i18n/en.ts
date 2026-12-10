@@ -64,6 +64,7 @@ export const en = {
   unpublishedToast: "Removed from Discover",
   errModeration: "This set can't be published: some text isn't suitable for everyone.",
   errLimit: "You've reached today's limit. Try again later.",
+  errTomorrow: "The AI has used up today's free questions. Try again tomorrow, or write the questions yourself.",
   errNetwork: "Something went wrong. Check your connection and try again.",
 
   // Create

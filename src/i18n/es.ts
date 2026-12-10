@@ -60,6 +60,7 @@ export const es: Strings = {
   unpublishedToast: "Retirado de Descubrir",
   errModeration: "Este set no se puede publicar: hay textos que no son adecuados para todos.",
   errLimit: "Has llegado al límite de hoy. Inténtalo más tarde.",
+  errTomorrow: "La IA ha gastado las preguntas gratis de hoy. Vuelve mañana o escribe tú las preguntas.",
   errNetwork: "Algo ha fallado. Revisa tu conexión y vuelve a intentarlo.",
 
   // Create

@@ -1,6 +1,6 @@
 import type { Question, QuestionSet } from "../../src/data/types";
 import { isLang } from "../../src/i18n/langs";
-import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet } from "./ai";
+import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet, type AiProviders, type WorkersAi } from "./ai";
 import { Library } from "./library";
 import { Room } from "./room";
 
@@ -9,19 +9,30 @@ export { Library, Room };
 export interface Env {
   ROOMS: DurableObjectNamespace;
   LIBRARY: DurableObjectNamespace;
-  /** Secret (wrangler secret put OPENAI_API_KEY): AI sets and moderation. */
+  /** Secret (wrangler secret put GEMINI_API_KEY): writes AI sets on Gemini's free tier. */
+  GEMINI_API_KEY?: string;
+  /** Workers AI binding: free backup writer when Gemini is busy or used up. */
+  AI?: WorkersAi;
+  /** "1" lets the paid OpenAI model write sets too (off: kept for a future premium plan). */
+  AI_PAID?: string;
+  /** Secret (wrangler secret put OPENAI_API_KEY): moderation (free), and AI sets when AI_PAID is "1". */
   OPENAI_API_KEY?: string;
   /** Local testing only: where to send OpenAI requests instead of api.openai.com. */
   OPENAI_BASE_URL?: string;
 }
 
 const openAi = (env: Env) => ({ key: env.OPENAI_API_KEY ?? "", base: env.OPENAI_BASE_URL || "https://api.openai.com" });
+const aiProviders = (env: Env): AiProviders => ({
+  gemini: env.GEMINI_API_KEY || undefined,
+  cf: env.AI,
+  openai: env.AI_PAID === "1" && env.OPENAI_API_KEY ? openAi(env) : undefined,
+});
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-/** Limits that keep the AI bill small even if somebody abuses the endpoint. */
-/** AI quotas count batches of up to AI_BATCH questions (a 150-question set uses 6). */
-const AI_PER_IP_HOUR = 24;
+/** Limits that keep within the free AI tiers and stop abuse of the endpoint. */
+/** AI quotas count batches of up to AI_BATCH questions plus one for the plan of a big set (a 150-question set uses 4). */
+const AI_PER_IP_HOUR = 12;
 const AI_PER_DAY = 600;
 const PUBLISH_PER_IP_DAY = 30;
 
@@ -126,12 +137,13 @@ async function handleAi(req: Request, env: Env, ip: string): Promise<Response> {
   const count = Math.max(1, Math.min(AI_MAX_QUESTIONS, Math.round(Number(body?.count) || 10)));
   const lang = body?.lang;
   if (!topic || !isLang(lang)) return json({ error: "bad request" }, 400);
-  if (!env.OPENAI_API_KEY) return json({ error: "failed" }, 503);
-  const cost = Math.ceil(count / AI_BATCH);
+  const ai = aiProviders(env);
+  if (!ai.gemini && !ai.cf && !ai.openai) return json({ error: "failed" }, 503);
+  const cost = count <= AI_BATCH ? 1 : Math.ceil(count / AI_BATCH) + 1;
   if (!(await underQuota(env, `ai:${ip}`, AI_PER_IP_HOUR, HOUR, cost))) return json({ error: "limit" }, 429);
-  if (!(await underQuota(env, "ai:all", AI_PER_DAY, DAY, cost))) return json({ error: "limit" }, 429);
-  const out = await generateSet(openAi(env), topic, count, lang);
-  return json(out, "set" in out ? 200 : out.error === "refused" ? 422 : 502);
+  if (!(await underQuota(env, "ai:all", AI_PER_DAY, DAY, cost))) return json({ error: "tomorrow" }, 429);
+  const out = await generateSet(ai, topic, count, lang);
+  return json(out, "set" in out ? 200 : out.error === "refused" ? 422 : out.error === "tomorrow" ? 429 : 502);
 }
 
 export default {

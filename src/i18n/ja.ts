@@ -60,6 +60,7 @@ export const ja: Strings = {
   unpublishedToast: "「さがす」から取り下げました",
   errModeration: "このセットは公開できません。みんなにふさわしくない言葉があります。",
   errLimit: "今日はもう上限です。またあとでためしてね。",
+  errTomorrow: "AIの今日の無料の問題はもう使い切りました。明日またためすか、自分で問題を書いてね。",
   errNetwork: "うまくいきませんでした。つながっているか確かめて、もう一度ためしてね。",
 
   // Create

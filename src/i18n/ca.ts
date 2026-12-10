@@ -60,6 +60,7 @@ export const ca: Strings = {
   unpublishedToast: "Retirat de Descobrir",
   errModeration: "Aquest qüestionari no es pot publicar: hi ha textos que no són adequats per a tothom.",
   errLimit: "Has arribat al límit d'avui. Torna-ho a provar més tard.",
+  errTomorrow: "La IA ha gastat les preguntes gratis d'avui. Torna demà o escriu tu les preguntes.",
   errNetwork: "Alguna cosa ha fallat. Revisa la connexió i torna-ho a provar.",
 
   // Create

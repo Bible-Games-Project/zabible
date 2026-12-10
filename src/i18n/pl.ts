@@ -68,6 +68,7 @@ export const pl: Strings = {
   unpublishedToast: "Usunięto z „Odkrywaj”",
   errModeration: "Tego zestawu nie można opublikować: niektóre teksty nie są odpowiednie dla wszystkich.",
   errLimit: "Na dziś limit został wyczerpany. Spróbuj później.",
+  errTomorrow: "AI wykorzystała dzisiejsze darmowe pytania. Wróć jutro albo napisz pytania sam.",
   errNetwork: "Coś poszło nie tak. Sprawdź połączenie i spróbuj ponownie.",
 
   // Create
