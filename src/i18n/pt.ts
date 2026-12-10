@@ -70,6 +70,7 @@ export const pt: Strings = {
   aiTopic: "Sobre o que devem ser as perguntas?",
   aiTopicPlaceholder: "Ex.: A vida de Moisés, para crianças de 10 anos",
   aiCount: "Número de perguntas",
+  aiCountHint: "De 1 a 200. Conjuntos grandes demoram um pouco mais.",
   aiLang: "Idioma",
   aiGenerate: "Criar perguntas",
   aiWorking: "A IA está escrevendo as suas perguntas…",

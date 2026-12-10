@@ -70,6 +70,7 @@ export const ko: Strings = {
   aiTopic: "어떤 내용의 문제를 만들까요?",
   aiTopicPlaceholder: "예: 모세의 일생, 10살 어린이용",
   aiCount: "문제 수",
+  aiCountHint: "1~200개. 문제가 많으면 조금 더 걸려요.",
   aiLang: "언어",
   aiGenerate: "문제 만들기",
   aiWorking: "AI가 문제를 쓰고 있어요…",

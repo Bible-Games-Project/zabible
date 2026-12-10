@@ -120,8 +120,11 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   picker hides "Create room".
 - Discover + AI sets live in the same Worker: `Library` Durable Object
   (`server/src/library.ts`, SQLite) and `server/src/ai.ts` (OpenAI `gpt-5.4-mini` with a
-  JSON schema; publishing passes `omni-moderation-latest`, fails closed). Limits: AI 12
-  per IP per hour and 600 per day; publish 30 per IP per day; 3 reports hide a set. The
+  JSON schema; publishing passes `omni-moderation-latest`, fails closed). AI sets take 1–200
+  questions: over 25, one call plans a sub-topic per batch of 25, then the batches run in
+  parallel (150 questions ≈ 10 s, ≈ 2k input + 6k output tokens). Test `generateSet`
+  directly with bun + `$OPENAI_API_KEY`. Limits count batches: AI 24 per IP per hour and
+  600 per day; publish 30 per IP per day; 3 reports hide a set. The
   Worker needs the secret `OPENAI_API_KEY` (already set; to change it pipe
   `$OPENAI_API_KEY` into `bunx wrangler secret put OPENAI_API_KEY`, never write it to a
   file). Local `wrangler dev` can't reach OpenAI through the sandbox proxy: run a small bun

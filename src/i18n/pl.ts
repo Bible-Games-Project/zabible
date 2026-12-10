@@ -78,6 +78,7 @@ export const pl: Strings = {
   aiTopic: "O czym mają być pytania?",
   aiTopicPlaceholder: "Np.: Życie Mojżesza, dla dzieci w wieku 10 lat",
   aiCount: "Liczba pytań",
+  aiCountHint: "Od 1 do 200. Duże zestawy trwają trochę dłużej.",
   aiLang: "Język",
   aiGenerate: "Utwórz pytania",
   aiWorking: "AI pisze twoje pytania…",

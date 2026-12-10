@@ -70,6 +70,7 @@ export const nl: Strings = {
   aiTopic: "Waar moeten de vragen over gaan?",
   aiTopicPlaceholder: "Bijv.: Het leven van Mozes, voor kinderen van 10 jaar",
   aiCount: "Aantal vragen",
+  aiCountHint: "Van 1 tot 200. Grote sets duren iets langer.",
   aiLang: "Taal",
   aiGenerate: "Vragen maken",
   aiWorking: "De AI schrijft je vragen…",

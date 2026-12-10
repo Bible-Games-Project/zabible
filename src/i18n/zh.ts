@@ -70,6 +70,7 @@ export const zh: Strings = {
   aiTopic: "题目要讲什么？",
   aiTopicPlaceholder: "例如：摩西的一生，适合 10 岁的孩子",
   aiCount: "题目数量",
+  aiCountHint: "1 到 200 题。题目多时需要稍等片刻。",
   aiLang: "语言",
   aiGenerate: "生成题目",
   aiWorking: "AI 正在写你的题目…",

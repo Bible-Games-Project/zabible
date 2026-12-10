@@ -74,6 +74,7 @@ export const en = {
   aiTopic: "What should the questions be about?",
   aiTopicPlaceholder: "E.g.: The life of Moses, for 10-year-olds",
   aiCount: "Number of questions",
+  aiCountHint: "From 1 to 200. Big sets take a little longer.",
   aiLang: "Language",
   aiGenerate: "Create questions",
   aiWorking: "The AI is writing your questions…",

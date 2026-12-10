@@ -1,6 +1,6 @@
 import type { Question, QuestionSet } from "../../src/data/types";
 import { isLang } from "../../src/i18n/langs";
-import { flagged, generateSet } from "./ai";
+import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet } from "./ai";
 import { Library } from "./library";
 import { Room } from "./room";
 
@@ -20,7 +20,8 @@ const openAi = (env: Env) => ({ key: env.OPENAI_API_KEY ?? "", base: env.OPENAI_
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 /** Limits that keep the AI bill small even if somebody abuses the endpoint. */
-const AI_PER_IP_HOUR = 12;
+/** AI quotas count batches of up to AI_BATCH questions (a 150-question set uses 6). */
+const AI_PER_IP_HOUR = 24;
 const AI_PER_DAY = 600;
 const PUBLISH_PER_IP_DAY = 30;
 
@@ -66,8 +67,8 @@ async function callLibrary(env: Env, path: string, body?: unknown): Promise<Resp
 }
 
 /** True while the caller is under the limit (and counts this use). */
-async function underQuota(env: Env, k: string, max: number, windowMs: number): Promise<boolean> {
-  const res = await callLibrary(env, "/quota", { k, max, windowMs });
+async function underQuota(env: Env, k: string, max: number, windowMs: number, cost = 1): Promise<boolean> {
+  const res = await callLibrary(env, "/quota", { k, max, windowMs, cost });
   return (await res.json<{ ok: boolean }>()).ok;
 }
 
@@ -122,12 +123,13 @@ async function handleLibrary(req: Request, env: Env, url: URL, ip: string): Prom
 async function handleAi(req: Request, env: Env, ip: string): Promise<Response> {
   const body = await readJson(req);
   const topic = clip(body?.topic, 300);
-  const count = Math.max(3, Math.min(20, Math.round(Number(body?.count) || 10)));
+  const count = Math.max(1, Math.min(AI_MAX_QUESTIONS, Math.round(Number(body?.count) || 10)));
   const lang = body?.lang;
   if (!topic || !isLang(lang)) return json({ error: "bad request" }, 400);
   if (!env.OPENAI_API_KEY) return json({ error: "failed" }, 503);
-  if (!(await underQuota(env, `ai:${ip}`, AI_PER_IP_HOUR, HOUR))) return json({ error: "limit" }, 429);
-  if (!(await underQuota(env, "ai:all", AI_PER_DAY, DAY))) return json({ error: "limit" }, 429);
+  const cost = Math.ceil(count / AI_BATCH);
+  if (!(await underQuota(env, `ai:${ip}`, AI_PER_IP_HOUR, HOUR, cost))) return json({ error: "limit" }, 429);
+  if (!(await underQuota(env, "ai:all", AI_PER_DAY, DAY, cost))) return json({ error: "limit" }, 429);
   const out = await generateSet(openAi(env), topic, count, lang);
   return json(out, "set" in out ? 200 : out.error === "refused" ? 422 : 502);
 }

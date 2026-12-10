@@ -416,19 +416,45 @@ function createTab(): HTMLElement {
     oninput: (e: Event) => (aiForm.topic = (e.target as HTMLTextAreaElement).value),
   }) as HTMLTextAreaElement;
   topic.value = aiForm.topic;
-  const counts = [5, 10, 15, 20].map((n) =>
+  // Any number from 1 to AI_MAX; the chips are shortcuts.
+  const AI_MAX = 200;
+  const clampCount = (n: number) => Math.max(1, Math.min(AI_MAX, Math.round(n) || 10));
+  const countInput = h("input", {
+    class: "input count-input",
+    type: "number",
+    inputMode: "numeric",
+    min: 1,
+    max: AI_MAX,
+    value: aiForm.count,
+    oninput: () => {
+      const n = Number(countInput.value);
+      if (n > AI_MAX) countInput.value = String(AI_MAX);
+      if (n) aiForm.count = clampCount(n);
+      markChips();
+    },
+    onchange: () => {
+      aiForm.count = clampCount(Number(countInput.value));
+      countInput.value = String(aiForm.count);
+      markChips();
+    },
+  }) as HTMLInputElement;
+  const quick = [10, 25, 50, 100];
+  const counts = quick.map((n) =>
     h(
       "button",
       {
-        class: `chip${aiForm.count === n ? " on" : ""}`,
-        onclick: (e: Event) => {
+        class: "chip",
+        onclick: () => {
           aiForm.count = n;
-          counts.forEach((b) => b.classList.toggle("on", b === e.currentTarget));
+          countInput.value = String(n);
+          markChips();
         },
       },
       String(n),
     ),
   );
+  const markChips = () => counts.forEach((b, i) => b.classList.toggle("on", quick[i] === Number(countInput.value)));
+  markChips();
   const langs = langSelect(aiForm.lang);
   langs.onchange = () => (aiForm.lang = langs.value);
   const error = h("p", { class: "form-error" });
@@ -436,6 +462,8 @@ function createTab(): HTMLElement {
   const generate = h("button", { class: "btn secondary big" }, t.aiGenerate) as HTMLButtonElement;
   generate.onclick = async () => {
     if (!aiForm.topic.trim()) return topic.focus();
+    aiForm.count = clampCount(Number(countInput.value));
+    countInput.value = String(aiForm.count);
     generate.disabled = true;
     working.hidden = false;
     error.textContent = "";
@@ -465,7 +493,7 @@ function createTab(): HTMLElement {
       h("h2", null, "✨ ", t.createAi),
       h("p", { class: "muted" }, t.createAiText),
       h("label", { class: "field" }, h("span", null, t.aiTopic), topic),
-      h("div", { class: "field" }, h("span", null, t.aiCount), h("div", { class: "chips" }, counts)),
+      h("div", { class: "field" }, h("span", null, t.aiCount), h("div", { class: "chips count-row" }, countInput, counts), h("small", { class: "muted" }, t.aiCountHint)),
       h("label", { class: "field" }, h("span", null, t.aiLang), langs),
       error,
       working,

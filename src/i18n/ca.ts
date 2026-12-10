@@ -70,6 +70,7 @@ export const ca: Strings = {
   aiTopic: "De què han de tractar les preguntes?",
   aiTopicPlaceholder: "Ex.: La vida de Moisès, per a nens de 10 anys",
   aiCount: "Nombre de preguntes",
+  aiCountHint: "D'1 a 200. Els qüestionaris grans triguen una mica més.",
   aiLang: "Idioma",
   aiGenerate: "Crear preguntes",
   aiWorking: "La IA està escrivint les teves preguntes…",

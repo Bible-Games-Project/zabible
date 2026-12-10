@@ -79,6 +79,7 @@ export const ru: Strings = {
   aiTopic: "О чём должны быть вопросы?",
   aiTopicPlaceholder: "Например: жизнь Моисея, для детей 10 лет",
   aiCount: "Количество вопросов",
+  aiCountHint: "От 1 до 200. Большие наборы создаются немного дольше.",
   aiLang: "Язык",
   aiGenerate: "Создать вопросы",
   aiWorking: "ИИ пишет твои вопросы…",

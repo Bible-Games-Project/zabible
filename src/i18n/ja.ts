@@ -70,6 +70,7 @@ export const ja: Strings = {
   aiTopic: "何についての問題にする？",
   aiTopicPlaceholder: "例：モーセの一生、10さい向け",
   aiCount: "問題の数",
+  aiCountHint: "1〜200問。問題数が多いと少し時間がかかります。",
   aiLang: "言語",
   aiGenerate: "問題をつくる",
   aiWorking: "AI が問題を書いています…",

@@ -1990,3 +1990,12 @@ h3 {
 }
 
 
+
+.count-row {
+  align-items: center;
+}
+.count-input {
+  width: 90px;
+  text-align: center;
+  font-weight: 700;
+}

@@ -80,7 +80,7 @@ export class Library implements DurableObject {
         return Response.json({ ok: true });
       }
       case "/quota":
-        return Response.json({ ok: this.take(String(body.k), Number(body.max), Number(body.windowMs)) });
+        return Response.json({ ok: this.take(String(body.k), Number(body.max), Number(body.windowMs), Math.max(1, Number(body.cost) || 1)) });
     }
     return Response.json({ error: "not found" }, { status: 404 });
   }
@@ -131,16 +131,18 @@ export class Library implements DurableObject {
   }
 
   /** Counts one use of `k`; false once `max` uses happened inside the current window. */
-  private take(k: string, max: number, windowMs: number): boolean {
+  /** Uses `cost` units of a quota of `max` per window; false when it would go over. */
+  private take(k: string, max: number, windowMs: number, cost = 1): boolean {
     const now = Date.now();
     const row = this.sql.exec<{ n: number; reset: number }>(`SELECT n, reset FROM quota WHERE k = ?`, k).toArray()[0];
     if (!row || row.reset <= now) {
-      this.sql.exec(`INSERT OR REPLACE INTO quota (k, n, reset) VALUES (?, 1, ?)`, k, now + windowMs);
+      if (cost > max) return false;
+      this.sql.exec(`INSERT OR REPLACE INTO quota (k, n, reset) VALUES (?, ?, ?)`, k, cost, now + windowMs);
       if (Math.random() < 0.02) this.sql.exec(`DELETE FROM quota WHERE reset <= ?`, now);
       return true;
     }
-    if (row.n >= max) return false;
-    this.sql.exec(`UPDATE quota SET n = n + 1 WHERE k = ?`, k);
+    if (row.n + cost > max) return false;
+    this.sql.exec(`UPDATE quota SET n = n + ? WHERE k = ?`, cost, k);
     return true;
   }
 }
