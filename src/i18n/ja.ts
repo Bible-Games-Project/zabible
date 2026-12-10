@@ -9,7 +9,7 @@ export const ja: Strings = {
   // Home
   playSolo: "ひとりで遊ぶ",
   joinRoom: "ルームに入る",
-  mySets: "マイセット",
+  sets: "セット",
   album: "ずかん",
   back: "もどる",
   home: "ホーム",

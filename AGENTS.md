@@ -162,8 +162,9 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 - Sailing: animals swim half under water (no islands): `drawSpots` clips each animal at a
   waterline, draws the lower part tinted sea-blue, plus foam ring and ripples.
 - Steering (`src/games/ark/steer.ts`, solo and live): finger/mouse sails to the point,
-  turning smoothly; keys work like a rudder (←/→ turn, ↑ forward, ↓ back slowly) so any
-  direction is possible — the maintainer found 8-way keys odd.
+  turning smoothly; arrow keys mean screen directions (two for a diagonal) and the bow swings
+  round to them quickly but smoothly. Snapping 8-way felt odd to the maintainer, and rudder
+  keys (←/→ turn) felt frustrating, so we use this middle ground.
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped

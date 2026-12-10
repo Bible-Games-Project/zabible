@@ -8,8 +8,8 @@ export interface Steerable {
   angle: number;
 }
 
-/** Rudder speed with the keys, and when sailing to a tapped point (radians per second). */
-const KEY_TURN = 3.2;
+/** How fast the bow turns towards where you steer (radians per second). */
+const KEY_TURN = 7;
 const AIM_TURN = 5;
 
 export const wrapAngle = (a: number) => {
@@ -25,16 +25,19 @@ function forward(b: Steerable, dist: number) {
 }
 
 /**
- * Keys ("l", "r", "u", "d"): left/right turn the bow, up sails forward, down backs up
- * slowly. Turning alone still moves a little, so the ark carves a curve. Returns whether
- * it moved.
+ * Keys ("l", "r", "u", "d") say where on the screen to go, two at once for a diagonal. The
+ * bow swings round to it quickly but smoothly, so the ark curves instead of snapping and
+ * tapping a key between two others gives any heading. Returns whether it moved.
  */
 export function steerKeys(b: Steerable, keys: ReadonlySet<string>, speed: number, dt: number): boolean {
-  const turn = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
-  b.angle = wrapAngle(b.angle + turn * KEY_TURN * dt);
-  const throttle = keys.has("u") ? 1 : keys.has("d") ? -0.4 : turn ? 0.5 : 0;
-  if (!throttle) return false;
-  forward(b, speed * throttle * dt);
+  const dx = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
+  const dy = (keys.has("d") ? 1 : 0) - (keys.has("u") ? 1 : 0);
+  if (!dx && !dy) return false;
+  const diff = wrapAngle(Math.atan2(dy, dx) + Math.PI / 2 - b.angle);
+  const k = KEY_TURN * dt;
+  b.angle = wrapAngle(b.angle + Math.max(-k, Math.min(k, diff)));
+  // Slower while turning round hard, full speed once it points the right way.
+  forward(b, speed * dt * Math.max(0.35, Math.cos(diff)));
   return true;
 }
 

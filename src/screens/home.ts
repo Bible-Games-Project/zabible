@@ -73,7 +73,7 @@ export function homeScreen(): HTMLElement {
         "div",
         { class: "home-row" },
         h("button", { class: "btn primary big", onclick: () => go({ name: "library", tab: "mine", solo: true }) }, t.playSolo),
-        h("button", { class: "btn secondary big", onclick: () => go({ name: "library", tab: "mine", solo: false }) }, t.mySets),
+        h("button", { class: "btn secondary big", onclick: () => go({ name: "library", tab: "mine", solo: false }) }, t.sets),
       ),
       h("button", { class: "btn light big", onclick: () => go({ name: "album" }) }, t.album),
     ),

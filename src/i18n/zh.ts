@@ -9,7 +9,7 @@ export const zh: Strings = {
   // Home
   playSolo: "单人游戏",
   joinRoom: "加入房间",
-  mySets: "我的题集",
+  sets: "题集",
   album: "图鉴",
   back: "返回",
   home: "首页",

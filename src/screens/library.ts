@@ -244,7 +244,7 @@ function mineTab(): HTMLElement {
     h(
       "div",
       { class: "section-head" },
-      h("h2", null, t.mySets),
+      h("h2", null, t.tabMine),
       h(
         "div",
         { class: "row" },
@@ -514,7 +514,7 @@ export function libraryScreen(tab: HubTab = "mine", solo = soloMode): HTMLElemen
   return h(
     "main",
     { class: "screen library" },
-    topBar(solo ? t.playSolo : t.mySets, () => go({ name: "home" })),
+    topBar(solo ? t.playSolo : t.sets, () => go({ name: "home" })),
     h(
       "section",
       { class: "content" },

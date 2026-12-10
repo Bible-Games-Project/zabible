@@ -9,7 +9,7 @@ export const ca: Strings = {
   // Home
   playSolo: "Jugar sol",
   joinRoom: "Entrar a una sala",
-  mySets: "Els meus qüestionaris",
+  sets: "Qüestionaris",
   album: "Àlbum",
   back: "Enrere",
   home: "Inici",

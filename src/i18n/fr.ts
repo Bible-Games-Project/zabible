@@ -9,7 +9,7 @@ export const fr: Strings = {
   // Home
   playSolo: "Jouer en solo",
   joinRoom: "Rejoindre une salle",
-  mySets: "Mes quiz",
+  sets: "Quiz",
   album: "Album",
   back: "Retour",
   home: "Accueil",

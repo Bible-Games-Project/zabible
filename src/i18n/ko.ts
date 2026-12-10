@@ -9,7 +9,7 @@ export const ko: Strings = {
   // Home
   playSolo: "혼자 하기",
   joinRoom: "방 들어가기",
-  mySets: "내 세트",
+  sets: "세트",
   album: "도감",
   back: "뒤로",
   home: "홈",

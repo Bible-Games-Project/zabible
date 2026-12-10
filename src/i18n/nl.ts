@@ -9,7 +9,7 @@ export const nl: Strings = {
   // Home
   playSolo: "Alleen spelen",
   joinRoom: "Meedoen in een kamer",
-  mySets: "Mijn sets",
+  sets: "Sets",
   album: "Album",
   back: "Terug",
   home: "Start",
