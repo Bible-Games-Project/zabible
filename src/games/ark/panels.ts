@@ -17,7 +17,16 @@ export function boltMeter(correct: number): HTMLElement {
   );
 }
 
-function playerChip(p: Player): HTMLElement {
+/** What a panel row needs from a player: El Arca's players and the Red Sea runners both fit. */
+export interface PanelPlayer {
+  name: string;
+  css: string;
+  isMe: boolean;
+  sprite: HTMLImageElement;
+  roundCorrect: number;
+}
+
+export function playerChip(p: PanelPlayer): HTMLElement {
   return h(
     "span",
     { class: "player-chip", style: `--pc:${p.css}` },
@@ -27,17 +36,17 @@ function playerChip(p: Player): HTMLElement {
 }
 
 /** The first `limit` entries plus "me" (big rooms show a shortened list on phones). */
-function topAndMe<T extends Player>(list: T[], limit: number): { p: T; i: number }[] {
+export function topAndMe<T extends PanelPlayer>(list: T[], limit: number): { p: T; i: number }[] {
   return list.map((p, i) => ({ p, i })).filter(({ p, i }) => i < limit || p.isMe);
 }
 
 /** After the quiz: everybody's right answers and resulting speed. */
-export function speedsPanel(players: Player[], hint: string | null = t.tapToContinue, limit = Infinity): HTMLElement {
+export function speedsPanel(players: PanelPlayer[], hint: string | null = t.tapToContinue, limit = Infinity, title = t.arkSpeedsTitle): HTMLElement {
   const order = players.length > limit ? [...players].sort((a, b) => b.roundCorrect - a.roundCorrect) : players;
   return h(
     "div",
     { class: "ark-panel card pop-in" },
-    h("h2", null, t.arkSpeedsTitle),
+    h("h2", null, title),
     h(
       "div",
       { class: "panel-rows" },

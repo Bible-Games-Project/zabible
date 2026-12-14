@@ -1,4 +1,3 @@
-import { animalImg } from "../games/ark/animals";
 import { LANGS, lang, setLang, t } from "../i18n";
 import { h, modal } from "../ui/dom";
 import { muteButton } from "./common";
@@ -38,7 +37,6 @@ function openLanguages() {
 }
 
 export function homeScreen(): HTMLElement {
-  const buddies = ["sheep", "lion", "giraffe", "duck", "elephant"];
   const current = LANGS.find((l) => l.code === lang());
   return h(
     "main",
@@ -57,11 +55,8 @@ export function homeScreen(): HTMLElement {
     h(
       "div",
       { class: "home-hero" },
-      h(
-        "div",
-        { class: "home-buddies" },
-        buddies.map((id, i) => h("img", { src: animalImg(id), alt: "", class: `buddy b${i}` })),
-      ),
+      // The ZaBible mascot (a living Bible) belongs to the whole app; each game has its own art.
+      h("img", { src: `${import.meta.env.BASE_URL}img/zabible.webp`, alt: "", class: "home-mascot" }),
       h("h1", { class: "logo" }, t.appName),
       h("p", { class: "home-tagline" }, t.tagline),
     ),

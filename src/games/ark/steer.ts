@@ -6,11 +6,17 @@ export interface Steerable {
   x: number;
   y: number;
   angle: number;
+  /** Current velocity with the keys (world units per second), for smooth speeding up and gliding. */
+  vx?: number;
+  vy?: number;
 }
 
-/** How fast the bow turns towards where you steer (radians per second). */
-const KEY_TURN = 7;
+/** How fast the bow turns when sailing to a tapped point (radians per second). */
 const AIM_TURN = 5;
+/** Keys: how quickly the velocity catches up with the keys (higher = snappier), and the bow. */
+const KEY_ACCEL = 5;
+const KEY_GLIDE = 2.6;
+const KEY_BOW = 9;
 
 export const wrapAngle = (a: number) => {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -25,27 +31,46 @@ function forward(b: Steerable, dist: number) {
 }
 
 /**
- * Keys ("l", "r", "u", "d") say where on the screen to go, two at once for a diagonal. The
- * bow swings round to it quickly but smoothly, so the ark curves instead of snapping and
- * tapping a key between two others gives any heading. Returns whether it moved.
+ * Keys ("l", "r", "u", "d") say where on the screen to go, two at once for a diagonal.
+ * The ark has momentum: its velocity eases towards the keys, so changing direction makes a
+ * soft curve with no stop, and letting go glides to a halt. The bow follows the velocity.
+ * Call it every frame while keys are held or the ark still glides (`gliding`). Returns
+ * whether it moved.
  */
 export function steerKeys(b: Steerable, keys: ReadonlySet<string>, speed: number, dt: number): boolean {
   const dx = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
   const dy = (keys.has("d") ? 1 : 0) - (keys.has("u") ? 1 : 0);
-  if (!dx && !dy) return false;
-  const diff = wrapAngle(Math.atan2(dy, dx) + Math.PI / 2 - b.angle);
-  const k = KEY_TURN * dt;
-  b.angle = wrapAngle(b.angle + Math.max(-k, Math.min(k, diff)));
-  // Slower while turning round hard, full speed once it points the right way.
-  forward(b, speed * dt * Math.max(0.35, Math.cos(diff)));
+  const len = Math.hypot(dx, dy);
+  const wantX = len ? (dx / len) * speed : 0;
+  const wantY = len ? (dy / len) * speed : 0;
+  const k = 1 - Math.exp(-(len ? KEY_ACCEL : KEY_GLIDE) * dt);
+  const vx = (b.vx ?? 0) + (wantX - (b.vx ?? 0)) * k;
+  const vy = (b.vy ?? 0) + (wantY - (b.vy ?? 0)) * k;
+  const v = Math.hypot(vx, vy);
+  if (!len && v < speed * 0.03) {
+    b.vx = b.vy = 0;
+    return false;
+  }
+  b.vx = vx;
+  b.vy = vy;
+  b.x += vx * dt;
+  b.y += vy * dt;
+  if (v > speed * 0.05) {
+    const diff = wrapAngle(Math.atan2(vy, vx) + Math.PI / 2 - b.angle);
+    b.angle = wrapAngle(b.angle + diff * (1 - Math.exp(-KEY_BOW * dt)));
+  }
   return true;
 }
+
+/** True while an ark that was steered with the keys is still gliding to a halt. */
+export const gliding = (b: Steerable) => Math.hypot(b.vx ?? 0, b.vy ?? 0) > 0;
 
 /** Sails towards a point: the bow turns smoothly and the ark slows down in sharp turns. */
 export function steerTo(b: Steerable, tx: number, ty: number, speed: number, dt: number): boolean {
   const dx = tx - b.x;
   const dy = ty - b.y;
   const len = Math.hypot(dx, dy);
+  b.vx = b.vy = 0;
   if (len < 2) return false;
   const diff = wrapAngle(Math.atan2(dy, dx) + Math.PI / 2 - b.angle);
   const k = AIM_TURN * dt;

@@ -6,7 +6,7 @@ import { sfx } from "../../../ui/sfx";
 import { animalById, arkSprite } from "../animals";
 import { ranked } from "../players";
 import { ARK_W, COLORS, ISLAND_R, clampToWorld } from "../rules";
-import { steerKeys, steerTo } from "../steer";
+import { gliding, steerKeys, steerTo } from "../steer";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type DrawSpot, type FloatText, type Wake } from "../sailDraw";
 
 type SailMsg = Extract<ServerMsg, { t: "sail" }>;
@@ -182,7 +182,7 @@ export function liveSail(
     if (!me) return;
     const speed = speeds.get(me.id) ?? 64;
     let moved = false;
-    if (keys.size) {
+    if (keys.size || gliding(me)) {
       moved = steerKeys(me, keys, speed, dt);
       target = null;
     } else {
@@ -312,11 +312,9 @@ export function liveSail(
       .map((b) => {
         const p = info.get(b.id)!;
         const label = !tagged || tagged.has(b.id) ? nameOf(b.id) : "";
-        return { x: b.x, y: b.y, angle: b.angle, sprite: arkSprite(COLORS[p.color % COLORS.length][0]), css: cssOf(b.id), label, me: b.id === meId };
+        return { id: b.id, x: b.x, y: b.y, angle: b.angle, sprite: arkSprite(COLORS[p.color % COLORS.length][0]), css: cssOf(b.id), label, me: b.id === meId };
       });
-    // my ark last so it is never hidden under another one
-    arks.sort((a, b) => Number(a.me) - Number(b.me));
-    drawArks(ctx, arks, ARK_W * grow);
+    drawArks(ctx, arks, ARK_W * grow, now);
     drawFloats(ctx, floats, now, ISLAND_R * (meId ? 1 : 1.6 * grow));
     if (meId) drawMinimap();
   }

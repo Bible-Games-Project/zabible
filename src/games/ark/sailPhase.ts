@@ -5,7 +5,7 @@ import { sfx } from "../../ui/sfx";
 import { randomAnimal, type Animal } from "./animals";
 import { ranked, speedFactor, type Player } from "./players";
 import { pickPoints, scatterStarts } from "./rules";
-import { steerKeys, steerTo } from "./steer";
+import { gliding, steerKeys, steerTo } from "./steer";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type FloatText, type Wake } from "./sailDraw";
 
 /** Space kept free at the top for the HUD, in CSS pixels. */
@@ -190,7 +190,7 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     // ---- Simulation
     function moveBoat(b: Boat, dt: number) {
       let moved = false;
-      if (b === me && keys.size) {
+      if (b === me && (keys.size || gliding(b))) {
         moved = steerKeys(b, keys, b.speed, dt);
         b.tx = b.ty = null;
       } else if (b.tx !== null && b.ty !== null) moved = steerTo(b, b.tx, b.ty, b.speed, dt);
@@ -207,8 +207,9 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
           const b = boats[j];
           const dx = b.x - a.x;
           const dy = b.y - a.y;
-          const d = Math.hypot(dx, dy) || 1;
-          const min = arkW * 0.95;
+          // Arks are long and low from the side: keep them further apart sideways.
+          const d = Math.hypot(dx / 1.6, dy) || 1;
+          const min = arkW * 0.8;
           if (d < min) {
             const push = (min - d) / 2;
             a.x -= (dx / d) * push;
@@ -247,8 +248,9 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
       drawSpots(ctx, spots, now, islandR);
       drawArks(
         ctx,
-        boats.map((b) => ({ x: b.x, y: b.y, angle: b.angle, sprite: b.p.sprite, css: b.p.css, label: b.p.isMe ? t.you : b.p.name, me: b === me })),
+        boats.map((b, i) => ({ id: String(i), x: b.x, y: b.y, angle: b.angle, sprite: b.p.sprite, css: b.p.css, label: b.p.isMe ? t.you : b.p.name, me: b === me })),
         arkW,
+        now,
       );
       drawFloats(ctx, floats, now, islandR);
     }

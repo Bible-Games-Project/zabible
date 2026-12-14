@@ -38,6 +38,8 @@ export interface DrawSpot {
 }
 
 export interface DrawArk {
+  /** Stable per ark: remembers which way it faces between frames. */
+  id: string;
   x: number;
   y: number;
   angle: number;
@@ -84,6 +86,28 @@ export function drawRipples(ctx: CanvasRenderingContext2D, ripples: Ripple[], w:
   }
 }
 
+/** The same sea tint as the animals, for the part of each ark under the water. */
+const sunk = new Map<HTMLImageElement, HTMLCanvasElement>();
+function sunkArk(img: HTMLImageElement): HTMLCanvasElement | null {
+  if (!img.complete || !img.naturalWidth) return null;
+  let c = sunk.get(img);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(31,100,184,0.6)";
+    g.fillRect(0, 0, c.width, c.height);
+    sunk.set(img, c);
+  }
+  return c;
+}
+
+/** Which way each ark faces: 1 = right, -1 = left, in between while it turns round. */
+const facing = new Map<string, { face: number; want: number; at: number }>();
+
 /** Draws the foam behind the arks and forgets the old bits. */
 export function drawWakes(ctx: CanvasRenderingContext2D, wakes: Wake[], now: number) {
   for (let i = wakes.length - 1; i >= 0; i--) {
@@ -102,7 +126,7 @@ export function drawWakes(ctx: CanvasRenderingContext2D, wakes: Wake[], now: num
 
 /** Adds foam behind a moving ark now and then. */
 export function maybeWake(wakes: Wake[], x: number, y: number, angle: number, arkW: number, now: number, dt: number) {
-  if (Math.random() < dt * 14) wakes.push({ x: x - Math.sin(angle) * arkW * 0.7, y: y + Math.cos(angle) * arkW * 0.7, born: now });
+  if (Math.random() < dt * 14) wakes.push({ x: x - Math.sin(angle) * arkW * 0.8, y: y + arkW * 0.2 + Math.cos(angle) * arkW * 0.3, born: now });
 }
 
 /**
@@ -202,28 +226,73 @@ export function drawSpots(ctx: CanvasRenderingContext2D, spots: readonly DrawSpo
   }
 }
 
-/** Arks first, then every name tag on top so no ark hides another one's name. */
-export function drawArks(ctx: CanvasRenderingContext2D, arks: DrawArk[], arkW: number) {
-  const arkH = arkW * (220 / 129);
-  for (const b of arks) {
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(b.angle);
+/** Ark sprite aspect (side view, bow to the right). */
+const ARK_SIDE = 199 / 300;
+
+/**
+ * Arks are seen from the side like the animals, floating with the hull under the water.
+ * They face left or right depending on where they sail and flip round smoothly. Arks first,
+ * then every name tag on top so no ark hides another one's name. `arkW` is the old
+ * top-down width (the hit size); the side view is drawn wider than that.
+ */
+export function drawArks(ctx: CanvasRenderingContext2D, arks: DrawArk[], arkW: number, now: number) {
+  const w = arkW * 1.75;
+  const h = w * ARK_SIDE;
+  // Seen from the side, so nearer (lower) arks go in front.
+  for (const b of [...arks].sort((a, c) => a.y - c.y)) {
+    // Facing: only change side when clearly heading left or right (no flicker going up).
+    let f = facing.get(b.id);
+    if (!f) facing.set(b.id, (f = { face: 1, want: 1, at: now }));
+    const dirX = Math.sin(b.angle);
+    if (dirX > 0.25) f.want = 1;
+    else if (dirX < -0.25) f.want = -1;
+    const dt = Math.min(0.1, Math.max(0, now - f.at));
+    f.at = now;
+    f.face += Math.sign(f.want - f.face) * Math.min(Math.abs(f.want - f.face), dt * 7);
+    const sx = Math.abs(f.face) < 0.08 ? 0.08 * Math.sign(f.want) : f.face;
+
+    const bob = Math.sin(now * 2.2 + b.x * 0.05) * arkW * 0.04;
+    const tilt = Math.sin(now * 1.7 + b.y * 0.05) * 0.04;
+    const waterY = b.y + h * 0.2;
     if (b.me) {
       ctx.fillStyle = "rgba(255,255,255,0.35)";
       ctx.beginPath();
-      ctx.ellipse(0, 0, arkW * 0.75, arkH * 0.62, 0, 0, Math.PI * 2);
+      ctx.ellipse(b.x, waterY, w * 0.62, h * 0.32, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.drawImage(b.sprite, -arkW / 2, -arkH / 2, arkW, arkH);
-    ctx.restore();
+    const body = (src: CanvasImageSource, below: boolean) => {
+      ctx.save();
+      ctx.beginPath();
+      if (below) ctx.rect(b.x - w, waterY, w * 2, h);
+      else ctx.rect(b.x - w, waterY - h * 2, w * 2, h * 2);
+      ctx.clip();
+      ctx.translate(b.x, b.y + bob);
+      ctx.rotate(tilt);
+      ctx.scale(sx, 1);
+      ctx.drawImage(src, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    };
+    const under = sunkArk(b.sprite);
+    if (under) {
+      ctx.globalAlpha = 0.55;
+      body(under, true);
+      ctx.globalAlpha = 1;
+    }
+    body(b.sprite, false);
+    // foam along the waterline
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.lineWidth = arkW * 0.08;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.ellipse(b.x, waterY, w * 0.46, h * 0.1, 0, 0, Math.PI);
+    ctx.stroke();
   }
   for (const b of arks) {
     if (!b.label) continue;
     ctx.font = `700 ${Math.round(arkW * 0.3)}px Fredoka, sans-serif`;
     const tw = ctx.measureText(b.label).width + 14;
     const th = arkW * 0.42;
-    const ty = b.y - arkH * 0.62 - th;
+    const ty = b.y - h * 0.62 - th;
     ctx.fillStyle = b.css;
     ctx.beginPath();
     ctx.roundRect(b.x - tw / 2, ty, tw, th, th / 2);
