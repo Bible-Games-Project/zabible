@@ -156,15 +156,28 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   right, whole body visible with empty margin, isolated on a fully transparent background, no
   text, no shadow, no gradients". Then trimmed, fit in 240px + 8px padding, WebP q90 in
   `public/img/animals/`.
-- Arks use the same flat style (suffix without the face/body parts). `ark-top-*.webp` (258x440,
-  top-down, bow up) are ONE red-roof image recoloured per `COLORS` in rules.ts by swapping
-  the hue of the red roof pixels; `ark.webp` is the side view for the game card.
+- Arks use the same flat style (suffix without the face/body parts). `ark-side-*.webp` (300x199,
+  side view, bow to the right) are ONE red-roof image recoloured per `COLORS` in rules.ts by
+  swapping the hue of the red roof pixels; `ark.webp` is the game card. Arks used to be drawn
+  top-down, but the maintainer found top-down boats next to front-view animals inconsistent:
+  now `drawArks` (sailDraw.ts) draws them side-on, half under water like the animals, flipping
+  left/right with the heading and depth-sorted by y.
+- The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, also `favicon.png`
+  and `apple-touch-icon.png`). It is the hero on Home; animals belong to El Arca only, since
+  more games (Moses, Jesus, Babel…) are coming.
 - Sailing: animals swim half under water (no islands): `drawSpots` clips each animal at a
   waterline, draws the lower part tinted sea-blue, plus foam ring and ripples.
 - Steering (`src/games/ark/steer.ts`, solo and live): finger/mouse sails to the point,
   turning smoothly; arrow keys mean screen directions (two for a diagonal) and the bow swings
   round to them quickly but smoothly. Snapping 8-way felt odd to the maintainer, and rudder
-  keys (←/→ turn) felt frustrating, so we use this middle ground.
+  keys (←/→ turn) felt frustrating, so we use this middle ground. Keys have momentum
+  (`steerKeys` eases a velocity, then glides to a stop): direct key moves felt jerky.
+- Crossing the Red Sea (`src/games/redsea/`, solo only for now): quiz → run → quiz…, up to
+  `MAX_ROUNDS`; the run resumes where it stopped (runners keep x/y, `race.time` keeps the
+  obstacles in step). Right answers set the run speed; crabs/boulders/fish knock you back,
+  seaweed slows you. `rules.ts` has no DOM (seeded course) so a room server can share it.
+  Art in `public/img/redsea/`: `runner-*.webp` is one red-robe child seen from behind,
+  recoloured per `COLORS` like the arks; `moses.webp` is the game card.
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped

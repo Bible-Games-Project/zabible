@@ -126,6 +126,7 @@ export const nl: Strings = {
   bestScore: (n: number) => `Record: ${n}`,
   games: {
     ark: { title: "De Ark", tagline: "Antwoord snel, zodat je ark sneller vaart, en verzamel meer dieren dan de andere arken." },
+    redsea: { title: "Door de Rode Zee", tagline: "Ren met Mozes tussen de muren van water en ontwijk alles wat je pad kruist." },
     jericho: { title: "De muren van Jericho", tagline: "Elk goed antwoord is een extra rondje om de stad." },
     david: { title: "David en de slinger", tagline: "Richten, antwoorden en gooien!" },
   },
@@ -189,6 +190,15 @@ export const nl: Strings = {
   arkAboard: "Dieren aan boord",
   pairPoints: (n: number) => `Paar! +${n}`,
   standingsAfter: (n: number) => `Stand na ronde ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `Je hebt ${s} seconden: elk goed antwoord laat je sneller door de zee rennen!`,
+  redseaSpeedsTitle: "Rennen maar! Ieders snelheid",
+  redseaHint: "Sleep met je vinger (of ← → / A D) om te ontwijken. Houd ↓ ingedrukt om te wachten.",
+  redseaGo: "Ren!",
+  redseaCrossed: "Overgestoken!",
+  redseaYouCrossed: "Je bent erover!",
+  redseaDistance: "Afstand",
 
   // Live rooms
   hostRoom: "Kamer maken",

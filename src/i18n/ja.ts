@@ -126,6 +126,7 @@ export const ja: Strings = {
   bestScore: (n: number) => `ベスト：${n}`,
   games: {
     ark: { title: "はこぶね", tagline: "はやくこたえて、はこぶねをもっと速く進めよう。ほかのはこぶねより、たくさん動物を集めてね！" },
+    redsea: { title: "紅海をわたれ", tagline: "モーセといっしょに水のかべの間を走り、行く手をさえぎるものをよけよう。" },
     jericho: { title: "エリコの城壁", tagline: "1問正解するごとに、町のまわりを1周！" },
     david: { title: "ダビデと石投げ", tagline: "ねらって、こたえて、投げよう！" },
   },
@@ -189,6 +190,15 @@ export const ja: Strings = {
   arkAboard: "のっている動物",
   pairPoints: (n: number) => `ペア！+${n}`,
   standingsAfter: (n: number) => `ラウンド${n}のあとの順位`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `${s}秒あるよ：正解するたびに海の道を速く走れる！`,
+  redseaSpeedsTitle: "スタート！みんなのスピード",
+  redseaHint: "指でドラッグ（または ← → / A D）でよけよう。↓ で待つ。",
+  redseaGo: "走れ！",
+  redseaCrossed: "わたった！",
+  redseaYouCrossed: "わたりきった！",
+  redseaDistance: "きょり",
 
   // Live rooms
   hostRoom: "ルームをつくる",

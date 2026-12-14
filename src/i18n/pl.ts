@@ -134,6 +134,7 @@ export const pl: Strings = {
   bestScore: (n: number) => `Rekord: ${n}`,
   games: {
     ark: { title: "Arka", tagline: "Odpowiadaj szybko, żeby twoja arka płynęła szybciej, i zbierz więcej zwierząt niż inne arki." },
+    redsea: { title: "Przejście przez Morze Czerwone", tagline: "Biegnij z Mojżeszem między ścianami wody i omijaj wszystko, co staje ci na drodze." },
     jericho: { title: "Mury Jerycha", tagline: "Każda dobra odpowiedź to jeszcze jedno okrążenie wokół miasta." },
     david: { title: "Dawid i proca", tagline: "Celuj, odpowiadaj i rzucaj!" },
   },
@@ -198,6 +199,15 @@ export const pl: Strings = {
   arkAboard: "Zwierzęta na pokładzie",
   pairPoints: (n: number) => `Para! +${n}`,
   standingsAfter: (n: number) => `Wyniki po rundzie ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `Masz ${s} sekund: każda dobra odpowiedź sprawia, że biegniesz szybciej przez morze!`,
+  redseaSpeedsTitle: "Start! Prędkość każdego",
+  redseaHint: "Przeciągnij palcem (lub ← → / A D), aby robić uniki. Przytrzymaj ↓, aby czekać.",
+  redseaGo: "Biegnij!",
+  redseaCrossed: "Przeszedł!",
+  redseaYouCrossed: "Udało się przejść!",
+  redseaDistance: "Dystans",
 
   // Live rooms
   hostRoom: "Utwórz pokój",

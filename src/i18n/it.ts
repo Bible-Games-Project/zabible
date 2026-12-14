@@ -126,6 +126,7 @@ export const it: Strings = {
   bestScore: (n: number) => `Record: ${n}`,
   games: {
     ark: { title: "L'Arca", tagline: "Rispondi veloce perché la tua arca navighi più in fretta, e raccogli più animali delle altre arche." },
+    redsea: { title: "Attraversare il Mar Rosso", tagline: "Corri con Mosè tra le pareti d'acqua e schiva tutto ciò che ti attraversa la strada." },
     jericho: { title: "Le mura di Gerico", tagline: "Ogni risposta giusta è un giro in più intorno alla città." },
     david: { title: "Davide e la fionda", tagline: "Mira, rispondi e lancia!" },
   },
@@ -189,6 +190,15 @@ export const it: Strings = {
   arkAboard: "Animali a bordo",
   pairPoints: (n: number) => `Coppia! +${n}`,
   standingsAfter: (n: number) => `Classifica dopo il round ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `Hai ${s} secondi: ogni risposta giusta ti fa correre più veloce nel mare!`,
+  redseaSpeedsTitle: "Via! La velocità di ognuno",
+  redseaHint: "Trascina il dito (o ← → / A D) per schivare. Tieni premuto ↓ per aspettare.",
+  redseaGo: "Corri!",
+  redseaCrossed: "Arrivato!",
+  redseaYouCrossed: "Hai attraversato!",
+  redseaDistance: "Distanza",
 
   // Live rooms
   hostRoom: "Crea stanza",

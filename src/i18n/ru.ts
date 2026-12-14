@@ -135,6 +135,7 @@ export const ru: Strings = {
   bestScore: (n: number) => `Рекорд: ${n}`,
   games: {
     ark: { title: "Ковчег", tagline: "Отвечай быстрее, чтобы твой ковчег плыл быстрее, и собери больше животных, чем другие ковчеги." },
+    redsea: { title: "Переход через Красное море", tagline: "Беги с Моисеем между стенами воды и уворачивайся от всего, что пересекает путь." },
     jericho: { title: "Стены Иерихона", tagline: "Каждый верный ответ — ещё один круг вокруг города." },
     david: { title: "Давид и праща", tagline: "Целься, отвечай и бросай!" },
   },
@@ -199,6 +200,15 @@ export const ru: Strings = {
   arkAboard: "Животные на борту",
   pairPoints: (n: number) => `Пара! +${n}`,
   standingsAfter: (n: number) => `Итоги после раунда ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `У тебя ${s} секунд: каждый верный ответ ускоряет твой бег по дну моря!`,
+  redseaSpeedsTitle: "Вперёд! Скорость каждого",
+  redseaHint: "Веди пальцем (или ← → / A D), чтобы уворачиваться. Держи ↓, чтобы подождать.",
+  redseaGo: "Беги!",
+  redseaCrossed: "Перешёл!",
+  redseaYouCrossed: "Ты перешёл море!",
+  redseaDistance: "Дистанция",
 
   // Live rooms
   hostRoom: "Создать комнату",

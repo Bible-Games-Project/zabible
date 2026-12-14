@@ -308,35 +308,16 @@ h3 {
   text-align: center;
   z-index: 1;
 }
-.home-buddies {
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  margin-bottom: -10px;
+.home-mascot {
+  width: clamp(120px, 34vw, 168px);
+  margin-bottom: -14px;
+  transform-origin: 50% 90%;
+  animation: mascot-hop 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 10px 0 rgba(20, 60, 120, 0.18));
 }
-.buddy {
-  width: 84px;
-  height: 84px;
-  margin: 0 -8px;
-  animation: bob 2.6s ease-in-out infinite;
-}
-.buddy.b1 {
-  width: 112px;
-  height: 112px;
-  animation-delay: -0.6s;
-}
-.buddy.b2 {
-  width: 124px;
-  height: 124px;
-  animation-delay: -1.2s;
-}
-.buddy.b3 {
-  animation-delay: -1.8s;
-}
-.buddy.b4 {
-  width: 100px;
-  height: 100px;
-  animation-delay: -0.3s;
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-10px) rotate(2deg); }
 }
 .logo {
   font-size: clamp(3.4rem, 15vw, 5.6rem);
@@ -1059,8 +1040,7 @@ h3 {
   min-width: 96px;
 }
 .player-chip img {
-  height: 30px;
-  transform: rotate(90deg);
+  height: 24px;
 }
 .player-chip b {
   color: var(--pc);
@@ -1202,8 +1182,7 @@ h3 {
   background: #fff3e6;
 }
 .rank-row img {
-  height: 26px;
-  transform: rotate(90deg);
+  height: 24px;
 }
 .rank-name {
   flex: 1;
@@ -1495,8 +1474,7 @@ h3 {
   color: var(--ink-soft);
 }
 .live-me-ark {
-  height: 110px;
-  transform: rotate(90deg);
+  height: 80px;
   margin: 10px 0 -4px;
   animation: lobby-bob 2.4s ease-in-out infinite;
 }
@@ -1607,8 +1585,7 @@ h3 {
   opacity: 0.45;
 }
 .host-player img {
-  height: 26px;
-  transform: rotate(90deg);
+  height: 22px;
 }
 .host-player .badge {
   margin: 0;
@@ -1687,8 +1664,7 @@ h3 {
   animation: pulse 0.3s;
 }
 .host-quiz-row img {
-  height: 24px;
-  transform: rotate(90deg);
+  height: 20px;
 }
 .host-quiz-row b {
   min-width: 1.6em;
@@ -1712,7 +1688,7 @@ h3 {
   margin: 0 auto;
 }
 .live-end .live-me-ark {
-  height: 90px;
+  height: 66px;
 }
 .ark-panel .panel-rows {
   max-height: 62vh;
@@ -1998,4 +1974,13 @@ h3 {
   width: 90px;
   text-align: center;
   font-weight: 700;
+}
+
+/* Crossing the Red Sea */
+.redsea-phase .sail-banner {
+  font-size: clamp(2.4rem, 11vw, 4.4rem);
+}
+.redsea-phase .sail-hud {
+  right: 44px;
+  flex-wrap: wrap;
 }

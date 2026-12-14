@@ -126,6 +126,7 @@ export const ko: Strings = {
   bestScore: (n: number) => `최고 기록: ${n}`,
   games: {
     ark: { title: "방주", tagline: "빨리 맞힐수록 방주가 더 빨리 나아가요. 다른 방주보다 동물을 더 많이 모아요!" },
+    redsea: { title: "홍해를 건너라", tagline: "모세와 함께 물벽 사이를 달리며 길을 가로지르는 것들을 피하세요." },
     jericho: { title: "여리고 성벽", tagline: "하나 맞힐 때마다 성을 한 바퀴 더 돌아요." },
     david: { title: "다윗과 물매", tagline: "겨누고, 맞히고, 던져요!" },
   },
@@ -189,6 +190,15 @@ export const ko: Strings = {
   arkAboard: "방주에 탄 동물",
   pairPoints: (n: number) => `짝꿍! +${n}`,
   standingsAfter: (n: number) => `${n}라운드 후 순위`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `${s}초가 있어요: 하나 맞힐 때마다 바다 길을 더 빨리 달려요!`,
+  redseaSpeedsTitle: "출발! 모두의 속도",
+  redseaHint: "손가락으로 끌어서(또는 ← → / A D) 피하세요. ↓를 누르고 있으면 기다려요.",
+  redseaGo: "달려!",
+  redseaCrossed: "건넜다!",
+  redseaYouCrossed: "건넜어요!",
+  redseaDistance: "거리",
 
   // Live rooms
   hostRoom: "방 만들기",

@@ -130,6 +130,7 @@ export const en = {
   bestScore: (n: number) => `Best: ${n}`,
   games: {
     ark: { title: "The Ark", tagline: "Answer fast so your ark sails faster, and collect more animals than the other arks." },
+    redsea: { title: "Crossing the Red Sea", tagline: "Run between the walls of water with Moses and dodge whatever crosses your path." },
     jericho: { title: "The Walls of Jericho", tagline: "Every right answer is one more lap around the city." },
     david: { title: "David's Sling", tagline: "Aim, answer and throw!" },
   },
@@ -193,6 +194,15 @@ export const en = {
   arkAboard: "Animals aboard",
   pairPoints: (n: number) => `Pair! +${n}`,
   standingsAfter: (n: number) => `Standings after round ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `You have ${s} seconds: every right answer makes you run faster across the sea!`,
+  redseaSpeedsTitle: "Off you go! Everyone's speed",
+  redseaHint: "Drag your finger (or ← → / A D) to dodge. Hold ↓ to wait.",
+  redseaGo: "Run!",
+  redseaCrossed: "Crossed!",
+  redseaYouCrossed: "You crossed!",
+  redseaDistance: "Distance",
 
   // Live rooms
   hostRoom: "Create room",

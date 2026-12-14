@@ -126,6 +126,7 @@ export const ca: Strings = {
   bestScore: (n: number) => `Rècord: ${n}`,
   games: {
     ark: { title: "L'Arca", tagline: "Respon ràpid perquè la teva arca navegui més de pressa i recull més animals que les altres arques." },
+    redsea: { title: "Travessar el Mar Roig", tagline: "Corre amb Moisès entre les parets d'aigua i esquiva el que se't creui pel camí." },
     jericho: { title: "Les muralles de Jericó", tagline: "Cada encert és una volta més a la ciutat." },
     david: { title: "David i la fona", tagline: "Apunta, respon i llança!" },
   },
@@ -190,6 +191,15 @@ export const ca: Strings = {
   arkAboard: "Animals a bord",
   pairPoints: (n: number) => `Parella! +${n}`,
   standingsAfter: (n: number) => `Classificació després de la ronda ${n}`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `Tens ${s} segons: cada encert et fa córrer més ràpid pel mar!`,
+  redseaSpeedsTitle: "A córrer! La velocitat de cadascú",
+  redseaHint: "Arrossega el dit (o ← → / A D) per esquivar. Mantén ↓ per esperar.",
+  redseaGo: "Corre!",
+  redseaCrossed: "Ha creuat!",
+  redseaYouCrossed: "Has creuat!",
+  redseaDistance: "Distància",
 
   // Live rooms
   hostRoom: "Crear sala",

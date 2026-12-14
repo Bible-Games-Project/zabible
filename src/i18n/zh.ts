@@ -126,6 +126,7 @@ export const zh: Strings = {
   bestScore: (n: number) => `最高分：${n}`,
   games: {
     ark: { title: "方舟", tagline: "答得越快，你的方舟就开得越快，收集比其他方舟更多的动物吧！" },
+    redsea: { title: "过红海", tagline: "和摩西一起在水墙之间奔跑，躲开横穿道路的一切！" },
     jericho: { title: "耶利哥的城墙", tagline: "每答对一题，就绕城多走一圈。" },
     david: { title: "大卫与弹弓", tagline: "瞄准、答题、发射！" },
   },
@@ -189,6 +190,15 @@ export const zh: Strings = {
   arkAboard: "船上的动物",
   pairPoints: (n: number) => `配对！+${n}`,
   standingsAfter: (n: number) => `第 ${n} 轮后的排名`,
+
+  // Crossing the Red Sea
+  redseaQuizIntro: (s: number) => `你有 ${s} 秒：每答对一题，你在海中就跑得更快！`,
+  redseaSpeedsTitle: "出发！每个人的速度",
+  redseaHint: "拖动手指（或 ← → / A D）来躲避。按住 ↓ 停下等待。",
+  redseaGo: "跑！",
+  redseaCrossed: "已过海！",
+  redseaYouCrossed: "你过海了！",
+  redseaDistance: "距离",
 
   // Live rooms
   hostRoom: "创建房间",
