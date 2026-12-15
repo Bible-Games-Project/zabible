@@ -309,7 +309,7 @@ h3 {
   z-index: 1;
 }
 .home-mascot {
-  width: clamp(120px, 34vw, 168px);
+  width: clamp(130px, 38vw, 190px);
   margin-bottom: -14px;
   transform-origin: 50% 90%;
   animation: mascot-hop 2.8s ease-in-out infinite;

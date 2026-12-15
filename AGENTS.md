@@ -163,7 +163,9 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   now `drawArks` (sailDraw.ts) draws them side-on, half under water like the animals, flipping
   left/right with the heading and depth-sorted by y.
 - The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, also `favicon.png`
-  and `apple-touch-icon.png`). It is the hero on Home; animals belong to El Arca only, since
+  and `apple-touch-icon.png`, both from the maintainer's 1024px app icon). `zabible.webp` (640px,
+  sharp on 3x phones) is cut out of that icon by keying the flat blue background; a 376px
+  version looked blurry. It is the hero on Home; animals belong to El Arca only, since
   more games (Moses, Jesus, Babel…) are coming.
 - Sailing: animals swim half under water (no islands): `drawSpots` clips each animal at a
   waterline, draws the lower part tinted sea-blue, plus foam ring and ripples.
