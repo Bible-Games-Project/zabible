@@ -23,6 +23,11 @@ export interface Runner {
   skill: number;
   dodge: number;
   sprite: HTMLImageElement;
+  /** The same runner without legs: the race draws the legs, running. */
+  body: HTMLImageElement;
+  /** Run cycle (radians, one turn = two steps) and how fast they are really going (smoothed). */
+  stride: number;
+  pace: number;
   roundCorrect: number;
   totalCorrect: number;
   /** Where they are: kept between rounds, so the race goes on where it stopped. */
@@ -60,6 +65,9 @@ function makeRunner(name: string, colorIndex: number, isMe: boolean, skill: numb
     skill,
     dodge: 0.55 + Math.random() * 0.35,
     sprite: redseaSprite(`runner-${color}`),
+    body: redseaSprite(`runner-body-${color}`),
+    stride: Math.random() * Math.PI * 2,
+    pace: 0,
     roundCorrect: 0,
     totalCorrect: 0,
     x,

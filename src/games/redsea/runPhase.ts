@@ -10,7 +10,9 @@ import {
   SAFE,
   SIDE_SPEED,
   TRACK,
+  SPLASH_HALF,
   WEED_SLOW,
+  blocksX,
   obstacleAt,
   rng,
   runSpeed,
@@ -24,9 +26,13 @@ export interface Race {
   finishers: number;
 }
 
-const SPRITES = { crab: "crab", boulder: "boulder", fish: "fish", weed: "seaweed" } as const;
+const SPRITES = { crab: "crab", boulder: "boulder", fish: "fish", weed: "seaweed", turtle: "turtle" } as const;
 const SAND = "#f3d79c";
 const SAND_DARK = "rgba(196,150,80,0.35)";
+const NO_IMAGE = new Image();
+const SKIN = "#f5aa63";
+const SHOE = "#6e4931";
+const SOLE = "#9a6a45";
 
 /**
  * One running phase: every runner goes up the dry path between the walls of water at the
@@ -73,6 +79,9 @@ export function runRace(
     /** A crowd: name tags only on you and the three in front, smaller dots on the progress bar. */
     const crowd = runners.length > 8;
     let leaders = new Set<Runner>();
+    for (const r of runners) r.pace = 0;
+    /** Little clouds of sand where feet land. */
+    const puffs: { x: number; y: number; born: number }[] = [];
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -149,8 +158,7 @@ export function runRace(
           const dy = o.y - r.y;
           if (dy < -20) continue;
           const at = race.time + Math.max(0, dy) / Math.max(40, speed) + Math.abs(lane - r.x) / SIDE_SPEED / 2;
-          const ox = obstacleAt(o, at).x;
-          if (Math.abs(ox - lane) < o.r + RUNNER_R + 14) danger += o.kind === "weed" ? 0.6 : 3;
+          if (blocksX(o, obstacleAt(o, at), lane, RUNNER_R + 14)) danger += o.kind === "weed" ? 0.6 : 3;
         }
         const cost = danger + (Math.abs(lane - r.x) / PATH_W) * 0.8;
         if (cost < bestCost) {
@@ -169,8 +177,12 @@ export function runRace(
       if (r.place !== null) {
         // Over the line: walk on a little up the beach.
         r.y = Math.min(TRACK + 120, r.y + 60 * dt);
+        r.pace += (60 - r.pace) * (1 - Math.exp(-6 * dt));
+        advanceStride(r, dt);
         return;
       }
+      const x0 = r.x;
+      const y0 = r.y;
       r.safe = Math.max(0, r.safe - dt);
       let wantVx = 0;
       let brake = false;
@@ -202,11 +214,15 @@ export function runRace(
           const d = Math.hypot(p.x - r.x, (o.y - r.y) * 0.8);
           if (o.kind === "weed") {
             if (d < o.r) onWeed = true;
-          } else if (r.safe <= 0 && d < o.r + RUNNER_R * 0.85) {
+          } else if (
+            r.safe <= 0 &&
+            (o.kind === "splash" ? Math.abs(o.y - r.y) < SPLASH_HALF + RUNNER_R * 0.5 && blocksX(o, p, r.x, RUNNER_R * 0.5) : d < o.r + RUNNER_R * 0.85)
+          ) {
             r.knock = KNOCK_BACK;
             r.dizzy = DIZZY;
             r.safe = SAFE;
-            r.vx = (r.x < p.x ? -1 : 1) * SIDE_SPEED * 0.6;
+            // a water jet pushes you away from its wall
+            r.vx = (o.kind === "splash" ? p.dir : r.x < p.x ? -1 : 1) * SIDE_SPEED * 0.6;
             if (r.isMe) sfx.wrong();
             break;
           }
@@ -214,11 +230,25 @@ export function runRace(
         if (r.dizzy <= 0) r.y += runSpeed(r.roundCorrect) * (onWeed ? WEED_SLOW : 1) * (brake ? 0.15 : 1) * dt;
       }
       r.x = Math.max(RUNNER_R + 4, Math.min(PATH_W - RUNNER_R - 4, r.x + r.vx * dt));
+      const v = r.dizzy > 0 ? 0 : Math.max(0, r.y - y0) / dt + (Math.abs(r.x - x0) / dt) * 0.5;
+      r.pace += (v - r.pace) * (1 - Math.exp(-10 * dt));
+      advanceStride(r, dt);
       if (r.y >= TRACK) {
         r.y = TRACK;
         r.finishedAt = race.time;
         r.place = ++race.finishers;
         if (r.isMe) sfx.end();
+      }
+    }
+
+    /** Moves the run cycle on with the speed; each foot that lands kicks up a little sand. */
+    function advanceStride(r: Runner, dt: number) {
+      const step0 = Math.floor(r.stride / Math.PI);
+      r.stride += dt * Math.PI * 2 * (1.2 + r.pace / 110) * Math.min(1, r.pace / 25);
+      const landed = Math.floor(r.stride / Math.PI) !== step0;
+      if (landed && r.pace > 40 && Math.abs(r.y - camY) < 900 && puffs.length < 160) {
+        const side = Math.floor(r.stride / Math.PI) % 2 ? 1 : -1;
+        puffs.push({ x: r.x + side * 4, y: r.y, born: clock.time });
       }
     }
 
@@ -348,11 +378,12 @@ export function runRace(
       const yTop = camY + (H * 0.72) / s + 80;
       const items: { y: number; draw: () => void }[] = [];
       const tags: { me: boolean; draw: () => void }[] = [];
+      drawPuffs(now);
       for (const o of near(yBot, yTop)) {
         const p = obstacleAt(o, race.time);
         const x = sx(p.x);
         const y = sy(o.y);
-        const img = redseaSprite(SPRITES[o.kind]);
+        const img = o.kind === "splash" ? NO_IMAGE : redseaSprite(SPRITES[o.kind]);
         if (o.kind === "weed") {
           drawSprite(img, x, y + o.r * 0.6 * s, o.r * 2.3 * s);
           continue;
@@ -363,6 +394,11 @@ export function runRace(
             if (o.kind === "crab") {
               shadow(x, y, o.r * 1.1 * s);
               drawSprite(img, x, y + 4 * s, o.r * 2.6 * s, 1, Math.sin(now * 14 + o.y) * 0.08);
+            } else if (o.kind === "turtle") {
+              shadow(x, y, o.r * 1.2 * s, 0.2);
+              drawSprite(img, x, y + 3 * s - Math.abs(Math.sin(now * 5 + o.y)) * 2 * s, o.r * 3 * s, p.dir, Math.sin(now * 5 + o.y) * 0.05);
+            } else if (o.kind === "splash") {
+              drawSplash(p, y, now);
             } else if (o.kind === "boulder") {
               shadow(x, y, o.r * 1.1 * s, 0.25);
               ctx.save();
@@ -384,8 +420,6 @@ export function runRace(
           draw: () => {
             const x = sx(r.x);
             const y = sy(r.y);
-            const running = r.dizzy <= 0 && r.place === null;
-            const hop = running ? Math.abs(Math.sin(now * 13 + r.x)) * 5 * s : 0;
             if (r.isMe) {
               ctx.fillStyle = "rgba(255,255,255,0.55)";
               ctx.beginPath();
@@ -394,8 +428,7 @@ export function runRace(
             }
             shadow(x, y, RUNNER_R * 1.1 * s, 0.22);
             const blink = r.safe > 0 && r.dizzy <= 0 && Math.floor(now * 12) % 2 ? 0.45 : 1;
-            const wobble = r.dizzy > 0 ? Math.sin(now * 25) * 0.25 : Math.sin(now * 13 + r.x) * 0.06 + (r.vx / SIDE_SPEED) * 0.12;
-            drawSprite(r.sprite, x, y - hop, RUNNER_R * 2.9 * s, 1, wobble, blink);
+            drawRunner(r, x, y, now, blink);
             if (r.dizzy > 0) {
               // little stars going round the head
               ctx.fillStyle = "#ffd23f";
@@ -413,6 +446,130 @@ export function runRace(
       items.sort((a, b) => b.y - a.y).forEach((i) => i.draw());
       // tags on top of everybody, yours last so it is never hidden
       tags.sort((a, b) => Number(a.me) - Number(b.me)).forEach((tag) => tag.draw());
+    }
+
+    /**
+     * A runner seen from behind: the body bobs (highest between steps) and sways towards the
+     * foot on the ground, while the legs take turns: the foot kicking back shows its sole.
+     */
+    function drawRunner(r: Runner, x: number, y: number, now: number, alpha: number) {
+      const size = RUNNER_R * 2.9 * s;
+      const k = size / 92; // screen pixels per pixel of the 92×160 sprite
+      const amp = r.dizzy > 0 ? 0 : Math.min(1, r.pace / 50);
+      const sn = Math.sin(r.stride);
+      const bx = x + amp * sn * 1.6 * k;
+      const by = y - amp * (1 - Math.abs(sn)) * 6 * k;
+      const lean = r.dizzy > 0 ? Math.sin(now * 25) * 0.25 : amp * sn * 0.07 + (r.vx / SIDE_SPEED) * 0.12;
+      const lifts = [0, 1].map((i) => (amp * Math.max(0, (i ? -sn : sn) + 0.2)) / 1.2);
+      const leg = (i: number) => {
+        const lift = lifts[i];
+        const hipX = bx + (i ? 8 : -8) * k;
+        const hipY = by - 36 * k;
+        const footX = hipX + (i ? -1 : 1) * lift * 3 * k;
+        const fw = (13 + lift * 4) * k;
+        const fh = (9 + lift * 12) * k;
+        const footTop = y - 4 * k - lift * 22 * k - fh;
+        if (footTop > hipY) {
+          ctx.fillStyle = SKIN;
+          ctx.beginPath();
+          ctx.moveTo(hipX - 5 * k, hipY);
+          ctx.lineTo(hipX + 5 * k, hipY);
+          ctx.lineTo(footX + 4.5 * k, footTop + 2 * k);
+          ctx.lineTo(footX - 4.5 * k, footTop + 2 * k);
+          ctx.fill();
+        }
+        ctx.fillStyle = SHOE;
+        ctx.beginPath();
+        ctx.roundRect(footX - fw / 2, footTop, fw, fh, Math.min(fw, fh) / 2);
+        ctx.fill();
+        if (lift > 0.35) {
+          // the sole, kicking back towards you
+          ctx.fillStyle = SOLE;
+          ctx.beginPath();
+          ctx.roundRect(footX - fw / 2 + 2.5 * k, footTop + 2.5 * k, fw - 5 * k, fh - 5 * k, Math.min(fw, fh) / 2 - 2.5 * k);
+          ctx.fill();
+        }
+      };
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (const i of [0, 1]) if (lifts[i] <= 0.4) leg(i);
+      ctx.restore();
+      drawSprite(r.body, bx, by, size, 1, lean, alpha);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (const i of [0, 1]) if (lifts[i] > 0.4) leg(i);
+      ctx.restore();
+    }
+
+    function drawPuffs(now: number) {
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const age = now - puffs[i].born;
+        if (age > 0.4) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        const u = age / 0.4;
+        ctx.fillStyle = `rgba(222,190,130,${0.55 * (1 - u)})`;
+        for (const dx of [-1, 1]) {
+          ctx.beginPath();
+          ctx.arc(sx(puffs[i].x + dx * (3 + u * 9)), sy(puffs[i].y) - u * 6 * s, (2.5 + u * 5) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    /** A jet of water bursting from a wall: first the wall bulges and drips, then it shoots out. */
+    function drawSplash(p: { x: number; dir: number; lift: number; warn?: number }, y: number, now: number) {
+      const wall = sx(p.dir > 0 ? 0 : PATH_W);
+      const th = SPLASH_HALF * s;
+      if (p.warn) {
+        const R = (8 + p.warn * 20) * s;
+        ctx.fillStyle = "rgba(80,165,240,0.95)";
+        ctx.beginPath();
+        ctx.ellipse(wall, y - th * 0.7, R, R * 0.8, 0, -Math.PI / 2, Math.PI / 2, p.dir < 0);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 3 * s;
+        ctx.stroke();
+        ctx.fillStyle = "#dff1ff";
+        for (let i = 0; i < 3; i++) {
+          const u = (now * 2.2 + i / 3) % 1;
+          ctx.beginPath();
+          ctx.arc(wall + p.dir * (R + u * 18 * s), y - th * 0.7 - Math.sin(u * Math.PI) * 14 * s + (i - 1) * 8 * s, 2.6 * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (p.lift <= 0) return;
+      const tip = sx(p.x);
+      const x0 = Math.min(wall, tip);
+      const len = Math.abs(tip - wall);
+      // wet sand under the jet, then the jet itself, a little above the ground
+      ctx.fillStyle = "rgba(60,110,160,0.2)";
+      ctx.beginPath();
+      ctx.roundRect(x0, y - th * 0.45, len, th * 0.9, th * 0.45);
+      ctx.fill();
+      const g = ctx.createLinearGradient(0, y - th * 1.9, 0, y);
+      g.addColorStop(0, "#8fd0ff");
+      g.addColorStop(1, "#2f86d6");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(x0, y - th * 1.9, len, th * 1.7, th * 0.85);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      for (let i = 0; i < 3; i++) {
+        const u = (now * 3 + i / 3) % 1;
+        ctx.beginPath();
+        ctx.roundRect(wall + (tip - wall) * u * 0.8 - (p.dir < 0 ? 22 * s : 0), y - th * (1.45 - i * 0.25), 22 * s, 3 * s, 1.5 * s);
+        ctx.fill();
+      }
+      // foam at the front
+      ctx.fillStyle = "#ffffff";
+      for (let i = 0; i < 5; i++) {
+        const a = now * 9 + i * 1.7;
+        ctx.beginPath();
+        ctx.arc(tip - p.dir * (i % 2) * 6 * s + Math.cos(a) * 3 * s, y - th * (0.4 + (i / 4) * 1.2) + Math.sin(a) * 2 * s, (6 + (i % 3) * 2.5) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     function nameTag(r: Runner, x: number, y: number) {

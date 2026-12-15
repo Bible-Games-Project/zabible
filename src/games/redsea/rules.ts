@@ -28,7 +28,15 @@ export const WEED_SLOW = 0.45;
 /** Points for finishing first, second… on top of the metres run. */
 export const FINISH_BONUS = [150, 100, 60, 30];
 
-export type ObstacleKind = "crab" | "boulder" | "fish" | "weed";
+export type ObstacleKind = "crab" | "boulder" | "fish" | "weed" | "turtle" | "splash";
+
+/** Water jet from a wall: seconds of warning (the wall bulges), shooting out, holding, going back. */
+export const SPLASH_WARN = 0.75;
+const SPLASH_OUT = 0.22;
+const SPLASH_HOLD = 0.65;
+const SPLASH_BACK = 0.3;
+/** Half the thickness of a water jet, along the path. */
+export const SPLASH_HALF = 22;
 
 export interface Obstacle {
   kind: ObstacleKind;
@@ -42,8 +50,10 @@ export interface Obstacle {
   phase: number;
   /** Fish: seconds between leaps. */
   rest: number;
-  /** Seaweed: where it lies. */
+  /** Seaweed: where it lies. Water jet: 1 = from the left wall, -1 = from the right one. */
   x: number;
+  /** Water jet: how far across the path it reaches (world units from its wall). */
+  reach?: number;
 }
 
 /** A seeded random generator, so solo and (later) rooms can rebuild the same course. */
@@ -59,8 +69,8 @@ export function rng(seed: number) {
 }
 
 /**
- * Rows of obstacles along the path. It starts gentle (crabs) and gets busier: rolling
- * boulders from a third of the way, fish flopping across the path from half way.
+ * Rows of obstacles along the path. It starts gentle (crabs) and gets busier: slow turtles,
+ * rolling boulders and water jets bursting from the walls, then fish flopping across the path.
  */
 export function buildCourse(seed: number): Obstacle[] {
   const rnd = rng(seed);
@@ -70,14 +80,19 @@ export function buildCourse(seed: number): Obstacle[] {
     const k = y / TRACK;
     const roll = rnd();
     const base = { y, phase: rnd(), rest: 0, x: 0, from: 0, to: PATH_W };
-    if (k > 0.5 && roll < 0.28) out.push({ ...base, kind: "fish", r: 26, period: 1.1 + rnd() * 0.4, rest: 0.8 + rnd() * 1.6, from: -40, to: PATH_W + 40 });
-    else if (k > 0.3 && roll < 0.55) out.push({ ...base, kind: "boulder", r: 30, period: 2.2 + rnd() * 1.4, from: 34, to: PATH_W - 34 });
-    else if (roll < 0.82) {
+    if (k > 0.5 && roll < 0.2) out.push({ ...base, kind: "fish", r: 26, period: 1.1 + rnd() * 0.4, rest: 0.8 + rnd() * 1.6, from: -40, to: PATH_W + 40 });
+    else if (k > 0.3 && roll < 0.37) out.push({ ...base, kind: "boulder", r: 30, period: 2.2 + rnd() * 1.4, from: 34, to: PATH_W - 34 });
+    else if (k > 0.22 && roll < 0.52)
+      out.push({ ...base, kind: "splash", r: SPLASH_HALF, period: 2.6 + rnd() * 1.4, x: rnd() < 0.5 ? 1 : -1, reach: PATH_W * (0.4 + rnd() * 0.22) });
+    else if (k > 0.1 && roll < 0.64) out.push({ ...base, kind: "turtle", r: 30, period: 4.5 + rnd() * 2.5, from: 40, to: PATH_W - 40 });
+    else if (roll < 0.87) {
       // one or two crabs sharing a row, walking at different paces
       const n = k > 0.2 && rnd() < 0.5 ? 2 : 1;
       for (let i = 0; i < n; i++) out.push({ ...base, kind: "crab", r: 20, period: 2.6 + rnd() * 2.2, phase: rnd(), from: 26, to: PATH_W - 26 });
     } else out.push({ ...base, kind: "weed", r: 46, period: 1, x: 60 + rnd() * (PATH_W - 120) });
-    y += 300 + rnd() * 170 - k * 90;
+    // further on, some rows get a patch of seaweed as well
+    if (k > 0.4 && rnd() < 0.22) out.push({ ...base, y: y + 70, kind: "weed", r: 42, period: 1, x: 60 + rnd() * (PATH_W - 120) });
+    y += 250 + rnd() * 150 - k * 80;
   }
   return out;
 }
@@ -86,8 +101,24 @@ export function buildCourse(seed: number): Obstacle[] {
  * Where an obstacle is at race time `t` (seconds). `dir` says which way it moves (for
  * flipping the sprite) and `lift` how high a flopping fish hops (only for drawing: it always hits).
  */
-export function obstacleAt(o: Obstacle, t: number): { x: number; dir: number; lift: number } {
+export function obstacleAt(o: Obstacle, t: number): { x: number; dir: number; lift: number; warn?: number } {
   if (o.kind === "weed") return { x: o.x, dir: 1, lift: 0 };
+  if (o.kind === "splash") {
+    // x is the tip of the jet, lift how far out it is (0..1), warn how close it is to bursting.
+    const cycle = o.period + SPLASH_WARN + SPLASH_OUT + SPLASH_HOLD + SPLASH_BACK;
+    let c = (t + o.phase * cycle) % cycle;
+    let out = 0;
+    let warn = 0;
+    if (c >= o.period) {
+      c -= o.period;
+      if (c < SPLASH_WARN) warn = c / SPLASH_WARN;
+      else if ((c -= SPLASH_WARN) < SPLASH_OUT) out = c / SPLASH_OUT;
+      else if ((c -= SPLASH_OUT) < SPLASH_HOLD) out = 1;
+      else out = 1 - (c - SPLASH_HOLD) / SPLASH_BACK;
+    }
+    const len = (o.reach ?? PATH_W / 2) * out;
+    return { x: o.x > 0 ? len : PATH_W - len, dir: o.x, lift: out, warn };
+  }
   if (o.kind === "fish") {
     const cycle = o.period + o.rest;
     const c = (t + o.phase * cycle) % cycle;
@@ -106,4 +137,10 @@ export function obstacleAt(o: Obstacle, t: number): { x: number; dir: number; li
   const s = u < 1 ? u : 2 - u;
   const e = 0.5 - Math.cos(s * Math.PI) / 2;
   return { x: o.from + (o.to - o.from) * e, dir, lift: 0 };
+}
+
+/** Is a runner at x (across the path) in this obstacle's way, given where it is now (pos)? */
+export function blocksX(o: Obstacle, pos: { x: number; dir: number; lift: number }, x: number, margin: number): boolean {
+  if (o.kind === "splash") return pos.lift > 0.25 && (pos.dir > 0 ? x < pos.x + margin : x > pos.x - margin);
+  return Math.abs(pos.x - x) < o.r + margin;
 }
