@@ -37,7 +37,10 @@ export function saveSet(set: QuestionSet) {
 }
 
 export function deleteSet(id: string) {
-  write(KEY_SETS, read<QuestionSet[]>(KEY_SETS, []).filter((s) => s.id !== id));
+  write(
+    KEY_SETS,
+    read<QuestionSet[]>(KEY_SETS, []).filter((s) => s.id !== id),
+  );
 }
 
 /** Collected animals across all games: species id -> how many ever collected. */
@@ -83,6 +86,38 @@ export const MAX_SOLO_RIVALS = 99;
 export function soloRivals(): number {
   const n = Math.round(read<number>(KEY_RIVALS, 3));
   return Math.max(1, Math.min(MAX_SOLO_RIVALS, Number.isFinite(n) ? n : 3));
+}
+
+const KEY_REDSEA = "zabible.redsea.options";
+/** Crossing the Red Sea, chosen in the game picker: how long (metres, or minutes) and when it ends. */
+export interface RedSeaOptions {
+  unit: "m" | "min";
+  metres: number;
+  minutes: number;
+  /** "first": over when the first one arrives; "all": goes on until everybody has arrived. */
+  end: "first" | "all";
+}
+const REDSEA_DEFAULT: RedSeaOptions = {
+  unit: "m",
+  metres: 400,
+  minutes: 2,
+  end: "first",
+};
+
+export function redSeaOptions(): RedSeaOptions {
+  const o = {
+    ...REDSEA_DEFAULT,
+    ...read<Partial<RedSeaOptions>>(KEY_REDSEA, {}),
+  };
+  if (o.unit !== "m" && o.unit !== "min") o.unit = "m";
+  if (o.end !== "first" && o.end !== "all") o.end = "first";
+  if (!(o.metres > 0 && o.metres <= 5000)) o.metres = REDSEA_DEFAULT.metres;
+  if (!(o.minutes > 0 && o.minutes <= 30)) o.minutes = REDSEA_DEFAULT.minutes;
+  return o;
+}
+
+export function setRedSeaOptions(o: Partial<RedSeaOptions>) {
+  write(KEY_REDSEA, { ...redSeaOptions(), ...o });
 }
 
 export function setSoloRivals(n: number) {

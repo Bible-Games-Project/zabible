@@ -2049,18 +2049,24 @@ h3 {
 }
 .bonus-btn kbd {
   position: absolute;
-  top: -28px;
+  top: -34px;
   left: 50%;
   transform: translateX(-50%);
-  color: #fff;
-  font-weight: 800;
-  background: rgba(35, 48, 74, 0.85);
-  border-radius: 6px;
-  padding: 1px 6px;
   font: inherit;
-  font-size: 0.65rem;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #23304a;
+  background: #fff;
+  border: 2px solid #23304a;
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  min-width: 28px;
+  padding: 4px 6px 3px;
+  text-align: center;
   white-space: nowrap;
-  text-transform: none;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 @media (hover: none) {
   .bonus-btn kbd {
@@ -2157,4 +2163,61 @@ h3 {
   font-size: 1.3rem;
   font-weight: 700;
   line-height: 1;
+}
+
+/* Per-game settings on a card in the game picker (Red Sea: length and end) */
+.game-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.04);
+}
+.gopt-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.gopt-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-right: auto;
+}
+.gopt-row.stepper {
+  justify-content: center;
+}
+.gopt-value {
+  min-width: 9ch;
+  text-align: center;
+  font-size: 1.1rem;
+}
+.gopt-value small {
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.segmented {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+  padding: 3px;
+  gap: 2px;
+}
+.segmented button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  color: inherit;
+}
+.segmented button.on {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  font-weight: 800;
 }

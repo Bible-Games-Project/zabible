@@ -184,7 +184,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   first quiz to be the ONLY head start (`lineUp`: most right answers in front, ties by
   `quizTime` = seconds to the last right answer, from `runQuiz`), and later quizzes to give
   bonuses instead (`bonusesFor`: every 2 right = turbo/jump, kept up to `MAX_BONUS`), shown
-  as big buttons (jump bottom-left, turbo bottom-right; Space / ↑) and in a panel saying how
+  as big buttons (jump bottom-left = Q, turbo bottom-right = E — the maintainer chose Q/E) and in a panel saying how
   to use them. Every obstacle has its OWN penalty (`HIT_OF`/`HITS` in rules.ts, drawn in
   `drawHitRunner`): crab pinch, boulder squash, fish slap, water jet washes you back, turtle
   (sits still, opens its mouth as the warning, snaps) eats you and spits you out behind it,
@@ -197,6 +197,16 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   recoloured per `COLORS` like the arks; `moses.webp` is the game card. The race draws
   `runner-body-*.webp` (same sprite with legs/feet cut off under the hem) and paints the legs
   in code (`drawRunner`: stride phase from real speed, bob, lean, sand puffs).
+  Options on the game card (`GameDef.options`, `redsea/options.ts`, saved in
+  `zabible.redsea.options`): length in metres or minutes (minutes → metres at
+  `METRES_PER_MINUTE`, a rough average including quizzes; track = metres ×
+  `UNITS_PER_METRE`) and the end: "first" (the game ends after the run where someone
+  crosses) or "all" (runs go on until everybody is over; no more quizzes once someone is
+  over, and if you are over `runRace` runs in watching mode: no buttons, the camera
+  follows the front-most runner still going). Score (`finalScores`): right answers ×
+  `POINTS_PER_RIGHT` + `placePoints` for the race place; the maintainer wants NO two
+  players level, so a tie drops the worse race place by 1 point. The sea walls show
+  bubbles, not fish (the fish silhouettes looked ugly to the maintainer).
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped

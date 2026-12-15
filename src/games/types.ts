@@ -36,6 +36,8 @@ export interface GameDef {
   ready: boolean;
   /** Can be played in a live room (host + join code). */
   live?: boolean;
+  /** Extra settings shown on the game's card in the picker (saved for next time). */
+  options?: () => HTMLElement;
   /** Mounts the game into root. Returns a cleanup function. */
   start?: (root: HTMLElement, ctx: GameContext) => () => void;
 }

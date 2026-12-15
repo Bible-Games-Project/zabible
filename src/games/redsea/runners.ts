@@ -1,5 +1,5 @@
 import { COLORS, rivalNames, simulateBotCorrect } from "../ark/rules";
-import { MAX_BONUS, PATH_W, QUIZ_SECONDS, TRACK, TRACK_METRES, bonusesFor, type HitKind } from "./rules";
+import { MAX_BONUS, PATH_W, QUIZ_SECONDS, UNITS_PER_METRE, bonusesFor, type HitKind } from "./rules";
 
 const base = import.meta.env.BASE_URL;
 export const redseaImg = (name: string) => `${base}img/redsea/${name}.webp`;
@@ -159,8 +159,7 @@ export function giveBonuses(r: Runner) {
   return got;
 }
 
-export const metres = (r: Runner) => Math.round((Math.min(TRACK, Math.max(0, r.y)) / TRACK) * TRACK_METRES);
+export const metres = (r: Runner, track: number) => Math.round(Math.min(track, Math.max(0, r.y)) / UNITS_PER_METRE);
 
 /** Finished runners by place, then everybody else by how far they got. */
-export const raceOrder = (runners: Runner[]) =>
-  runners.slice().sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || b.y - a.y);
+export const raceOrder = (runners: Runner[]) => runners.slice().sort((a, b) => (a.place ?? Infinity) - (b.place ?? Infinity) || b.y - a.y);

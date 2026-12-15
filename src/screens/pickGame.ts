@@ -34,6 +34,7 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
               { class: "game-info" },
               h("h3", null, game.title),
               h("p", null, game.tagline),
+              game.ready && game.options ? game.options() : null,
               game.ready
                 ? h(
                     "div",

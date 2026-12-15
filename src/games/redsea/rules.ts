@@ -1,14 +1,19 @@
 /**
  * Crossing the Red Sea: rules and the obstacle course. No DOM here, so a room server could
  * share it later. World units: x across the dry path (0..PATH_W), y along it (0 = the
- * Egyptian shore, TRACK = the far shore).
+ * Egyptian shore, the race's `track` = the far shore). The length is chosen in the game
+ * picker (metres, or minutes turned into metres).
  */
 
 export const PATH_W = 360;
-export const TRACK = 8000;
-/** The far shore is shown as this many metres, for the HUD and the score. */
-export const TRACK_METRES = 400;
-export const MAX_ROUNDS = 4;
+/** World units per metre shown in the HUD. */
+export const UNITS_PER_METRE = 20;
+/** Race lengths to choose from: metres, or minutes (about METRES_PER_MINUTE each, counting the quizzes). */
+export const METRE_STEPS = [100, 200, 300, 400, 500, 600, 800, 1000, 1500, 2000];
+export const MINUTE_STEPS = [1, 2, 3, 4, 5, 6, 8, 10];
+export const METRES_PER_MINUTE = 200;
+/** Never more rounds than this, whatever happens (a safety net for "until everybody arrives"). */
+export const MAX_ROUNDS = 60;
 export const QUIZ_SECONDS = 15;
 export const RUN_SECONDS = 20;
 export const RUNNER_R = 16;
@@ -42,8 +47,30 @@ export function bonusesFor(correct: number): { turbo: number; jump: number } {
   return { turbo: Math.ceil(n / 2), jump: Math.floor(n / 2) };
 }
 
-/** Points for finishing first, second… on top of the metres run. */
-export const FINISH_BONUS = [150, 100, 60, 30];
+/**
+ * Final score: points for every right answer plus points for your place in the race, a
+ * different amount for every place (the podium gets extra). Equal totals are then split by
+ * the race (see finalScores).
+ */
+export const POINTS_PER_RIGHT = 10;
+const PODIUM = [60, 40, 25, 15, 10, 6, 3, 1];
+export const placePoints = (place: number, players: number) => (players - place + 1) * 5 + (PODIUM[place - 1] ?? 0);
+
+/**
+ * Totals for everybody, given in race order (best first) with their right answers: nobody
+ * ends level. Sorted by total; on a tie the one who did better in the race stays in front and
+ * the other one drops a point below.
+ */
+export function finalScores<T>(order: T[], rights: (p: T) => number): { p: T; place: number; answers: number; race: number; score: number }[] {
+  const list = order.map((p, i) => {
+    const answers = rights(p) * POINTS_PER_RIGHT;
+    const race = placePoints(i + 1, order.length);
+    return { p, place: i + 1, answers, race, score: answers + race };
+  });
+  list.sort((a, b) => b.score - a.score || a.place - b.place);
+  for (let i = 1; i < list.length; i++) if (list[i].score >= list[i - 1].score) list[i].score = list[i - 1].score - 1;
+  return list;
+}
 
 export type ObstacleKind = "crab" | "boulder" | "fish" | "weed" | "turtle" | "splash" | "jelly" | "octopus" | "sand";
 
@@ -140,39 +167,85 @@ const MIX: [ObstacleKind, number, number][] = [
 ];
 
 /** Rows of obstacles along the path: gentle at first, busier and more varied further on. */
-export function buildCourse(seed: number): Obstacle[] {
+export function buildCourse(seed: number, track: number): Obstacle[] {
   const rnd = rng(seed);
   const out: Obstacle[] = [];
   const spot = (m: number) => m + rnd() * (PATH_W - 2 * m);
   let y = 480;
-  while (y < TRACK - 300) {
-    const k = y / TRACK;
+  while (y < track - 300) {
+    const k = y / track;
     const kinds = MIX.filter(([, from]) => k >= from);
     let roll = rnd() * kinds.reduce((s, [, , w]) => s + w, 0);
     let kind = kinds[0][0];
-    for (const [kd, , w] of kinds) if ((roll -= w) < 0) {
-      kind = kd;
-      break;
-    }
-    const base = { y, phase: rnd(), rest: 0, x: 0, from: 0, to: PATH_W, period: 1 };
+    for (const [kd, , w] of kinds)
+      if ((roll -= w) < 0) {
+        kind = kd;
+        break;
+      }
+    const base = {
+      y,
+      phase: rnd(),
+      rest: 0,
+      x: 0,
+      from: 0,
+      to: PATH_W,
+      period: 1,
+    };
     switch (kind) {
       case "fish":
-        out.push({ ...base, kind, r: 26, period: 1.1 + rnd() * 0.4, rest: 0.8 + rnd() * 1.6, from: -40, to: PATH_W + 40 });
+        out.push({
+          ...base,
+          kind,
+          r: 26,
+          period: 1.1 + rnd() * 0.4,
+          rest: 0.8 + rnd() * 1.6,
+          from: -40,
+          to: PATH_W + 40,
+        });
         break;
       case "boulder":
-        out.push({ ...base, kind, r: 30, period: 2.2 + rnd() * 1.4, from: 34, to: PATH_W - 34 });
+        out.push({
+          ...base,
+          kind,
+          r: 30,
+          period: 2.2 + rnd() * 1.4,
+          from: 34,
+          to: PATH_W - 34,
+        });
         break;
       case "splash":
       case "octopus":
-        out.push({ ...base, kind, r: SPLASH_HALF, period: 2.4 + rnd() * 1.4, x: rnd() < 0.5 ? 1 : -1, reach: PATH_W * (0.42 + rnd() * 0.22) });
+        out.push({
+          ...base,
+          kind,
+          r: SPLASH_HALF,
+          period: 2.4 + rnd() * 1.4,
+          x: rnd() < 0.5 ? 1 : -1,
+          reach: PATH_W * (0.42 + rnd() * 0.22),
+        });
         break;
       case "turtle":
-        out.push({ ...base, kind, r: 34, period: 1.6 + rnd() * 1.6, x: spot(64) });
+        out.push({
+          ...base,
+          kind,
+          r: 34,
+          period: 1.6 + rnd() * 1.6,
+          x: spot(64),
+        });
         break;
       case "jelly": {
         // one or two, drifting about where they lie
         const n = k > 0.3 && rnd() < 0.5 ? 2 : 1;
-        for (let i = 0; i < n; i++) out.push({ ...base, kind, r: 18, period: 2 + rnd() * 2, phase: rnd(), x: spot(50), y: y + i * 50 });
+        for (let i = 0; i < n; i++)
+          out.push({
+            ...base,
+            kind,
+            r: 18,
+            period: 2 + rnd() * 2,
+            phase: rnd(),
+            x: spot(50),
+            y: y + i * 50,
+          });
         break;
       }
       case "sand":
@@ -181,7 +254,16 @@ export function buildCourse(seed: number): Obstacle[] {
       case "crab": {
         // one or two crabs sharing a row, walking at different paces
         const n = k > 0.2 && rnd() < 0.5 ? 2 : 1;
-        for (let i = 0; i < n; i++) out.push({ ...base, kind, r: 20, period: 2.6 + rnd() * 2.2, phase: rnd(), from: 26, to: PATH_W - 26 });
+        for (let i = 0; i < n; i++)
+          out.push({
+            ...base,
+            kind,
+            r: 20,
+            period: 2.6 + rnd() * 2.2,
+            phase: rnd(),
+            from: 26,
+            to: PATH_W - 26,
+          });
         break;
       }
       default:
@@ -223,15 +305,25 @@ export function obstacleAt(o: Obstacle, t: number): ObstaclePos {
     case "turtle": {
       // sits still; now and then opens its mouth wide (the warning) and snaps it shut
       const cycle = o.period + TURTLE_OPEN + TURTLE_SNAP;
-      const c = (t + o.phase * cycle) % cycle - o.period;
+      const c = ((t + o.phase * cycle) % cycle) - o.period;
       if (c < 0) return { x: o.x, dir: 1, lift: 0 };
-      if (c < TURTLE_OPEN) return { x: o.x, dir: 1, lift: Math.min(1, (c / TURTLE_OPEN) * 1.6), warn: c / TURTLE_OPEN };
+      if (c < TURTLE_OPEN)
+        return {
+          x: o.x,
+          dir: 1,
+          lift: Math.min(1, (c / TURTLE_OPEN) * 1.6),
+          warn: c / TURTLE_OPEN,
+        };
       return { x: o.x, dir: 1, lift: 1, bite: true };
     }
     case "jelly": {
       // drifts in a slow little loop and pulses
       const a = t * ((Math.PI * 2) / o.period) + o.phase * 6.28;
-      return { x: o.x + Math.sin(a) * 26, dir: Math.cos(a) > 0 ? 1 : -1, lift: (Math.sin(a * 3) + 1) / 2 };
+      return {
+        x: o.x + Math.sin(a) * 26,
+        dir: Math.cos(a) > 0 ? 1 : -1,
+        lift: (Math.sin(a * 3) + 1) / 2,
+      };
     }
     case "fish": {
       const cycle = o.period + o.rest;

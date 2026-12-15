@@ -18,7 +18,6 @@ import {
   SIDE_SPEED,
   SPIT_BACK,
   SPLASH_HALF,
-  TRACK,
   TURBO_BOOST,
   TURBO_TIME,
   WEED_SLOW,
@@ -36,6 +35,17 @@ import { metres, raceOrder, redseaSprite, type Runner } from "./runners";
 export interface Race {
   time: number;
   finishers: number;
+  /** World y of the far shore (the length chosen for this race). */
+  track: number;
+}
+
+export interface RunOptions {
+  /** First run: how to move. */
+  hint: boolean;
+  /** Bonus buttons (every run after the first quiz). */
+  bonuses: boolean;
+  /** The race is over as soon as somebody reaches the far shore. */
+  endOnFirst: boolean;
 }
 
 /** A jump: an arc over a little hurdle. */
@@ -47,21 +57,40 @@ const SKIN = "#f5aa63";
 const SHOE = "#6e4931";
 const SOLE = "#9a6a45";
 const CONFETTI = ["#ef4d5a", "#3d8bff", "#ffd23f", "#2fb760", "#9b59f6", "#ff8a1f", "#ffffff"];
-const MOSES_Y = TRACK + 165;
 /** What each obstacle looks like (water jets and quicksand are drawn in code). */
-const SPRITE: Partial<Record<Obstacle["kind"], string>> = { crab: "crab", boulder: "boulder", fish: "fish", weed: "seaweed", jelly: "jelly", octopus: "octopus" };
+const SPRITE: Partial<Record<Obstacle["kind"], string>> = {
+  crab: "crab",
+  boulder: "boulder",
+  fish: "fish",
+  weed: "seaweed",
+  jelly: "jelly",
+  octopus: "octopus",
+};
 
 /** A spot on the far shore for each finishing place: rows in front of Moses, the winner in the middle. */
-function shoreSpot(place: number): { x: number; y: number } {
+function shoreSpot(place: number, track: number): { x: number; y: number } {
   const i = (place - 1) % 35;
   const row = Math.floor(i / 7);
   const col = i % 7;
   const off = col === 0 ? 0 : (col % 2 ? -1 : 1) * Math.ceil(col / 2);
-  return { x: PATH_W / 2 + off * 46 + (row % 2) * 23, y: TRACK + 50 + row * 24 };
+  return {
+    x: PATH_W / 2 + off * 46 + (row % 2) * 23,
+    y: track + 50 + row * 24,
+  };
 }
 
 /** How much each kind of obstacle worries the rivals when they pick a lane. */
-const DANGER: Record<Obstacle["kind"], number> = { weed: 0.6, sand: 1.6, jelly: 2, crab: 2.5, octopus: 2.5, turtle: 3, splash: 3, fish: 3, boulder: 3.5 };
+const DANGER: Record<Obstacle["kind"], number> = {
+  weed: 0.6,
+  sand: 1.6,
+  jelly: 2,
+  crab: 2.5,
+  octopus: 2.5,
+  turtle: 3,
+  splash: 3,
+  fish: 3,
+  boulder: 3.5,
+};
 
 interface Bit {
   x: number;
@@ -76,21 +105,19 @@ interface Bit {
 /**
  * One running phase: everybody runs up the dry path between the walls of water at the same
  * speed, dodging what crosses it; each obstacle has its own penalty. With `bonuses`, the
- * turbo and jump buttons show (Space jumps, ↑ turbo). Resolves when the time runs out, or a
- * few seconds after you reach the far shore (to celebrate with Moses).
+ * jump and turbo buttons show (keys Q and E). Resolves when the time runs out, or a few
+ * seconds after you (or, with `endOnFirst`, anybody; or, once you are over, the last one)
+ * reach the far shore, to celebrate with Moses. If you are already over, you watch the others.
  */
-export function runRace(
-  root: HTMLElement,
-  clock: Clock,
-  runners: Runner[],
-  course: Obstacle[],
-  race: Race,
-  seconds: number,
-  showHint: boolean,
-  bonuses: boolean,
-): Promise<void> {
+export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], course: Obstacle[], race: Race, seconds: number, opts: RunOptions): Promise<void> {
   return new Promise((resolve) => {
     const me = runners.find((r) => r.isMe)!;
+    const TRACK = race.track;
+    const MOSES_Y = TRACK + 165;
+    /** You are over already: the camera follows the others. */
+    const watching = me.place !== null;
+    const showHint = opts.hint && !watching;
+    const bonuses = opts.bonuses && !watching;
     const canvas = h("canvas", { class: "sail-canvas" });
     const timeEl = h("span", { class: "hud-time" });
     const distEl = h("span", { class: "hud-value" });
@@ -117,10 +144,10 @@ export function runRace(
       );
       return { btn, count };
     }
-    const jumpBtn = bonusButton("jump", ICON_JUMP, t.redseaJump, t.redseaSpaceKey);
-    const turboBtn = bonusButton("turbo", ICON_BOLT, t.redseaTurbo, "↑");
+    const jumpBtn = bonusButton("jump", ICON_JUMP, t.redseaJump, "Q");
+    const turboBtn = bonusButton("turbo", ICON_BOLT, t.redseaTurbo, "E");
     const hasBonus = me.jumps > 0 || me.turbos > 0;
-    const hintText = showHint ? t.redseaHint : bonuses && hasBonus ? t.redseaBonusHint : null;
+    const hintText = watching ? t.redseaWatching : showHint ? t.redseaHint : bonuses && hasBonus ? t.redseaBonusHint : null;
     root.replaceChildren(
       h(
         "div",
@@ -154,7 +181,7 @@ export function runRace(
       r.hit = null;
       r.stun = r.safe = r.knock = r.reversed = r.inked = r.turbo = r.jump = 0;
       r.spitFrom = null;
-      if (r.place !== null) Object.assign(r, shoreSpot(r.place));
+      if (r.place !== null) Object.assign(r, shoreSpot(r.place, TRACK));
     }
     /** Little clouds of sand where feet land, confetti, and the words that pop up when you are hit. */
     const puffs: { x: number; y: number; born: number }[] = [];
@@ -184,7 +211,7 @@ export function runRace(
     const sx = (x: number) => left0 + x * s;
     const sy = (y: number) => H * 0.72 - (y - camY) * s;
 
-    // ---- Input: drag to move across, or ← → (A/D); ↓ (S) waits; Space jumps, ↑ (W) turbo.
+    // ---- Input: drag to move across, or ← → (A/D); ↓ (S) waits; Q jumps, E turbo.
     const keys = new Set<string>();
     let pointerX: number | null = null;
     const hideHint = () => root.querySelector(".sail-hint")?.remove();
@@ -198,12 +225,19 @@ export function runRace(
       if (pointerX !== null) pointerX = toPath(e);
     };
     const onUp = () => (pointerX = null);
-    const KEYMAP: Record<string, string> = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowDown: "d", s: "d" };
+    const KEYMAP: Record<string, string> = {
+      ArrowLeft: "l",
+      a: "l",
+      ArrowRight: "r",
+      d: "r",
+      ArrowDown: "d",
+      s: "d",
+    };
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (bonuses && (key === " " || key === "ArrowUp" || key === "w")) {
+      if (bonuses && (key === "q" || key === "e")) {
         e.preventDefault();
-        if (e.type === "keydown" && !e.repeat) useBonus(me, key === " " ? "jump" : "turbo");
+        if (e.type === "keydown" && !e.repeat) useBonus(me, key === "q" ? "jump" : "turbo");
         return;
       }
       const k = KEYMAP[key];
@@ -307,7 +341,7 @@ export function runRace(
     // ---- Simulation
     /** Over the line: walks to their spot on the shore, then celebrates there. */
     function stepFinished(r: Runner, dt: number) {
-      const to = shoreSpot(r.place!);
+      const to = shoreSpot(r.place!, TRACK);
       const dx = to.x - r.x;
       const dy = to.y - r.y;
       const d = Math.hypot(dx, dy);
@@ -436,7 +470,11 @@ export function runRace(
           r.inked = INK_TIME;
           r.aimX = Math.random() * PATH_W;
           if (r.isMe)
-            blots = Array.from({ length: 6 }, (_, i) => ({ x: (i % 2 ? 0.6 : 0.15) + Math.random() * 0.25, y: 0.15 + (i / 6) * 0.7 + Math.random() * 0.06, r: 0.07 + Math.random() * 0.06 }));
+            blots = Array.from({ length: 6 }, (_, i) => ({
+              x: (i % 2 ? 0.6 : 0.15) + Math.random() * 0.25,
+              y: 0.15 + (i / 6) * 0.7 + Math.random() * 0.06,
+              r: 0.07 + Math.random() * 0.06,
+            }));
           break;
         case "sink":
           r.x = p.x;
@@ -465,7 +503,15 @@ export function runRace(
       for (let i = 0; i < n && bits.length < 400; i++) {
         const a = Math.PI * (0.15 + Math.random() * 0.7);
         const v = 180 + Math.random() * 260;
-        bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color: CONFETTI[i % CONFETTI.length], born: clock.time, spin: Math.random() * 6 });
+        bits.push({
+          x,
+          y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          color: CONFETTI[i % CONFETTI.length],
+          born: clock.time,
+          spin: Math.random() * 6,
+        });
       }
     }
 
@@ -480,25 +526,45 @@ export function runRace(
       g.addColorStop(1, "#164f97");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
-      // fish swimming inside the walls
+      // bubbles rising inside the walls of water, and soft light ripples
       const y0 = camY - (H * 0.3) / s - 200;
       const y1 = camY + (H * 0.72) / s + 200;
-      for (let band = Math.floor(y0 / 160); band * 160 < y1; band++) {
+      for (let band = Math.floor(y0 / 120); band * 120 < y1; band++) {
         const rnd = rng(band * 7919 + 13);
-        const side = rnd() < 0.5 ? -1 : 1;
-        const depth = 30 + rnd() * Math.max(40, left0 / s - 30);
-        const wob = Math.sin(now * (0.6 + rnd()) + band) * 30;
-        const x = side < 0 ? sx(-depth + wob) : sx(PATH_W + depth + wob);
-        const y = sy(band * 160 + rnd() * 160);
-        const size = (10 + rnd() * 12) * s;
-        const dir = Math.cos(now * (0.6 + rnd()) + band) > 0 ? 1 : -1;
-        ctx.fillStyle = "rgba(10,40,90,0.35)";
-        ctx.beginPath();
-        ctx.ellipse(x, y, size, size * 0.45, 0, 0, Math.PI * 2);
-        ctx.moveTo(x - dir * size * 0.8, y);
-        ctx.lineTo(x - dir * size * 1.5, y - size * 0.45);
-        ctx.lineTo(x - dir * size * 1.5, y + size * 0.45);
-        ctx.fill();
+        for (const side of [-1, 1]) {
+          const depth = 24 + rnd() * Math.max(30, left0 / s - 40);
+          const x = side < 0 ? sx(-depth) : sx(PATH_W + depth);
+          const speed = 18 + rnd() * 22;
+          const u = ((rnd() * 120 + now * speed) % 120) / 120;
+          const y = sy(band * 120 + u * 120);
+          ctx.globalAlpha = Math.sin(u * Math.PI);
+          const wob = Math.sin(now * 2 + band * 3 + side) * 4 * s;
+          const r = (2.5 + rnd() * 4) * s;
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.fillStyle = "rgba(255,255,255,0.12)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x + wob, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (rnd() < 0.6) {
+            ctx.fillStyle = "rgba(255,255,255,0.55)";
+            ctx.beginPath();
+            ctx.arc(x + wob - r * 0.35, y - r * 0.35, r * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          // a light ripple
+          if (rnd() < 0.5) {
+            const lx = side < 0 ? sx(-30 - rnd() * Math.max(20, left0 / s - 60)) : sx(PATH_W + 30 + rnd() * Math.max(20, left0 / s - 60));
+            const ly = sy(band * 120 + rnd() * 120);
+            ctx.strokeStyle = "rgba(255,255,255,0.12)";
+            ctx.lineWidth = 3 * s;
+            ctx.beginPath();
+            for (let i = 0; i <= 6; i++) ctx.lineTo(lx + (i - 3) * 8 * s, ly + Math.sin(i * 1.3 + now * 1.5 + band) * 3 * s);
+            ctx.stroke();
+          }
+        }
       }
     }
 
@@ -659,7 +725,13 @@ export function runRace(
       for (let i = 0; i < 5; i++) {
         const a = now * 9 + i * 1.7;
         ctx.beginPath();
-        ctx.arc(tip - p.dir * (i % 2) * 6 * s + Math.cos(a) * 3 * s, y - th * (0.4 + (i / 4) * 1.2) + Math.sin(a) * 2 * s, (6 + (i % 3) * 2.5) * s, 0, Math.PI * 2);
+        ctx.arc(
+          tip - p.dir * (i % 2) * 6 * s + Math.cos(a) * 3 * s,
+          y - th * (0.4 + (i / 4) * 1.2) + Math.sin(a) * 2 * s,
+          (6 + (i % 3) * 2.5) * s,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
     }
@@ -1181,7 +1253,7 @@ export function runRace(
       const secs = Math.ceil(left);
       timeEl.textContent = `0:${String(secs).padStart(2, "0")}`;
       timeEl.parentElement!.classList.toggle("hurry", secs <= 5 && started);
-      distEl.textContent = `${metres(me)} m`;
+      distEl.textContent = `${metres(me, TRACK)} m`;
       renderBonus();
     }
 
@@ -1208,11 +1280,20 @@ export function runRace(
             sfx.tick();
           }
         }
-        if (!crossed && !timeUp && me.place !== null) {
-          crossed = true;
-          end(t.redseaYouCrossed, 3.4);
-          banner.classList.add("high"); // above the celebration, not over Moses
-        } else if (!timeUp && left <= 0) {
+        if (!crossed && !timeUp) {
+          // somebody (or everybody) is over: a few seconds of celebration on the shore, then stop
+          let text: string | null = null;
+          const first = runners.find((r) => r.place === 1);
+          if (!watching && me.place !== null) text = me.place === 1 && opts.endOnFirst ? t.youWon : t.redseaYouCrossed;
+          else if (opts.endOnFirst && first) text = t.redseaFirstIn(first.name);
+          else if (runners.every((r) => r.place !== null)) text = t.redseaAllIn;
+          if (text) {
+            crossed = true;
+            end(text, 3.4);
+            banner.classList.add("high"); // above the celebration, not over Moses
+          }
+        }
+        if (!crossed && !timeUp && left <= 0) {
           timeUp = true;
           if (!crossed) {
             sfx.end();
@@ -1224,8 +1305,8 @@ export function runRace(
         moveBits(dt);
       }
       // the camera follows you smoothly; on the far shore it settles on the celebration
-      const target = me.place !== null ? TRACK + 150 : Math.min(TRACK - 60, me.y);
-      camY += (target - camY) * (1 - Math.exp(-(me.place !== null ? 2.5 : 6) * dt));
+      const [target, rate] = focus();
+      camY += (target - camY) * (1 - Math.exp(-rate * dt));
       hudTimer -= dt;
       if (hudTimer <= 0) {
         hudTimer = 0.15;
@@ -1234,6 +1315,17 @@ export function runRace(
       }
       draw(clock.time);
     });
+
+    /** Where the camera looks, and how quickly it gets there. */
+    function focus(): [number, number] {
+      if (crossed || (!watching && me.place !== null)) return [TRACK + 150, 2.5];
+      if (!watching) return [Math.min(TRACK - 60, me.y), 6];
+      // watching: the one in front of those still running
+      let lead: Runner | null = null;
+      for (const r of runners) if (r.place === null && (!lead || r.y > lead.y)) lead = r;
+      return lead ? [Math.min(TRACK - 60, lead.y), 3] : [TRACK + 150, 2.5];
+    }
+    camY = focus()[0];
 
     function cleanup() {
       off();
