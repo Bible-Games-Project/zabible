@@ -480,6 +480,10 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           r.x = p.x;
           r.y = o.y;
           break;
+        case "squash":
+          // the rock rolls over you: you lie flat just past it, not in front of it
+          r.y = Math.max(r.y, o.y + o.r + 16);
+          break;
       }
       if (r.isMe) {
         sfx.wrong();
