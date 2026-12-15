@@ -17,6 +17,7 @@ export const ru: Strings = {
 
   // Home
   playSolo: "Одиночная игра",
+  soloRivals: "Соперники в одиночной игре",
   joinRoom: "Войти в комнату",
   sets: "Наборы",
   album: "Альбом",

@@ -1,5 +1,5 @@
 import { arkSprite } from "./animals";
-import { BOT_NAMES, COLORS, simulateBotCorrect } from "./rules";
+import { COLORS, rivalNames, simulateBotCorrect } from "./rules";
 
 export { speedFactor } from "./rules";
 
@@ -26,7 +26,7 @@ export function makePlayer(name: string, colorIndex: number, isMe: boolean, skil
 }
 
 export function createPlayers(meName: string, rivals: number): Player[] {
-  const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+  const names = rivalNames(rivals);
   const players = [makePlayer(meName, 0, true)];
   for (let i = 0; i < rivals; i++) players.push(makePlayer(names[i], i + 1, false, 0.3 + Math.random() * 0.4));
   return players;

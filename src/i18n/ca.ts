@@ -8,6 +8,7 @@ export const ca: Strings = {
 
   // Home
   playSolo: "Jugar sol",
+  soloRivals: "Rivals quan jugues sol",
   joinRoom: "Entrar a una sala",
   sets: "Qüestionaris",
   album: "Àlbum",

@@ -64,6 +64,14 @@ export const COLORS: [string, string][] = [
 ];
 
 export const BOT_NAMES = ["Ruth", "Samuel", "Esther", "Tobias", "Miriam", "Gideon", "Deborah", "Jonah", "Lydia", "Barnabas", "Hannah", "Elijah", "Sarah", "Caleb", "Naomi", "Joshua"];
+/** More names for big solo games (computer rivals only). */
+const MORE_NAMES = ["Abigail", "Boaz", "Isaac", "Rebekah", "Rachel", "Jacob", "Joseph", "Benjamin", "Martha", "Peter", "Andrew", "Thomas", "Timothy", "Priscilla", "Silas", "Phoebe", "Dorcas", "Daniel", "David", "Micah", "Anna", "Leah", "Abel", "Seth", "Judith", "Philip", "Stephen", "Eunice", "Aaron", "Zipporah", "Mark", "Luke"];
+
+/** n different rival names in random order; past the list they get a number ("Ruth 2"). */
+export function rivalNames(n: number): string[] {
+  const pool = [...BOT_NAMES, ...MORE_NAMES].sort(() => Math.random() - 0.5);
+  return Array.from({ length: n }, (_, i) => (i < pool.length ? pool[i] : `${pool[i % pool.length]} ${Math.floor(i / pool.length) + 1}`));
+}
 
 export const ROUNDS = 3;
 export const QUIZ_SECONDS = 15;

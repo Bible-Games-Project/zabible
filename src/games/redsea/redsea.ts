@@ -3,19 +3,17 @@ import { QuestionDeck } from "../../engine/deck";
 import { t } from "../../i18n";
 import { confirmDialog, h, svg } from "../../ui/dom";
 import { ICON_BACK } from "../../ui/icons";
-import { playerChip, speedsPanel } from "../ark/panels";
+import { playerChip, speedsPanel, topAndMe } from "../ark/panels";
 import { runQuiz } from "../ark/quizPhase";
 import type { GameContext } from "../types";
 import { FINISH_BONUS, MAX_ROUNDS, QUIZ_SECONDS, RUN_SECONDS, buildCourse } from "./rules";
 import { runRace, type Race } from "./runPhase";
 import { createRunners, metres, raceOrder, simulateRunnerCorrect, type Runner } from "./runners";
 
-const RIVALS = 3;
-
 const scoreOf = (r: Runner) => metres(r) + (r.place ? FINISH_BONUS[r.place - 1] ?? 0 : 0);
 
 /** Where everybody is between two runs. */
-function progressPanel(runners: Runner[], title: string): HTMLElement {
+function progressPanel(runners: Runner[], title: string, limit: number): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
@@ -23,7 +21,7 @@ function progressPanel(runners: Runner[], title: string): HTMLElement {
     h(
       "div",
       { class: "panel-rows" },
-      raceOrder(runners).map((r, i) =>
+      topAndMe(raceOrder(runners), limit).map(({ p: r, i }) =>
         h(
           "div",
           { class: `panel-row${r.isMe ? " me" : ""}` },
@@ -46,8 +44,10 @@ function progressPanel(runners: Runner[], title: string): HTMLElement {
 export function startRedSea(root: HTMLElement, ctx: GameContext): () => void {
   const clock = new Clock();
   const deck = new QuestionDeck(ctx.set);
-  const runners = createRunners(t.you, RIVALS);
+  const runners = createRunners(t.you, ctx.rivals);
   const me = runners[0];
+  // Big races list the top few and you between runs.
+  const limit = runners.length > 9 ? 7 : Infinity;
   const course = buildCourse(Math.floor(Math.random() * 1e9));
   const race: Race = { time: 0, finishers: 0 };
   let answeredTotal = 0;
@@ -96,11 +96,11 @@ export function startRedSea(root: HTMLElement, ctx: GameContext): () => void {
         if (!r.isMe) r.roundCorrect = simulateRunnerCorrect(r);
         r.totalCorrect += r.roundCorrect;
       }
-      await showPanel(speedsPanel(runners, t.tapToContinue, Infinity, t.redseaSpeedsTitle), 3);
+      await showPanel(speedsPanel(runners, t.tapToContinue, limit, t.redseaSpeedsTitle), 3);
       if (!alive) return;
       await runRace(stage, clock, runners, course, race, RUN_SECONDS, round === 1);
       if (!alive) return;
-      if (round < MAX_ROUNDS && me.place === null) await showPanel(progressPanel(runners, t.standingsAfter(round)), 3);
+      if (round < MAX_ROUNDS && me.place === null) await showPanel(progressPanel(runners, t.standingsAfter(round), limit), 3);
     }
     if (!alive) return;
     const order = raceOrder(runners);

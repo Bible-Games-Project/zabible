@@ -188,3 +188,10 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped
   as if you answered `TEST_CORRECT` right. Live rooms are not affected.
+- Solo rivals: the game picker has a "Rivals when playing solo" slider (1–99, saved in
+  `zabible.soloRivals`), passed to games as `GameContext.rivals`. Solo games must cope with
+  100 players: El Arca's solo sea fits the screen up to `FIT_PLAYERS` arks, then becomes a
+  `worldSize()` sea with a following camera and minimap (like live rooms); the Red Sea lines a
+  crowd up in rows of 8 behind the start (runners pass through each other) and only tags you
+  and the 3 leaders. Panels show the top 7 + you, results the top 10 + you. `rivalNames(n)`
+  gives unique names (numbered past the list).

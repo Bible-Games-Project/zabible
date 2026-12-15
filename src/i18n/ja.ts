@@ -8,6 +8,7 @@ export const ja: Strings = {
 
   // Home
   playSolo: "ひとりで遊ぶ",
+  soloRivals: "ひとりで遊ぶときのライバル",
   joinRoom: "ルームに入る",
   sets: "セット",
   album: "ずかん",

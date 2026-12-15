@@ -33,7 +33,11 @@ export function resultsScreen(set: QuestionSet, game: GameDef, r: GameResult): H
               "div",
               { class: "ranking" },
               h("h2", null, t.ranking),
-              r.ranking.map((p, i) =>
+              // Big games: the top ten and you.
+              r.ranking
+                .map((p, i) => ({ p, i }))
+                .filter(({ p, i }) => i < 10 || p.isMe)
+                .map(({ p, i }) =>
                 h(
                   "div",
                   { class: `rank-row${p.isMe ? " me" : ""}`, style: `--pc:${p.color}` },

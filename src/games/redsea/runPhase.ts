@@ -16,7 +16,7 @@ import {
   runSpeed,
   type Obstacle,
 } from "./rules";
-import { metres, redseaSprite, type Runner } from "./runners";
+import { metres, raceOrder, redseaSprite, type Runner } from "./runners";
 
 /** The race clock runs only while running, so the obstacles carry on where they stopped. */
 export interface Race {
@@ -70,6 +70,9 @@ export function runRace(
     let left0 = 0; // screen x of the path's left edge
     const me = runners.find((r) => r.isMe)!;
     let camY = me.y;
+    /** A crowd: name tags only on you and the three in front, smaller dots on the progress bar. */
+    const crowd = runners.length > 8;
+    let leaders = new Set<Runner>();
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -344,6 +347,7 @@ export function runRace(
       const yBot = camY - (H * 0.28) / s - 80;
       const yTop = camY + (H * 0.72) / s + 80;
       const items: { y: number; draw: () => void }[] = [];
+      const tags: { me: boolean; draw: () => void }[] = [];
       for (const o of near(yBot, yTop)) {
         const p = obstacleAt(o, race.time);
         const x = sx(p.x);
@@ -390,7 +394,7 @@ export function runRace(
             }
             shadow(x, y, RUNNER_R * 1.1 * s, 0.22);
             const blink = r.safe > 0 && r.dizzy <= 0 && Math.floor(now * 12) % 2 ? 0.45 : 1;
-            const wobble = r.dizzy > 0 ? Math.sin(now * 25) * 0.25 : Math.sin(now * 13 + r.x) * 0.06 + r.vx / SIDE_SPEED * 0.12;
+            const wobble = r.dizzy > 0 ? Math.sin(now * 25) * 0.25 : Math.sin(now * 13 + r.x) * 0.06 + (r.vx / SIDE_SPEED) * 0.12;
             drawSprite(r.sprite, x, y - hop, RUNNER_R * 2.9 * s, 1, wobble, blink);
             if (r.dizzy > 0) {
               // little stars going round the head
@@ -402,27 +406,32 @@ export function runRace(
                 ctx.fill();
               }
             }
-            // name tag
-            const label = r.isMe ? t.you : r.name;
-            ctx.font = `700 ${Math.round(12 * Math.max(1, s))}px Fredoka, sans-serif`;
-            const tw = ctx.measureText(label).width + 12;
-            const th = 18 * Math.max(1, s);
-            const ty = y - RUNNER_R * 5.2 * s - th;
-            ctx.fillStyle = r.css;
-            ctx.beginPath();
-            ctx.roundRect(x - tw / 2, ty, tw, th, th / 2);
-            ctx.fill();
-            ctx.strokeStyle = "#fff";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.fillStyle = "#fff";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(label, x, ty + th / 2 + 1);
+            if (!crowd || r.isMe || leaders.has(r)) tags.push({ me: r.isMe, draw: () => nameTag(r, x, y) });
           },
         });
       }
       items.sort((a, b) => b.y - a.y).forEach((i) => i.draw());
+      // tags on top of everybody, yours last so it is never hidden
+      tags.sort((a, b) => Number(a.me) - Number(b.me)).forEach((tag) => tag.draw());
+    }
+
+    function nameTag(r: Runner, x: number, y: number) {
+      const label = r.isMe ? t.you : r.name;
+      ctx.font = `700 ${Math.round(12 * Math.max(1, s))}px Fredoka, sans-serif`;
+      const tw = ctx.measureText(label).width + 12;
+      const th = 18 * Math.max(1, s);
+      const ty = y - RUNNER_R * 5.2 * s - th;
+      ctx.fillStyle = r.css;
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2, ty, tw, th, th / 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x, ty + th / 2 + 1);
     }
 
     /** Everybody's progress on a bar along the right side. */
@@ -445,9 +454,9 @@ export function runRace(
         const y = bottom - (bottom - top) * Math.min(1, r.y / TRACK);
         ctx.fillStyle = r.css;
         ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = crowd && !r.isMe ? 1.2 : 2.5;
         ctx.beginPath();
-        ctx.arc(x, y, r.isMe ? 9 : 6, 0, Math.PI * 2);
+        ctx.arc(x, y, r.isMe ? 9 : crowd ? 4 : 6, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -503,6 +512,7 @@ export function runRace(
       hudTimer -= dt;
       if (hudTimer <= 0) {
         hudTimer = 0.15;
+        if (crowd) leaders = new Set(raceOrder(runners).slice(0, 3));
         renderHud();
       }
       draw(clock.time);
@@ -535,4 +545,3 @@ export function runRace(
     })();
   });
 }
-

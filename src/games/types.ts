@@ -16,6 +16,8 @@ export interface GameResult {
 
 export interface GameContext {
   set: QuestionSet;
+  /** How many computer rivals a solo game has (chosen in the game picker). */
+  rivals: number;
   finish: (result: GameResult) => void;
   quit: () => void;
 }

@@ -75,3 +75,16 @@ export function isMuted(): boolean {
 export function setMuted(muted: boolean) {
   write(KEY_MUTED, muted);
 }
+
+const KEY_RIVALS = "zabible.soloRivals";
+/** Most computer rivals in a solo game: 100 players in all, like a live room. */
+export const MAX_SOLO_RIVALS = 99;
+
+export function soloRivals(): number {
+  const n = Math.round(read<number>(KEY_RIVALS, 3));
+  return Math.max(1, Math.min(MAX_SOLO_RIVALS, Number.isFinite(n) ? n : 3));
+}
+
+export function setSoloRivals(n: number) {
+  write(KEY_RIVALS, Math.max(1, Math.min(MAX_SOLO_RIVALS, Math.round(n))));
+}

@@ -1984,3 +1984,32 @@ h3 {
   right: 44px;
   flex-wrap: wrap;
 }
+
+/* Solo rivals picker above the game cards */
+.rivals-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+}
+.rivals-label {
+  font-weight: 600;
+  margin-right: auto;
+}
+.rivals-picker input[type="range"] {
+  flex: 1 1 140px;
+  min-width: 120px;
+  accent-color: var(--primary, #3d8bff);
+}
+.rivals-value {
+  font-size: 1.3rem;
+  min-width: 2.2ch;
+  text-align: right;
+}
+.rivals-picker .icon-btn {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1;
+}

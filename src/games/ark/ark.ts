@@ -12,8 +12,6 @@ import { runQuiz } from "./quizPhase";
 import { QUIZ_SECONDS, ROUNDS, SAIL_SECONDS } from "./rules";
 import { runSail } from "./sailPhase";
 
-const RIVALS = 3;
-
 /**
  * El Arca. Each round has two phases: 15 seconds of questions, then sailing. The more
  * right answers, the faster your ark sails while it races the other arks to pick up
@@ -22,8 +20,10 @@ const RIVALS = 3;
 export function startArk(root: HTMLElement, ctx: GameContext): () => void {
   const clock = new Clock();
   const deck = new QuestionDeck(ctx.set);
-  const players = createPlayers(t.you, RIVALS);
+  const players = createPlayers(t.you, ctx.rivals);
   const me = players[0];
+  // Big games list the top few and you between rounds.
+  const limit = players.length > 9 ? 7 : Infinity;
   let answeredTotal = 0;
   let alive = true;
 
@@ -70,11 +70,11 @@ export function startArk(root: HTMLElement, ctx: GameContext): () => void {
         if (!p.isMe) p.roundCorrect = simulateRivalCorrect(p);
         p.totalCorrect += p.roundCorrect;
       }
-      await showPanel(speedsPanel(players), 3);
+      await showPanel(speedsPanel(players, t.tapToContinue, limit), 3);
       if (!alive) return;
       await runSail(stage, clock, players, SAIL_SECONDS, round === 1);
       if (!alive) return;
-      if (round < ROUNDS) await showPanel(standingsPanel(players, t.standingsAfter(round)), 3);
+      if (round < ROUNDS) await showPanel(standingsPanel(players, t.standingsAfter(round), t.tapToContinue, limit), 3);
     }
     if (!alive) return;
     const discovered = addToAlbum(me.counts);

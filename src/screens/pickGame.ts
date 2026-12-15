@@ -1,4 +1,5 @@
 import type { QuestionSet } from "../data/types";
+import { MAX_SOLO_RIVALS, setSoloRivals, soloRivals } from "../data/storage";
 import { GAMES } from "../games/registry";
 import { t } from "../i18n";
 import { h } from "../ui/dom";
@@ -15,6 +16,7 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
       "section",
       { class: "content" },
       h("p", { class: "picked-set" }, set.title, " · ", t.questions(set.questions.length)),
+      rivalsPicker(),
       h(
         "div",
         { class: "game-grid" },
@@ -45,5 +47,26 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
         ),
       ),
     ),
+  );
+}
+
+/** How many computer rivals the solo games bring (1 to 99, saved for next time). */
+function rivalsPicker(): HTMLElement {
+  const value = h("b", { class: "rivals-value" }, String(soloRivals()));
+  const range = h("input", { type: "range", min: "1", max: String(MAX_SOLO_RIVALS), value: String(soloRivals()), "aria-label": t.soloRivals }) as HTMLInputElement;
+  const set = (n: number) => {
+    setSoloRivals(n);
+    range.value = String(soloRivals());
+    value.textContent = range.value;
+  };
+  range.addEventListener("input", () => set(Number(range.value)));
+  return h(
+    "div",
+    { class: "rivals-picker card" },
+    h("span", { class: "rivals-label" }, t.soloRivals),
+    h("button", { class: "btn icon-btn small light", "aria-label": "−", onclick: () => set(soloRivals() - 1) }, "−"),
+    range,
+    h("button", { class: "btn icon-btn small light", "aria-label": "+", onclick: () => set(soloRivals() + 1) }, "+"),
+    value,
   );
 }

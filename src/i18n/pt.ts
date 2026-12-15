@@ -8,6 +8,7 @@ export const pt: Strings = {
 
   // Home
   playSolo: "Jogar sozinho",
+  soloRivals: "Rivais ao jogar sozinho",
   joinRoom: "Entrar numa sala",
   sets: "Conjuntos",
   album: "Álbum",

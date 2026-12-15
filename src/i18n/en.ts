@@ -12,6 +12,7 @@ export const en = {
 
   // Home
   playSolo: "Play solo",
+  soloRivals: "Rivals when playing solo",
   joinRoom: "Join a room",
   sets: "Sets",
   album: "Album",

@@ -4,6 +4,7 @@ import "@fontsource/fredoka/600.css";
 import "@fontsource/fredoka/700.css";
 import "./style.css";
 import { decodeSet } from "./data/share";
+import { soloRivals } from "./data/storage";
 import { albumScreen } from "./screens/album";
 import { editorScreen } from "./screens/editor";
 import { homeScreen } from "./screens/home";
@@ -64,6 +65,7 @@ function render(route: Route) {
       const { set, game } = route;
       cleanup = game.start!(app, {
         set,
+        rivals: soloRivals(),
         finish: (result) => go({ name: "results", set, game, result }),
         quit: () => go({ name: "pickGame", set }),
       });

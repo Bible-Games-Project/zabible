@@ -3,13 +3,16 @@ import { t } from "../../i18n";
 import { h } from "../../ui/dom";
 import { sfx } from "../../ui/sfx";
 import { randomAnimal, type Animal } from "./animals";
+import { topAndMe } from "./panels";
 import { ranked, speedFactor, type Player } from "./players";
-import { pickPoints, scatterStarts } from "./rules";
+import { ARK_W, ISLAND_R, SPEED_UNIT, pickPoints, scatterStarts, wantedSpots, worldSize } from "./rules";
 import { gliding, steerKeys, steerTo } from "./steer";
 import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type FloatText, type Wake } from "./sailDraw";
 
 /** Space kept free at the top for the HUD, in CSS pixels. */
 const HUD_SPACE = 64;
+/** Up to this many arks the sea fits the screen; more and it grows, with a camera that follows you. */
+const FIT_PLAYERS = 8;
 
 interface Boat {
   p: Player;
@@ -62,62 +65,90 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     );
 
     const ctx = canvas.getContext("2d")!;
+    // Screen size, and the sea (world) size. A small game's sea is the screen itself;
+    // a big one is a larger sea seen through a camera that follows your ark.
+    const big = players.length > FIT_PLAYERS;
     let W = 0;
     let H = 0;
-    let unit = 0; // short side of the arena
-    let arkW = 0;
-    let islandR = 0;
+    let dpr = 1;
+    let WW = 0;
+    let WH = 0;
+    let zoom = 1;
+    let camX = 0;
+    let camY = 0;
+    let unit = SPEED_UNIT; // short side of the arena: sets the speeds
+    let arkW = ARK_W;
+    let islandR = ISLAND_R;
+    if (big) ({ w: WW, h: WH } = worldSize(players.length));
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
-      const oldW = W || rect.width;
-      const oldH = H || rect.height;
       W = rect.width;
       H = rect.height;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      unit = Math.min(W, H - HUD_SPACE);
+      const vh = H - HUD_SPACE;
+      if (big) {
+        const fit = Math.min(W / WW, vh / WH) * 0.97;
+        zoom = Math.max(fit, Math.min(Math.min(W, vh) / 620, 0.8));
+        return;
+      }
+      const oldW = WW || W;
+      const oldH = WH || vh;
+      WW = W;
+      WH = vh;
+      unit = Math.min(WW, WH);
       arkW = Math.max(34, Math.min(64, unit * 0.11));
       islandR = Math.max(22, Math.min(42, unit * 0.068));
       // Keep everything in the same relative place when the window changes size.
       for (const b of boats) {
-        b.x *= W / oldW;
-        b.y *= H / oldH;
+        b.x *= WW / oldW;
+        b.y *= WH / oldH;
       }
       for (const s of spots) {
-        s.x *= W / oldW;
-        s.y *= H / oldH;
+        s.x *= WW / oldW;
+        s.y *= WH / oldH;
       }
       for (const b of boats) b.speed = speedFactor(b.p.roundCorrect) * unit;
     }
+
+    /** Camera on your ark, kept inside the sea (a small sea just sits under the HUD). */
+    function follow() {
+      const vw = W / zoom;
+      const vh = (H - HUD_SPACE) / zoom;
+      const want = (v: number, view: number, size: number) => (view >= size ? size / 2 : Math.max(view / 2, Math.min(size - view / 2, v)));
+      camX = want(me.x, vw, WW);
+      camY = want(me.y, vh, WH);
+    }
+    const toWorld = (sx: number, sy: number): [number, number] => [(sx - W / 2) / zoom + camX, (sy - HUD_SPACE - (H - HUD_SPACE) / 2) / zoom + camY];
 
     const boats: Boat[] = players.map((p) => ({ p, x: 0, y: 0, angle: 0, speed: 0, tx: null, ty: null, think: 0, target: null }));
     const spots: Spot[] = [];
     const floats: FloatText[] = [];
     const wakes: Wake[] = [];
-    const ripples = makeRipples(26);
+    const ripples = makeRipples(big ? Math.round((WW * WH) / 45000) : 26);
     let left = seconds;
     let started = false;
     let finished = false;
     const me = boats[0];
 
     resize();
+    for (const b of boats) b.speed = speedFactor(b.p.roundCorrect) * unit;
     // Everybody starts somewhere different each round.
-    scatterStarts(boats.length, W, H - HUD_SPACE, arkW).forEach(([x, y], i) => {
+    scatterStarts(boats.length, WW, WH, arkW).forEach(([x, y], i) => {
       boats[i].x = x;
-      boats[i].y = y + HUD_SPACE;
+      boats[i].y = y;
       boats[i].angle = Math.random() * Math.PI * 2;
     });
 
     // ---- Animals on islands
-    const wanted = () => Math.max(6, Math.min(12, Math.round((W * (H - HUD_SPACE)) / (150 * 150))));
+    const wanted = () => (big ? wantedSpots(players.length) : Math.max(6, Math.min(12, Math.round((WW * WH) / (150 * 150)))));
 
     function spawn() {
       for (let attempt = 0; attempt < 30; attempt++) {
-        const x = islandR + 8 + Math.random() * (W - 2 * islandR - 16);
-        const y = HUD_SPACE + islandR + 10 + Math.random() * (H - HUD_SPACE - 2 * islandR - 20);
+        const x = islandR + 8 + Math.random() * (WW - 2 * islandR - 16);
+        const y = islandR + 10 + Math.random() * (WH - 2 * islandR - 20);
         const clear =
           spots.every((s) => s.takenBy || Math.hypot(s.x - x, s.y - y) > islandR * 2.6) &&
           boats.every((b) => Math.hypot(b.x - x, b.y - y) > arkW * 2);
@@ -132,20 +163,23 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
 
     // ---- Input: drag or tap to steer, or arrows / WASD
     const keys = new Set<string>();
-    let dragging = false;
-    const pointTo = (e: PointerEvent) => {
+    // Where the finger is on the screen: while it is down the target follows it (the camera moves).
+    let pointer: [number, number] | null = null;
+    const aim = () => pointer && ([me.tx, me.ty] = toWorld(...pointer));
+    const local = (e: PointerEvent): [number, number] => {
       const r = canvas.getBoundingClientRect();
-      me.tx = e.clientX - r.left;
-      me.ty = e.clientY - r.top;
+      return [e.clientX - r.left, e.clientY - r.top];
     };
     const onDown = (e: PointerEvent) => {
-      dragging = true;
       canvas.setPointerCapture(e.pointerId);
-      pointTo(e);
+      pointer = local(e);
+      aim();
       root.querySelector(".sail-hint")?.remove();
     };
-    const onMove = (e: PointerEvent) => dragging && pointTo(e);
-    const onUp = () => (dragging = false);
+    const onMove = (e: PointerEvent) => {
+      if (pointer) pointer = local(e);
+    };
+    const onUp = () => (pointer = null);
     const KEYMAP: Record<string, string> = { ArrowUp: "u", w: "u", ArrowDown: "d", s: "d", ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r" };
     const onKey = (e: KeyboardEvent) => {
       const k = KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -190,13 +224,14 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     // ---- Simulation
     function moveBoat(b: Boat, dt: number) {
       let moved = false;
+      if (b === me && pointer) aim();
       if (b === me && (keys.size || gliding(b))) {
         moved = steerKeys(b, keys, b.speed, dt);
         b.tx = b.ty = null;
       } else if (b.tx !== null && b.ty !== null) moved = steerTo(b, b.tx, b.ty, b.speed, dt);
       if (!moved) return;
-      b.x = Math.max(arkW / 2, Math.min(W - arkW / 2, b.x));
-      b.y = Math.max(HUD_SPACE * 0.6, Math.min(H - arkW * 0.8, b.y));
+      b.x = Math.max(arkW / 2, Math.min(WW - arkW / 2, b.x));
+      b.y = Math.max(big ? arkW * 0.7 : -HUD_SPACE * 0.4, Math.min(WH - arkW * 0.8, b.y));
       maybeWake(wakes, b.x, b.y, b.angle, arkW, clock.time, dt);
     }
 
@@ -223,8 +258,9 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     function pickups() {
       for (const s of spots) {
         if (s.takenBy || clock.time - s.born < 0.25) continue;
+        const reach = islandR + arkW * 0.45;
         for (const b of boats) {
-          if (Math.hypot(s.x - b.x, s.y - b.y) > islandR + arkW * 0.45) continue;
+          if (Math.abs(s.x - b.x) > reach || Math.abs(s.y - b.y) > reach || Math.hypot(s.x - b.x, s.y - b.y) > reach) continue;
           s.takenBy = b;
           s.takenAt = clock.time;
           const got = pickPoints(s.animal.points, b.p.counts[s.animal.id] ?? 0);
@@ -242,17 +278,79 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
     // ---- Drawing
     function draw() {
       const now = clock.time;
-      fillSea(ctx, 0, 0, W, H);
-      drawRipples(ctx, ripples, W, H, now);
+      follow();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (big) {
+        ctx.fillStyle = "#174f8f";
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        fillSea(ctx, 0, 0, W, H);
+        drawRipples(ctx, ripples, W, H, now);
+      }
+      ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (W / 2 - camX * zoom), dpr * (HUD_SPACE + (H - HUD_SPACE) / 2 - camY * zoom));
+      // Only what the camera sees (a big sea has far more than fits on the screen).
+      const m = arkW * 2;
+      const vw = W / zoom / 2 + m;
+      const vh = H / zoom / 2 + m;
+      const seen = (x: number, y: number) => Math.abs(x - camX) < vw && Math.abs(y - camY) < vh;
+      if (big) {
+        fillSea(ctx, 0, 0, WW, WH);
+        ctx.strokeStyle = "rgba(255,255,255,0.55)";
+        ctx.lineWidth = 6;
+        ctx.setLineDash([22, 16]);
+        ctx.strokeRect(0, 0, WW, WH);
+        ctx.setLineDash([]);
+        drawRipples(ctx, ripples, WW, WH, now);
+      }
       drawWakes(ctx, wakes, now);
-      drawSpots(ctx, spots, now, islandR);
+      drawSpots(ctx, big ? spots.filter((s) => seen(s.x, s.y)) : spots, now, islandR);
       drawArks(
         ctx,
-        boats.map((b, i) => ({ id: String(i), x: b.x, y: b.y, angle: b.angle, sprite: b.p.sprite, css: b.p.css, label: b.p.isMe ? t.you : b.p.name, me: b === me })),
+        boats
+          .filter((b) => !big || seen(b.x, b.y))
+          .map((b, i) => ({ id: String(i), x: b.x, y: b.y, angle: b.angle, sprite: b.p.sprite, css: b.p.css, label: b.p.isMe ? t.you : b.p.name, me: b === me })),
         arkW,
         now,
       );
       drawFloats(ctx, floats, now, islandR);
+      if (big) drawMinimap();
+    }
+
+    /** Small map in a corner: everybody's ark, the best animals and what the camera sees. */
+    function drawMinimap() {
+      const vw = W / zoom;
+      const vh = (H - HUD_SPACE) / zoom;
+      if (vw >= WW * 0.98 && vh >= WH * 0.98) return;
+      const mw = Math.min(130, W * 0.32);
+      const k = mw / WW;
+      const mh = WH * k;
+      const x0 = 10;
+      const y0 = H - mh - 10;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "rgba(12,48,96,0.72)";
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, mw, mh, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffd23f";
+      for (const sp of spots) if (!sp.takenBy && sp.animal.rarity >= 2) ctx.fillRect(x0 + sp.x * k - 1.5, y0 + sp.y * k - 1.5, 3, 3);
+      for (const b of boats) {
+        if (b === me) continue;
+        ctx.fillStyle = b.p.css;
+        ctx.fillRect(x0 + b.x * k - 1.5, y0 + b.y * k - 1.5, 3, 3);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + (camX - vw / 2) * k, y0 + (camY - vh / 2) * k, vw * k, vh * k);
+      ctx.fillStyle = me.p.css;
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x0 + me.x * k, y0 + me.y * k, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
 
     function renderHud() {
@@ -260,8 +358,9 @@ export function runSail(root: HTMLElement, clock: Clock, players: Player[], seco
       timeEl.textContent = `0:${String(secs).padStart(2, "0")}`;
       timeEl.parentElement!.classList.toggle("hurry", secs <= 5 && started);
       scoreEl.textContent = String(me.p.score);
+      // A crowded sea shows the leaders and you.
       board.replaceChildren(
-        ...ranked(players).map((p, i) =>
+        ...topAndMe(ranked(players), big ? 5 : Infinity).map(({ p, i }) =>
           h(
             "div",
             { class: `board-row${p.isMe ? " me" : ""}`, style: `--pc:${p.css}` },

@@ -8,6 +8,7 @@ export const ko: Strings = {
 
   // Home
   playSolo: "혼자 하기",
+  soloRivals: "혼자 할 때 상대 수",
   joinRoom: "방 들어가기",
   sets: "세트",
   album: "도감",

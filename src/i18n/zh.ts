@@ -8,6 +8,7 @@ export const zh: Strings = {
 
   // Home
   playSolo: "单人游戏",
+  soloRivals: "单人游戏的对手",
   joinRoom: "加入房间",
   sets: "题集",
   album: "图鉴",

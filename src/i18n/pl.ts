@@ -16,6 +16,7 @@ export const pl: Strings = {
 
   // Home
   playSolo: "Graj solo",
+  soloRivals: "Rywale w grze solo",
   joinRoom: "Dołącz do pokoju",
   sets: "Zestawy",
   album: "Album",
