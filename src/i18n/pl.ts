@@ -202,13 +202,30 @@ export const pl: Strings = {
   standingsAfter: (n: number) => `Wyniki po rundzie ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `Masz ${s} sekund: każda dobra odpowiedź sprawia, że biegniesz szybciej przez morze!`,
-  redseaSpeedsTitle: "Start! Prędkość każdego",
   redseaHint: "Przeciągnij palcem (lub ← → / A D), aby robić uniki. Przytrzymaj ↓, aby czekać.",
   redseaGo: "Biegnij!",
   redseaCrossed: "Przeszedł!",
   redseaYouCrossed: "Udało się przejść!",
   redseaDistance: "Dystans",
+  redseaQuizGrid: (s: number) => `Masz ${s} sekund. Dobre odpowiedzi ustalają kolejność startu: kto ma ich najwięcej, startuje pierwszy, a przy remisie – szybszy!`,
+  redseaQuizBonus: (s: number) => `${s} sekund! Za każde 2 dobre odpowiedzi dostajesz bonus: turbo albo skok.`,
+  redseaGridTitle: "Kolejność startu",
+  redseaBonusTitle: "Bonusy na wyścig",
+  redseaBonusHow: "W wyścigu stuknij przyciski albo naciśnij Spację, by skoczyć, i ↑, by włączyć turbo. Turbo: przez chwilę biegniesz dużo szybciej. Skok: przeskakujesz wszystko.",
+  redseaBonusHint: "Twoje bonusy są na dole: Skok (Spacja) i Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Skok",
+  redseaSpaceKey: "Spacja",
+  redseaHits: {
+    pinch: "Uszczypnięty!",
+    squash: "Zgnieciony!",
+    slap: "Rybi klaps!",
+    wash: "Zmyty przez wodę!",
+    eaten: "Am! Zjedzony!",
+    sting: "Bzzt! Sterowanie odwrócone!",
+    ink: "Atrament! Nic nie widać!",
+    sink: "Utknąłeś w piasku!",
+  },
 
   // Live rooms
   hostRoom: "Utwórz pokój",

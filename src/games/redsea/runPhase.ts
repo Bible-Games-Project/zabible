@@ -1,22 +1,34 @@
 import type { Clock } from "../../engine/clock";
 import { t } from "../../i18n";
-import { h } from "../../ui/dom";
+import { h, svg } from "../../ui/dom";
+import { ICON_BOLT } from "../../ui/icons";
 import { sfx } from "../../ui/sfx";
 import {
-  DIZZY,
-  KNOCK_BACK,
+  HITS,
+  HIT_OF,
+  INK_TIME,
+  JUMP_TIME,
   PATH_W,
+  REVERSED_TIME,
   RUNNER_R,
+  RUN_SPEED,
   SAFE,
+  SAND_PULL,
+  SAND_SLOW,
   SIDE_SPEED,
-  TRACK,
+  SPIT_BACK,
   SPLASH_HALF,
+  TRACK,
+  TURBO_BOOST,
+  TURBO_TIME,
   WEED_SLOW,
   blocksX,
+  hits,
   obstacleAt,
   rng,
-  runSpeed,
+  type HitKind,
   type Obstacle,
+  type ObstaclePos,
 } from "./rules";
 import { metres, raceOrder, redseaSprite, type Runner } from "./runners";
 
@@ -26,18 +38,46 @@ export interface Race {
   finishers: number;
 }
 
-const SPRITES = { crab: "crab", boulder: "boulder", fish: "fish", weed: "seaweed", turtle: "turtle" } as const;
+/** A jump: an arc over a little hurdle. */
+export const ICON_JUMP = `<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M3 19c3-11 12-13 16-7"/><path fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" d="M15 11.5l4.3.8.6-4.3"/><path fill="currentColor" d="M9 18h6v3H9z"/></svg>`;
+
 const SAND = "#f3d79c";
 const SAND_DARK = "rgba(196,150,80,0.35)";
-const NO_IMAGE = new Image();
 const SKIN = "#f5aa63";
 const SHOE = "#6e4931";
 const SOLE = "#9a6a45";
+const CONFETTI = ["#ef4d5a", "#3d8bff", "#ffd23f", "#2fb760", "#9b59f6", "#ff8a1f", "#ffffff"];
+const MOSES_Y = TRACK + 165;
+/** What each obstacle looks like (water jets and quicksand are drawn in code). */
+const SPRITE: Partial<Record<Obstacle["kind"], string>> = { crab: "crab", boulder: "boulder", fish: "fish", weed: "seaweed", jelly: "jelly", octopus: "octopus" };
+
+/** A spot on the far shore for each finishing place: rows in front of Moses, the winner in the middle. */
+function shoreSpot(place: number): { x: number; y: number } {
+  const i = (place - 1) % 35;
+  const row = Math.floor(i / 7);
+  const col = i % 7;
+  const off = col === 0 ? 0 : (col % 2 ? -1 : 1) * Math.ceil(col / 2);
+  return { x: PATH_W / 2 + off * 46 + (row % 2) * 23, y: TRACK + 50 + row * 24 };
+}
+
+/** How much each kind of obstacle worries the rivals when they pick a lane. */
+const DANGER: Record<Obstacle["kind"], number> = { weed: 0.6, sand: 1.6, jelly: 2, crab: 2.5, octopus: 2.5, turtle: 3, splash: 3, fish: 3, boulder: 3.5 };
+
+interface Bit {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  color: string;
+  born: number;
+  spin: number;
+}
 
 /**
- * One running phase: every runner goes up the dry path between the walls of water at the
- * speed earned in the quiz, dodging what moves across it. Resolves when the time runs out,
- * or soon after you reach the far shore.
+ * One running phase: everybody runs up the dry path between the walls of water at the same
+ * speed, dodging what crosses it; each obstacle has its own penalty. With `bonuses`, the
+ * turbo and jump buttons show (Space jumps, ↑ turbo). Resolves when the time runs out, or a
+ * few seconds after you reach the far shore (to celebrate with Moses).
  */
 export function runRace(
   root: HTMLElement,
@@ -47,12 +87,40 @@ export function runRace(
   race: Race,
   seconds: number,
   showHint: boolean,
+  bonuses: boolean,
 ): Promise<void> {
   return new Promise((resolve) => {
+    const me = runners.find((r) => r.isMe)!;
     const canvas = h("canvas", { class: "sail-canvas" });
     const timeEl = h("span", { class: "hud-time" });
     const distEl = h("span", { class: "hud-value" });
     const banner = h("div", { class: "sail-banner" });
+
+    function bonusButton(kind: "jump" | "turbo", icon: string, label: string, key: string) {
+      const count = h("span", { class: "bonus-count" });
+      const btn = h(
+        "button",
+        {
+          class: `bonus-btn ${kind}`,
+          type: "button",
+          tabindex: "-1",
+          "aria-label": label,
+          onpointerdown: (e: PointerEvent) => {
+            e.preventDefault();
+            useBonus(me, kind);
+          },
+        },
+        svg(icon, "bonus-icon"),
+        count,
+        h("span", { class: "bonus-label" }, label),
+        h("kbd", null, key),
+      );
+      return { btn, count };
+    }
+    const jumpBtn = bonusButton("jump", ICON_JUMP, t.redseaJump, t.redseaSpaceKey);
+    const turboBtn = bonusButton("turbo", ICON_BOLT, t.redseaTurbo, "↑");
+    const hasBonus = me.jumps > 0 || me.turbos > 0;
+    const hintText = showHint ? t.redseaHint : bonuses && hasBonus ? t.redseaBonusHint : null;
     root.replaceChildren(
       h(
         "div",
@@ -65,7 +133,9 @@ export function runRace(
           h("div", { class: "hud-pill time" }, timeEl),
         ),
         banner,
-        showHint ? h("div", { class: "sail-hint" }, t.redseaHint) : null,
+        hintText ? h("div", { class: `sail-hint${bonuses ? " above-bonus" : ""}` }, hintText) : null,
+        bonuses ? jumpBtn.btn : null,
+        bonuses ? turboBtn.btn : null,
       ),
     );
 
@@ -74,14 +144,26 @@ export function runRace(
     let H = 0;
     let s = 1; // pixels per world unit
     let left0 = 0; // screen x of the path's left edge
-    const me = runners.find((r) => r.isMe)!;
     let camY = me.y;
     /** A crowd: name tags only on you and the three in front, smaller dots on the progress bar. */
     const crowd = runners.length > 8;
     let leaders = new Set<Runner>();
-    for (const r of runners) r.pace = 0;
-    /** Little clouds of sand where feet land. */
+    for (const r of runners) {
+      r.pace = 0;
+      r.vx = 0;
+      r.hit = null;
+      r.stun = r.safe = r.knock = r.reversed = r.inked = r.turbo = r.jump = 0;
+      r.spitFrom = null;
+      if (r.place !== null) Object.assign(r, shoreSpot(r.place));
+    }
+    /** Little clouds of sand where feet land, confetti, and the words that pop up when you are hit. */
     const puffs: { x: number; y: number; born: number }[] = [];
+    const bits: Bit[] = [];
+    let pop: { text: string; born: number } | null = null;
+    /** Ink on your screen: blots (fractions of the screen) while you are inked. */
+    let blots: { x: number; y: number; r: number }[] = [];
+    /** Turtles chewing somebody, until this race time. */
+    const chewing = new Map<Obstacle, number>();
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -102,7 +184,7 @@ export function runRace(
     const sx = (x: number) => left0 + x * s;
     const sy = (y: number) => H * 0.72 - (y - camY) * s;
 
-    // ---- Input: drag to move across, or ← → (A/D); ↓ (S) waits.
+    // ---- Input: drag to move across, or ← → (A/D); ↓ (S) waits; Space jumps, ↑ (W) turbo.
     const keys = new Set<string>();
     let pointerX: number | null = null;
     const hideHint = () => root.querySelector(".sail-hint")?.remove();
@@ -110,20 +192,26 @@ export function runRace(
     const onDown = (e: PointerEvent) => {
       canvas.setPointerCapture(e.pointerId);
       pointerX = toPath(e);
-      hideHint();
+      if (showHint) hideHint();
     };
     const onMove = (e: PointerEvent) => {
       if (pointerX !== null) pointerX = toPath(e);
     };
     const onUp = () => (pointerX = null);
-    const KEYMAP: Record<string, string> = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowDown: "d", s: "d", ArrowUp: "u", w: "u" };
+    const KEYMAP: Record<string, string> = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowDown: "d", s: "d" };
     const onKey = (e: KeyboardEvent) => {
-      const k = KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (bonuses && (key === " " || key === "ArrowUp" || key === "w")) {
+        e.preventDefault();
+        if (e.type === "keydown" && !e.repeat) useBonus(me, key === " " ? "jump" : "turbo");
+        return;
+      }
+      const k = KEYMAP[key];
       if (!k) return;
       e.preventDefault();
       if (e.type === "keydown") keys.add(k);
       else keys.delete(k);
-      hideHint();
+      if (showHint) hideHint();
     };
     canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
@@ -131,6 +219,38 @@ export function runRace(
     canvas.addEventListener("pointercancel", onUp);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
+
+    /** Uses a jump or a turbo (not while knocked down, nor twice at once). */
+    function useBonus(r: Runner, kind: "jump" | "turbo") {
+      if (!running() || r.place !== null || r.stun > 0) return;
+      if (kind === "jump") {
+        if (r.jumps <= 0 || r.jump > 0) return;
+        r.jumps--;
+        r.jump = JUMP_TIME;
+      } else {
+        if (r.turbos <= 0 || r.turbo > 0) return;
+        r.turbos--;
+        r.turbo = TURBO_TIME;
+      }
+      if (r.isMe) {
+        sfx.reveal(kind === "jump" ? 0 : 2);
+        hideHint();
+        renderBonus();
+      }
+    }
+
+    function renderBonus() {
+      if (!bonuses) return;
+      for (const [b, n, on] of [
+        [jumpBtn, me.jumps, me.jump > 0],
+        [turboBtn, me.turbos, me.turbo > 0],
+      ] as const) {
+        b.count.textContent = String(n);
+        b.btn.classList.toggle("empty", n <= 0 && !on);
+        b.btn.classList.toggle("on", on);
+        b.btn.classList.toggle("ready", n > 0 && !on && me.stun <= 0 && me.place === null);
+      }
+    }
 
     /** Obstacles near a stretch of the path (the course is sorted by y). */
     function near(y0: number, y1: number): Obstacle[] {
@@ -142,23 +262,33 @@ export function runRace(
       return out;
     }
 
-    // ---- Rival brains: look ahead, pick the lane with the least trouble.
+    // ---- Rival brains: look ahead, pick the lane with the least trouble; jump or speed up now and then.
     function rethink(r: Runner) {
       r.think = 0.12 + (1 - r.dodge) * 0.35 + Math.random() * 0.1;
+      if (r.inked > 0) {
+        // can't see: runs about at random
+        if (Math.random() < 0.5) r.aimX = RUNNER_R + Math.random() * (PATH_W - 2 * RUNNER_R);
+        r.brake = false;
+        return;
+      }
       if (Math.random() > r.dodge * 1.1) return; // a slip: keeps the old plan
-      const speed = runSpeed(r.roundCorrect);
+      const speed = RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1);
       const ahead = near(r.y, r.y + speed * 1.1 + 80);
       let best = r.x;
       let bestCost = Infinity;
       let nowDanger = 0;
+      let soon = 0; // danger right in front, in the next moment
       for (let i = 0; i <= 10; i++) {
         const lane = RUNNER_R + 6 + ((PATH_W - 2 * RUNNER_R - 12) * i) / 10;
         let danger = 0;
         for (const o of ahead) {
           const dy = o.y - r.y;
           if (dy < -20) continue;
-          const at = race.time + Math.max(0, dy) / Math.max(40, speed) + Math.abs(lane - r.x) / SIDE_SPEED / 2;
-          if (blocksX(o, obstacleAt(o, at), lane, RUNNER_R + 14)) danger += o.kind === "weed" ? 0.6 : 3;
+          const at = race.time + Math.max(0, dy) / speed + Math.abs(lane - r.x) / SIDE_SPEED / 2;
+          if (blocksX(o, obstacleAt(o, at), lane, RUNNER_R + 14)) {
+            danger += DANGER[o.kind];
+            if (Math.abs(lane - r.x) < PATH_W / 20 && dy < speed * 0.35 && o.kind !== "weed") soon = Math.max(soon, DANGER[o.kind]);
+          }
         }
         const cost = danger + (Math.abs(lane - r.x) / PATH_W) * 0.8;
         if (cost < bestCost) {
@@ -168,22 +298,46 @@ export function runRace(
         if (Math.abs(lane - r.x) < PATH_W / 20) nowDanger = Math.max(nowDanger, danger);
       }
       r.aimX = best;
+      if (soon >= 2 && Math.random() < r.dodge) useBonus(r, "jump");
+      else if (nowDanger === 0 && Math.random() < 0.12) useBonus(r, "turbo");
       // Everything is dangerous: wait a moment for it to pass.
-      r.brake = bestCost >= 3 && nowDanger >= 3 && Math.random() < r.dodge;
+      r.brake = bestCost >= 3 && nowDanger >= 3 && r.jump <= 0 && Math.random() < r.dodge;
     }
 
     // ---- Simulation
-    function step(r: Runner, dt: number) {
-      if (r.place !== null) {
-        // Over the line: walk on a little up the beach.
-        r.y = Math.min(TRACK + 120, r.y + 60 * dt);
-        r.pace += (60 - r.pace) * (1 - Math.exp(-6 * dt));
-        advanceStride(r, dt);
-        return;
+    /** Over the line: walks to their spot on the shore, then celebrates there. */
+    function stepFinished(r: Runner, dt: number) {
+      const to = shoreSpot(r.place!);
+      const dx = to.x - r.x;
+      const dy = to.y - r.y;
+      const d = Math.hypot(dx, dy);
+      const v = Math.min(d / dt, 130);
+      if (d > 0.5) {
+        r.x += (dx / d) * v * dt;
+        r.y += (dy / d) * v * dt;
       }
+      r.pace += (v - r.pace) * (1 - Math.exp(-6 * dt));
+      advanceStride(r, dt);
+    }
+    const cheering = (r: Runner) => r.place !== null && r.pace < 20;
+
+    function step(r: Runner, dt: number) {
+      if (r.place !== null) return stepFinished(r, dt);
       const x0 = r.x;
       const y0 = r.y;
       r.safe = Math.max(0, r.safe - dt);
+      r.reversed = Math.max(0, r.reversed - dt);
+      r.inked = Math.max(0, r.inked - dt);
+      r.turbo = Math.max(0, r.turbo - dt);
+      r.jump = Math.max(0, r.jump - dt);
+      if (r.stun > 0) {
+        r.stun -= dt;
+        if (r.stun <= 0) {
+          r.stun = 0;
+          r.hit = null;
+          r.spitFrom = null;
+        }
+      }
       let wantVx = 0;
       let brake = false;
       if (r.isMe) {
@@ -193,51 +347,106 @@ export function runRace(
         brake = keys.has("d");
       } else {
         r.think -= dt;
-        if (r.think <= 0) rethink(r);
+        if (r.think <= 0 && r.stun <= 0) rethink(r);
         wantVx = Math.max(-SIDE_SPEED, Math.min(SIDE_SPEED, (r.aimX - r.x) * 6));
         brake = r.brake;
       }
-      r.vx += (wantVx - r.vx) * (1 - Math.exp(-12 * dt));
+      // a jellyfish sting swaps left and right
+      if (r.reversed > 0) wantVx = -wantVx;
+      if (r.stun > 0) r.vx *= Math.exp(-3 * dt);
+      else r.vx += (wantVx - r.vx) * (1 - Math.exp(-12 * dt));
       if (r.knock > 0) {
-        const back = Math.min(r.knock, KNOCK_BACK * 5 * dt);
-        r.y = Math.max(0, r.y - back);
+        const back = Math.min(r.knock, 900 * dt);
+        r.y = Math.max(-400, r.y - back);
         r.knock -= back;
       }
-      if (r.dizzy > 0) {
-        r.dizzy -= dt;
-        r.vx *= 0.8;
-      } else {
-        let onWeed = false;
-        const close = near(r.y - 40, r.y + 40);
+      let slow = 1;
+      const close = near(r.y - 60, r.y + 60);
+      if (r.jump <= 0) {
         for (const o of close) {
           const p = obstacleAt(o, race.time);
-          const d = Math.hypot(p.x - r.x, (o.y - r.y) * 0.8);
+          const dx = p.x - r.x;
           if (o.kind === "weed") {
-            if (d < o.r) onWeed = true;
-          } else if (
-            r.safe <= 0 &&
-            (o.kind === "splash" ? Math.abs(o.y - r.y) < SPLASH_HALF + RUNNER_R * 0.5 && blocksX(o, p, r.x, RUNNER_R * 0.5) : d < o.r + RUNNER_R * 0.85)
-          ) {
-            r.knock = KNOCK_BACK;
-            r.dizzy = DIZZY;
-            r.safe = SAFE;
-            // a water jet pushes you away from its wall
-            r.vx = (o.kind === "splash" ? p.dir : r.x < p.x ? -1 : 1) * SIDE_SPEED * 0.6;
-            if (r.isMe) sfx.wrong();
+            if (Math.hypot(dx, (o.y - r.y) * 0.8) < o.r) slow = Math.min(slow, WEED_SLOW);
+          } else if (o.kind === "sand") {
+            // quicksand pulls you towards its middle and slows you down on it
+            const d = Math.hypot(dx, (o.y - r.y) * 1.3);
+            if (d < o.r * 1.6 && r.stun <= 0) r.x += Math.sign(dx) * Math.min(Math.abs(dx), SAND_PULL * (1 - d / (o.r * 1.6)) * dt);
+            if (d < o.r) slow = Math.min(slow, SAND_SLOW);
+          }
+          if (r.safe <= 0 && r.stun <= 0 && hits(o, p, r.x, r.y)) {
+            hitRunner(r, o, p);
             break;
           }
         }
-        if (r.dizzy <= 0) r.y += runSpeed(r.roundCorrect) * (onWeed ? WEED_SLOW : 1) * (brake ? 0.15 : 1) * dt;
       }
+      if (r.stun <= 0) r.y += RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1) * slow * (brake ? 0.15 : 1) * dt;
       r.x = Math.max(RUNNER_R + 4, Math.min(PATH_W - RUNNER_R - 4, r.x + r.vx * dt));
-      const v = r.dizzy > 0 ? 0 : Math.max(0, r.y - y0) / dt + (Math.abs(r.x - x0) / dt) * 0.5;
+      // a turtle with its mouth shut is a rock you have to go round
+      if (r.jump <= 0 && !(r.hit === "eaten" && r.stun > 0))
+        for (const o of close) {
+          if (o.kind !== "turtle") continue;
+          const dx = r.x - o.x;
+          if (Math.abs(dx) >= o.r * 1.2 || r.y <= o.y - o.r * 0.4 || r.y >= o.y + o.r * 0.6) continue;
+          if (y0 <= o.y - o.r * 0.4) {
+            r.y = o.y - o.r * 0.4;
+            r.x += (dx < 0 ? -1 : 1) * SIDE_SPEED * 0.5 * dt;
+          } else r.x = o.x + (dx < 0 ? -1 : 1) * o.r * 1.2;
+        }
+      const v = r.stun > 0 ? 0 : Math.max(0, r.y - y0) / dt + (Math.abs(r.x - x0) / dt) * 0.5;
       r.pace += (v - r.pace) * (1 - Math.exp(-10 * dt));
       advanceStride(r, dt);
       if (r.y >= TRACK) {
         r.y = TRACK;
         r.finishedAt = race.time;
         r.place = ++race.finishers;
+        r.stun = r.turbo = r.jump = r.reversed = r.inked = r.safe = r.knock = 0;
+        r.hit = null;
+        if (Math.abs(r.y - camY) < 900) confetti(r.x, TRACK, r.isMe ? 60 : 18);
         if (r.isMe) sfx.end();
+      }
+    }
+
+    function hitRunner(r: Runner, o: Obstacle, p: ObstaclePos) {
+      const kind: HitKind = HIT_OF[o.kind]!;
+      const { stop, back } = HITS[kind];
+      r.hit = kind;
+      r.stun = r.stunMax = stop;
+      r.safe = stop + SAFE;
+      r.knock = back;
+      r.turbo = 0;
+      r.vx = 0;
+      switch (kind) {
+        case "slap":
+          r.vx = p.dir * SIDE_SPEED * 1.1;
+          break;
+        case "wash":
+          r.vx = p.dir * SIDE_SPEED * 0.6;
+          break;
+        case "eaten":
+          // swallowed whole, then spat out a good way back
+          r.spitFrom = { x: o.x, y: o.y };
+          r.y = o.y - SPIT_BACK;
+          chewing.set(o, race.time + stop * 0.55);
+          break;
+        case "sting":
+          r.reversed = REVERSED_TIME;
+          break;
+        case "ink":
+          r.inked = INK_TIME;
+          r.aimX = Math.random() * PATH_W;
+          if (r.isMe)
+            blots = Array.from({ length: 6 }, (_, i) => ({ x: (i % 2 ? 0.6 : 0.15) + Math.random() * 0.25, y: 0.15 + (i / 6) * 0.7 + Math.random() * 0.06, r: 0.07 + Math.random() * 0.06 }));
+          break;
+        case "sink":
+          r.x = p.x;
+          r.y = o.y;
+          break;
+      }
+      if (r.isMe) {
+        sfx.wrong();
+        pop = { text: t.redseaHits[kind], born: clock.time };
+        renderBonus();
       }
     }
 
@@ -246,12 +455,21 @@ export function runRace(
       const step0 = Math.floor(r.stride / Math.PI);
       r.stride += dt * Math.PI * 2 * (1.2 + r.pace / 110) * Math.min(1, r.pace / 25);
       const landed = Math.floor(r.stride / Math.PI) !== step0;
-      if (landed && r.pace > 40 && Math.abs(r.y - camY) < 900 && puffs.length < 160) {
+      if (landed && r.pace > 40 && r.jump <= 0 && Math.abs(r.y - camY) < 900 && puffs.length < 160) {
         const side = Math.floor(r.stride / Math.PI) % 2 ? 1 : -1;
         puffs.push({ x: r.x + side * 4, y: r.y, born: clock.time });
       }
     }
 
+    function confetti(x: number, y: number, n: number) {
+      for (let i = 0; i < n && bits.length < 400; i++) {
+        const a = Math.PI * (0.15 + Math.random() * 0.7);
+        const v = 180 + Math.random() * 260;
+        bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color: CONFETTI[i % CONFETTI.length], born: clock.time, spin: Math.random() * 6 });
+      }
+    }
+
+    // ---- Drawing
     // ---- Drawing
     function drawWalls(now: number) {
       // deep water everywhere, the dry path is painted on top
@@ -372,135 +590,6 @@ export function runRace(
       ctx.ellipse(x, y, r, r * 0.35, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    function drawThings(now: number) {
-      const yBot = camY - (H * 0.28) / s - 80;
-      const yTop = camY + (H * 0.72) / s + 80;
-      const items: { y: number; draw: () => void }[] = [];
-      const tags: { me: boolean; draw: () => void }[] = [];
-      drawPuffs(now);
-      for (const o of near(yBot, yTop)) {
-        const p = obstacleAt(o, race.time);
-        const x = sx(p.x);
-        const y = sy(o.y);
-        const img = o.kind === "splash" ? NO_IMAGE : redseaSprite(SPRITES[o.kind]);
-        if (o.kind === "weed") {
-          drawSprite(img, x, y + o.r * 0.6 * s, o.r * 2.3 * s);
-          continue;
-        }
-        items.push({
-          y: o.y,
-          draw: () => {
-            if (o.kind === "crab") {
-              shadow(x, y, o.r * 1.1 * s);
-              drawSprite(img, x, y + 4 * s, o.r * 2.6 * s, 1, Math.sin(now * 14 + o.y) * 0.08);
-            } else if (o.kind === "turtle") {
-              shadow(x, y, o.r * 1.2 * s, 0.2);
-              drawSprite(img, x, y + 3 * s - Math.abs(Math.sin(now * 5 + o.y)) * 2 * s, o.r * 3 * s, p.dir, Math.sin(now * 5 + o.y) * 0.05);
-            } else if (o.kind === "splash") {
-              drawSplash(p, y, now);
-            } else if (o.kind === "boulder") {
-              shadow(x, y, o.r * 1.1 * s, 0.25);
-              ctx.save();
-              ctx.translate(x, y - o.r * s);
-              ctx.rotate(p.x / o.r);
-              if (img.complete && img.naturalWidth) ctx.drawImage(img, -o.r * 1.2 * s, -o.r * 1.2 * s, o.r * 2.4 * s, o.r * 2.4 * s);
-              ctx.restore();
-            } else {
-              shadow(x, y, o.r * s * (1 - p.lift * 0.3), 0.2);
-              drawSprite(img, x, y - p.lift * 26 * s + 4 * s, o.r * 2.6 * s, p.dir, -p.dir * (p.lift - 0.5) * 0.5);
-            }
-          },
-        });
-      }
-      for (const r of runners) {
-        if (r.y < yBot || r.y > yTop) continue;
-        items.push({
-          y: r.y,
-          draw: () => {
-            const x = sx(r.x);
-            const y = sy(r.y);
-            if (r.isMe) {
-              ctx.fillStyle = "rgba(255,255,255,0.55)";
-              ctx.beginPath();
-              ctx.ellipse(x, y, RUNNER_R * 1.9 * s, RUNNER_R * 0.75 * s, 0, 0, Math.PI * 2);
-              ctx.fill();
-            }
-            shadow(x, y, RUNNER_R * 1.1 * s, 0.22);
-            const blink = r.safe > 0 && r.dizzy <= 0 && Math.floor(now * 12) % 2 ? 0.45 : 1;
-            drawRunner(r, x, y, now, blink);
-            if (r.dizzy > 0) {
-              // little stars going round the head
-              ctx.fillStyle = "#ffd23f";
-              for (let i = 0; i < 3; i++) {
-                const a = now * 6 + (i * Math.PI * 2) / 3;
-                ctx.beginPath();
-                ctx.arc(x + Math.cos(a) * RUNNER_R * s, y - RUNNER_R * 4.6 * s + Math.sin(a) * 4 * s, 3.5 * s, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-            if (!crowd || r.isMe || leaders.has(r)) tags.push({ me: r.isMe, draw: () => nameTag(r, x, y) });
-          },
-        });
-      }
-      items.sort((a, b) => b.y - a.y).forEach((i) => i.draw());
-      // tags on top of everybody, yours last so it is never hidden
-      tags.sort((a, b) => Number(a.me) - Number(b.me)).forEach((tag) => tag.draw());
-    }
-
-    /**
-     * A runner seen from behind: the body bobs (highest between steps) and sways towards the
-     * foot on the ground, while the legs take turns: the foot kicking back shows its sole.
-     */
-    function drawRunner(r: Runner, x: number, y: number, now: number, alpha: number) {
-      const size = RUNNER_R * 2.9 * s;
-      const k = size / 92; // screen pixels per pixel of the 92×160 sprite
-      const amp = r.dizzy > 0 ? 0 : Math.min(1, r.pace / 50);
-      const sn = Math.sin(r.stride);
-      const bx = x + amp * sn * 1.6 * k;
-      const by = y - amp * (1 - Math.abs(sn)) * 6 * k;
-      const lean = r.dizzy > 0 ? Math.sin(now * 25) * 0.25 : amp * sn * 0.07 + (r.vx / SIDE_SPEED) * 0.12;
-      const lifts = [0, 1].map((i) => (amp * Math.max(0, (i ? -sn : sn) + 0.2)) / 1.2);
-      const leg = (i: number) => {
-        const lift = lifts[i];
-        const hipX = bx + (i ? 8 : -8) * k;
-        const hipY = by - 36 * k;
-        const footX = hipX + (i ? -1 : 1) * lift * 3 * k;
-        const fw = (13 + lift * 4) * k;
-        const fh = (9 + lift * 12) * k;
-        const footTop = y - 4 * k - lift * 22 * k - fh;
-        if (footTop > hipY) {
-          ctx.fillStyle = SKIN;
-          ctx.beginPath();
-          ctx.moveTo(hipX - 5 * k, hipY);
-          ctx.lineTo(hipX + 5 * k, hipY);
-          ctx.lineTo(footX + 4.5 * k, footTop + 2 * k);
-          ctx.lineTo(footX - 4.5 * k, footTop + 2 * k);
-          ctx.fill();
-        }
-        ctx.fillStyle = SHOE;
-        ctx.beginPath();
-        ctx.roundRect(footX - fw / 2, footTop, fw, fh, Math.min(fw, fh) / 2);
-        ctx.fill();
-        if (lift > 0.35) {
-          // the sole, kicking back towards you
-          ctx.fillStyle = SOLE;
-          ctx.beginPath();
-          ctx.roundRect(footX - fw / 2 + 2.5 * k, footTop + 2.5 * k, fw - 5 * k, fh - 5 * k, Math.min(fw, fh) / 2 - 2.5 * k);
-          ctx.fill();
-        }
-      };
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      for (const i of [0, 1]) if (lifts[i] <= 0.4) leg(i);
-      ctx.restore();
-      drawSprite(r.body, bx, by, size, 1, lean, alpha);
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      for (const i of [0, 1]) if (lifts[i] > 0.4) leg(i);
-      ctx.restore();
-    }
-
     function drawPuffs(now: number) {
       for (let i = puffs.length - 1; i >= 0; i--) {
         const age = now - puffs[i].born;
@@ -518,11 +607,14 @@ export function runRace(
       }
     }
 
-    /** A jet of water bursting from a wall: first the wall bulges and drips, then it shoots out. */
-    function drawSplash(p: { x: number; dir: number; lift: number; warn?: number }, y: number, now: number) {
+    /**
+     * A jet bursting from a wall: water (first the wall bulges and drips) or octopus ink (the
+     * octopus swells up instead).
+     */
+    function drawJet(p: ObstaclePos, y: number, now: number, ink: boolean) {
       const wall = sx(p.dir > 0 ? 0 : PATH_W);
       const th = SPLASH_HALF * s;
-      if (p.warn) {
+      if (p.warn && !ink) {
         const R = (8 + p.warn * 20) * s;
         ctx.fillStyle = "rgba(80,165,240,0.95)";
         ctx.beginPath();
@@ -544,26 +636,26 @@ export function runRace(
       const x0 = Math.min(wall, tip);
       const len = Math.abs(tip - wall);
       // wet sand under the jet, then the jet itself, a little above the ground
-      ctx.fillStyle = "rgba(60,110,160,0.2)";
+      ctx.fillStyle = ink ? "rgba(50,20,70,0.25)" : "rgba(60,110,160,0.2)";
       ctx.beginPath();
       ctx.roundRect(x0, y - th * 0.45, len, th * 0.9, th * 0.45);
       ctx.fill();
       const g = ctx.createLinearGradient(0, y - th * 1.9, 0, y);
-      g.addColorStop(0, "#8fd0ff");
-      g.addColorStop(1, "#2f86d6");
+      g.addColorStop(0, ink ? "#7a4b9c" : "#8fd0ff");
+      g.addColorStop(1, ink ? "#2c1840" : "#2f86d6");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.roundRect(x0, y - th * 1.9, len, th * 1.7, th * 0.85);
       ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.fillStyle = ink ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.5)";
       for (let i = 0; i < 3; i++) {
         const u = (now * 3 + i / 3) % 1;
         ctx.beginPath();
         ctx.roundRect(wall + (tip - wall) * u * 0.8 - (p.dir < 0 ? 22 * s : 0), y - th * (1.45 - i * 0.25), 22 * s, 3 * s, 1.5 * s);
         ctx.fill();
       }
-      // foam at the front
-      ctx.fillStyle = "#ffffff";
+      // foam (or ink blobs) at the front
+      ctx.fillStyle = ink ? "#4a2a66" : "#ffffff";
       for (let i = 0; i < 5; i++) {
         const a = now * 9 + i * 1.7;
         ctx.beginPath();
@@ -619,53 +711,521 @@ export function runRace(
       }
     }
 
+    /** Quicksand: a sunken patch of darker sand slowly swirling. */
+    function drawSand(o: Obstacle, now: number) {
+      const x = sx(o.x);
+      const y = sy(o.y);
+      const rx = o.r * 1.25 * s;
+      const ry = rx * 0.77;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+      g.addColorStop(0, "#b98a45");
+      g.addColorStop(0.6, "#d6ad68");
+      g.addColorStop(1, "rgba(230,196,130,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(120,80,30,0.45)";
+      ctx.lineWidth = 2.2 * s;
+      ctx.lineCap = "round";
+      for (let arm = 0; arm < 3; arm++) {
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16;
+          const a = now * 1.6 + arm * ((Math.PI * 2) / 3) + u * 4.2;
+          const rr = (1 - u) * 0.85 + 0.08;
+          ctx.lineTo(x + Math.cos(a) * rx * rr, y + Math.sin(a) * ry * rr);
+        }
+        ctx.stroke();
+      }
+    }
+
+    /** The turtle sits still; it opens its mouth (a red patch in front warns you) and snaps it shut. */
+    function drawTurtle(o: Obstacle, p: ObstaclePos, now: number) {
+      const x = sx(p.x);
+      const y = sy(o.y);
+      const chew = (chewing.get(o) ?? -1) > race.time;
+      if ((p.warn ?? 0) > 0 || p.bite) {
+        ctx.fillStyle = `rgba(239,77,90,${p.bite ? 0.32 : 0.1 + (p.warn ?? 0) * 0.18})`;
+        ctx.beginPath();
+        ctx.roundRect(x - o.r * 1.3 * s, y, o.r * 2.6 * s, o.r * 2.2 * s, o.r * 0.6 * s);
+        ctx.fill();
+      }
+      shadow(x, y, o.r * 1.4 * s, 0.22);
+      const open = !p.bite && !chew && p.lift > 0.35;
+      const img = redseaSprite(open ? "turtle-open" : "turtle-shut");
+      const shake = chew ? Math.sin(now * 40) * 2.5 * s : 0;
+      ctx.save();
+      ctx.translate(x + shake, y + 6 * s);
+      if (p.bite) ctx.scale(1.08, 0.9);
+      else if (chew) ctx.scale(1 + Math.sin(now * 18) * 0.05, 1 - Math.sin(now * 18) * 0.05);
+      else if (open) ctx.scale(1, 1 + p.lift * 0.06);
+      drawSprite(img, 0, 0, o.r * 2.9 * s);
+      ctx.restore();
+    }
+
+    /** Octopus hiding in the wall: swells up before it squirts ink across the path. */
+    function drawOctopus(o: Obstacle, p: ObstaclePos, now: number) {
+      const y = sy(o.y);
+      const x = sx(p.dir > 0 ? -6 : PATH_W + 6);
+      const puff = 1 + (p.warn ?? 0) * 0.18 + p.lift * 0.05;
+      drawSprite(redseaSprite("octopus"), x, y + 10 * s + Math.sin(now * 3 + o.y) * 3 * s, 64 * s * puff, p.dir, p.dir * 0.12);
+    }
+
+    /** A runner hit by something: how it shows depends on what hit them. */
+    function drawHitRunner(r: Runner, x: number, y: number, now: number) {
+      const u = r.stunMax > 0 ? 1 - r.stun / r.stunMax : 1;
+      const k = RUNNER_R * s;
+      switch (r.hit) {
+        case "pinch": {
+          // hopping about holding a foot
+          const hop = Math.abs(Math.sin(now * 14)) * 9 * s;
+          ctx.save();
+          ctx.translate(x, y - hop);
+          ctx.rotate(Math.sin(now * 14) * 0.18);
+          drawRunner(r, 0, 0, now, 1);
+          ctx.restore();
+          break;
+        }
+        case "squash": {
+          // flat as a pancake, then pops back up
+          const back = Math.max(0, (u - 0.7) / 0.3);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(1.4 - back * 0.4, 0.35 + back * 0.65);
+          drawRunner(r, 0, 0, now, 1);
+          ctx.restore();
+          break;
+        }
+        case "slap": {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.scale(Math.cos(u * Math.PI * 6), 1);
+          drawRunner(r, 0, 0, now, 1);
+          ctx.restore();
+          break;
+        }
+        case "wash": {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(now * 10) * 0.12 - 0.15);
+          drawRunner(r, 0, 0, now, 1);
+          ctx.restore();
+          ctx.fillStyle = "#6fc0ff";
+          for (let i = 0; i < 5; i++) {
+            const v = (now * 1.8 + i / 5) % 1;
+            ctx.beginPath();
+            ctx.arc(x + (i - 2) * k * 0.6, y - k * 3.8 + v * k * 3.5, 2.8 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          break;
+        }
+        case "eaten": {
+          // inside the turtle, then flying out of its mouth back down the path
+          if (u < 0.55 || !r.spitFrom) return;
+          const v = (u - 0.55) / 0.45;
+          const fx = sx(r.spitFrom.x + (r.x - r.spitFrom.x) * v);
+          const fy = sy(r.spitFrom.y + (r.y - r.spitFrom.y) * v) - Math.sin(v * Math.PI) * 70 * s;
+          ctx.save();
+          ctx.translate(fx, fy);
+          ctx.rotate(v * Math.PI * 2);
+          drawRunner(r, 0, 0, now, 1);
+          ctx.restore();
+          break;
+        }
+        case "sting": {
+          drawRunner(r, x + Math.sin(now * 45) * 3 * s, y, now, 1);
+          ctx.strokeStyle = "#ffe14a";
+          ctx.lineWidth = 2.5 * s;
+          ctx.lineJoin = "round";
+          for (let i = 0; i < 3; i++) {
+            const a = now * 5 + (i * Math.PI * 2) / 3;
+            const zx = x + Math.cos(a) * k * 1.5;
+            const zy = y - k * 2.5 + Math.sin(a) * k * 1.2;
+            ctx.beginPath();
+            ctx.moveTo(zx - 4 * s, zy - 7 * s);
+            ctx.lineTo(zx + 3 * s, zy - 2 * s);
+            ctx.lineTo(zx - 3 * s, zy + 2 * s);
+            ctx.lineTo(zx + 4 * s, zy + 7 * s);
+            ctx.stroke();
+          }
+          break;
+        }
+        case "ink":
+          drawRunner(r, x, y, now, 1);
+          break;
+        case "sink": {
+          // sinks to the waist, then climbs out
+          const depth = (u < 0.3 ? u / 0.3 : u > 0.75 ? (1 - u) / 0.25 : 1) * k * 2.3;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x - k * 3, y - k * 6, k * 6, k * 6);
+          ctx.clip();
+          drawRunner(r, x + Math.sin(now * 8) * 1.5 * s, y + depth, now, 1);
+          ctx.restore();
+          ctx.strokeStyle = "rgba(150,105,45,0.8)";
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath();
+          ctx.ellipse(x, y, k * 1.3, k * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          break;
+        }
+        default:
+          drawRunner(r, x, y, now, 1);
+      }
+    }
+
+    function drawThings(now: number) {
+      const yBot = camY - (H * 0.28) / s - 80;
+      const yTop = camY + (H * 0.72) / s + 120;
+      const items: { y: number; draw: () => void }[] = [];
+      const tags: { me: boolean; draw: () => void }[] = [];
+      const ground = near(yBot, yTop);
+      // things lying on the ground first: seaweed and quicksand
+      for (const o of ground) if (o.kind === "sand") drawSand(o, now);
+      for (const o of ground) if (o.kind === "weed") drawSprite(redseaSprite("seaweed"), sx(o.x), sy(o.y) + o.r * 0.6 * s, o.r * 2.3 * s);
+      drawPuffs(now);
+      for (const o of ground) {
+        if (o.kind === "weed" || o.kind === "sand") continue;
+        const p = obstacleAt(o, race.time);
+        const x = sx(p.x);
+        const y = sy(o.y);
+        items.push({
+          y: o.y,
+          draw: () => {
+            switch (o.kind) {
+              case "turtle":
+                return drawTurtle(o, p, now);
+              case "splash":
+                return drawJet(p, y, now, false);
+              case "octopus":
+                drawJet(p, y, now, true);
+                return drawOctopus(o, p, now);
+              case "crab":
+                shadow(x, y, o.r * 1.1 * s);
+                return drawSprite(redseaSprite("crab"), x, y + 4 * s, o.r * 2.6 * s, 1, Math.sin(now * 14 + o.y) * 0.08);
+              case "jelly": {
+                // floats and pulses, its sting crackling
+                const bob = 6 + Math.sin(now * 3 + o.y) * 4;
+                shadow(x, y, o.r * 0.9 * s, 0.15);
+                ctx.save();
+                ctx.translate(x, y - bob * s);
+                ctx.scale(1 + p.lift * 0.1, 1 - p.lift * 0.08);
+                drawSprite(redseaSprite("jelly"), 0, 0, o.r * 2.6 * s, p.dir);
+                ctx.restore();
+                return;
+              }
+              case "boulder": {
+                shadow(x, y, o.r * 1.1 * s, 0.25);
+                const img = redseaSprite("boulder");
+                ctx.save();
+                ctx.translate(x, y - o.r * s);
+                ctx.rotate(p.x / o.r);
+                if (img.complete && img.naturalWidth) ctx.drawImage(img, -o.r * 1.2 * s, -o.r * 1.2 * s, o.r * 2.4 * s, o.r * 2.4 * s);
+                ctx.restore();
+                return;
+              }
+              default:
+                shadow(x, y, o.r * s * (1 - p.lift * 0.3), 0.2);
+                drawSprite(redseaSprite(SPRITE[o.kind] ?? "fish"), x, y - p.lift * 26 * s + 4 * s, o.r * 2.6 * s, p.dir, -p.dir * (p.lift - 0.5) * 0.5);
+            }
+          },
+        });
+      }
+      if (MOSES_Y - 40 < yTop && MOSES_Y > yBot)
+        items.push({
+          y: MOSES_Y,
+          draw: () => {
+            const x = sx(PATH_W / 2);
+            const y = sy(MOSES_Y);
+            const hop = Math.abs(Math.sin(now * 3.2)) * 8 * s;
+            shadow(x, y, 34 * s, 0.22);
+            drawSprite(redseaSprite("moses-cheer"), x, y - hop, 95 * s, 1, Math.sin(now * 1.6) * 0.06);
+          },
+        });
+      for (const r of runners) {
+        if (r.y < yBot || r.y > yTop) continue;
+        items.push({
+          y: r.y,
+          draw: () => {
+            const x = sx(r.x);
+            const y = sy(r.y);
+            const hidden = r.hit === "eaten" && r.stun > 0;
+            const air = r.jump > 0 ? Math.sin((1 - r.jump / JUMP_TIME) * Math.PI) * 34 * s : 0;
+            if (r.isMe && !hidden) {
+              ctx.fillStyle = "rgba(255,255,255,0.55)";
+              ctx.beginPath();
+              ctx.ellipse(x, y, RUNNER_R * 1.9 * s, RUNNER_R * 0.75 * s, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (!hidden) shadow(x, y, RUNNER_R * 1.1 * s * (1 - air / (60 * s)), 0.22);
+            if (r.turbo > 0) drawTurbo(x, y - air, now);
+            if (cheering(r)) drawCheer(r, x, y, now);
+            else if (r.stun > 0 && r.hit) drawHitRunner(r, x, y, now);
+            else drawRunner(r, x, y - air, now, r.safe > 0 && Math.floor(now * 12) % 2 ? 0.45 : 1);
+            if (r.hit === "ink" || r.inked > 0) drawInkOn(x, y - air);
+            if (r.reversed > 0) badge(x, y - air);
+            if (hidden) return;
+            if (!crowd || r.isMe || leaders.has(r)) tags.push({ me: r.isMe, draw: () => nameTag(r, x, y - air) });
+          },
+        });
+      }
+      items.sort((a, b) => b.y - a.y).forEach((i) => i.draw());
+      drawBits(now);
+      // tags on top of everybody, yours last so it is never hidden
+      tags.sort((a, b) => Number(a.me) - Number(b.me)).forEach((tag) => tag.draw());
+    }
+
+    /** On the far shore: jumping for joy with the arms up. */
+    function drawCheer(r: Runner, x: number, y: number, now: number) {
+      const ph = r.stride + (r.place ?? 0) * 0.7;
+      const hop = Math.abs(Math.sin(now * 6 + ph)) * 12 * s;
+      drawSprite(r.cheer, x, y - hop, RUNNER_R * 2.9 * s * (105 / 92) * 1.13, 1, Math.sin(now * 3 + ph) * 0.08);
+    }
+
+    /** Speed lines behind a runner on turbo. */
+    function drawTurbo(x: number, y: number, now: number) {
+      const k = RUNNER_R * s;
+      ctx.fillStyle = "rgba(255,210,63,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(x, y - k * 1.8, k * 1.6, k * 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 2.5 * s;
+      ctx.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const v = (now * 4 + i * 0.37) % 1;
+        const lx = x + (i - 2) * k * 0.55;
+        const ly = y + v * k * 2.5;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx, ly + k * 1.2);
+        ctx.stroke();
+      }
+    }
+
+    function drawInkOn(x: number, y: number) {
+      const k = RUNNER_R * s;
+      ctx.fillStyle = "rgba(44,24,64,0.85)";
+      for (const [dx, dy, rr] of [
+        [-0.5, -3.6, 0.45],
+        [0.45, -2.8, 0.35],
+        [-0.2, -1.8, 0.3],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(x + dx * k, y + dy * k, rr * k, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /** Left and right swapped: a little ⇄ sign over the head. */
+    function badge(x: number, y: number) {
+      const by = y - RUNNER_R * 6.6 * s;
+      ctx.fillStyle = "#c04fd8";
+      ctx.beginPath();
+      ctx.arc(x, by, 11 * Math.max(1, s), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = `700 ${Math.round(14 * Math.max(1, s))}px Fredoka, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("⇄", x, by + 1);
+    }
+
+    function drawBits(now: number) {
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const b = bits[i];
+        const age = now - b.born;
+        if (age > 2.2) {
+          bits.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (2.2 - age) * 2);
+        ctx.translate(sx(b.x), sy(b.y));
+        ctx.rotate(b.spin + age * 8);
+        ctx.fillStyle = b.color;
+        ctx.fillRect(-4 * s, -2.5 * s, 8 * s, 5 * s * Math.abs(Math.cos(age * 9 + b.spin)) + 1);
+        ctx.restore();
+      }
+    }
+
+    function moveBits(dt: number) {
+      for (const b of bits) {
+        b.vy -= 420 * dt;
+        b.vx *= Math.exp(-1.5 * dt);
+        b.vy = Math.max(b.vy, -110);
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+      }
+    }
+
+    /** What just got you, in big letters over your runner. */
+    function drawPop(now: number) {
+      if (!pop) return;
+      const age = now - pop.born;
+      if (age > 1.6) {
+        pop = null;
+        return;
+      }
+      const x = Math.max(90, Math.min(W - 90, sx(me.x)));
+      const y = sy(me.y) - RUNNER_R * 7 * s - age * 30;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1.6 - age) * 3);
+      ctx.font = `800 ${Math.round(20 * Math.max(1, s))}px Fredoka, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 6;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#3b2a1a";
+      ctx.strokeText(pop.text, x, y);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(pop.text, x, y);
+      ctx.restore();
+    }
+
+    /** Octopus ink all over your screen while it lasts. */
+    function drawInkScreen() {
+      if (me.inked <= 0 || !blots.length) return;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, me.inked / 0.8) * 0.88;
+      ctx.fillStyle = "#2c1840";
+      const m = Math.min(W, H);
+      for (const b of blots) {
+        const bx = b.x * W;
+        const by = b.y * H;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r * m, 0, Math.PI * 2);
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.3 + b.r * 40;
+          ctx.moveTo(bx + Math.cos(a) * b.r * m * 1.3, by + Math.sin(a) * b.r * m * 1.3);
+          ctx.arc(bx + Math.cos(a) * b.r * m * 1.3, by + Math.sin(a) * b.r * m * 1.3, b.r * m * 0.28, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * A runner seen from behind: the body bobs (highest between steps) and sways towards the
+     * foot on the ground, while the legs take turns: the foot kicking back shows its sole.
+     * In the air (a jump) both feet are tucked up.
+     */
+    function drawRunner(r: Runner, x: number, y: number, now: number, alpha: number) {
+      const size = RUNNER_R * 2.9 * s;
+      const k = size / 92; // screen pixels per pixel of the 92×160 sprite
+      const amp = r.stun > 0 || r.jump > 0 ? 0 : Math.min(1, r.pace / 50);
+      const sn = Math.sin(r.stride);
+      const bx = x + amp * sn * 1.6 * k;
+      const by = y - amp * (1 - Math.abs(sn)) * 6 * k;
+      const lean = r.jump > 0 ? 0 : amp * sn * 0.07 + (r.vx / SIDE_SPEED) * 0.12;
+      const lifts = r.jump > 0 ? [0.75, 0.75] : [0, 1].map((i) => (amp * Math.max(0, (i ? -sn : sn) + 0.2)) / 1.2);
+      const leg = (i: number) => {
+        const lift = lifts[i];
+        const hipX = bx + (i ? 8 : -8) * k;
+        const hipY = by - 36 * k;
+        const footX = hipX + (i ? -1 : 1) * lift * 3 * k;
+        const fw = (13 + lift * 4) * k;
+        const fh = (9 + lift * 12) * k;
+        const footTop = y - 4 * k - lift * 22 * k - fh;
+        if (footTop > hipY) {
+          ctx.fillStyle = SKIN;
+          ctx.beginPath();
+          ctx.moveTo(hipX - 5 * k, hipY);
+          ctx.lineTo(hipX + 5 * k, hipY);
+          ctx.lineTo(footX + 4.5 * k, footTop + 2 * k);
+          ctx.lineTo(footX - 4.5 * k, footTop + 2 * k);
+          ctx.fill();
+        }
+        ctx.fillStyle = SHOE;
+        ctx.beginPath();
+        ctx.roundRect(footX - fw / 2, footTop, fw, fh, Math.min(fw, fh) / 2);
+        ctx.fill();
+        if (lift > 0.35) {
+          // the sole, kicking back towards you
+          ctx.fillStyle = SOLE;
+          ctx.beginPath();
+          ctx.roundRect(footX - fw / 2 + 2.5 * k, footTop + 2.5 * k, fw - 5 * k, fh - 5 * k, Math.min(fw, fh) / 2 - 2.5 * k);
+          ctx.fill();
+        }
+      };
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (const i of [0, 1]) if (lifts[i] <= 0.4) leg(i);
+      ctx.restore();
+      drawSprite(r.body, bx, by, size, 1, lean, alpha);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (const i of [0, 1]) if (lifts[i] > 0.4) leg(i);
+      ctx.restore();
+    }
+
     function draw(now: number) {
       drawWalls(now);
       drawPath(now);
       drawThings(now);
+      drawInkScreen();
+      drawPop(now);
       drawProgress();
     }
 
     let left = seconds;
     let started = false;
-    let finished = false;
+    /** You crossed (the others run on a moment while you celebrate) or the time is up (all stop). */
+    let crossed = false;
+    let timeUp = false;
     let lastTick = -1;
     let hudTimer = 0;
+    const running = () => started && !crossed && !timeUp;
     function renderHud() {
       const secs = Math.ceil(left);
       timeEl.textContent = `0:${String(secs).padStart(2, "0")}`;
       timeEl.parentElement!.classList.toggle("hurry", secs <= 5 && started);
       distEl.textContent = `${metres(me)} m`;
+      renderBonus();
     }
 
-    function end(text: string) {
-      finished = true;
+    function end(text: string, hold: number) {
       banner.textContent = text;
       banner.className = "sail-banner show";
-      void clock.wait(1.6).then(() => {
+      void clock.wait(hold).then(() => {
         cleanup();
         resolve();
       });
     }
 
     const off = clock.onFrame((dt) => {
-      if (started && !finished) {
-        left = Math.max(0, left - dt);
-        race.time += dt;
-        for (const r of runners) step(r, dt);
-        const sec = Math.ceil(left);
-        if (sec <= 5 && sec > 0 && sec !== lastTick) {
-          lastTick = sec;
-          sfx.tick();
+      if (started) {
+        if (!timeUp) {
+          left = Math.max(0, left - dt);
+          race.time += dt;
+          for (const r of runners) step(r, dt);
+        } else for (const r of runners) if (r.place !== null) stepFinished(r, dt);
+        if (!crossed && !timeUp) {
+          const sec = Math.ceil(left);
+          if (sec <= 5 && sec > 0 && sec !== lastTick) {
+            lastTick = sec;
+            sfx.tick();
+          }
         }
-        if (me.place !== null) end(t.redseaYouCrossed);
-        else if (left <= 0) {
-          sfx.end();
-          end(t.timeUp);
+        if (!crossed && !timeUp && me.place !== null) {
+          crossed = true;
+          end(t.redseaYouCrossed, 3.4);
+          banner.classList.add("high"); // above the celebration, not over Moses
+        } else if (!timeUp && left <= 0) {
+          timeUp = true;
+          if (!crossed) {
+            sfx.end();
+            end(t.timeUp, 1.6);
+          }
         }
+        // a little confetti over Moses while you celebrate
+        if (crossed && Math.random() < dt * 14) confetti(PATH_W / 2 + (Math.random() - 0.5) * 160, MOSES_Y - 20, 3);
+        moveBits(dt);
       }
-      // the camera follows you smoothly, a little ahead
-      camY += (Math.min(TRACK - 60, me.y) - camY) * (1 - Math.exp(-6 * dt));
+      // the camera follows you smoothly; on the far shore it settles on the celebration
+      const target = me.place !== null ? TRACK + 150 : Math.min(TRACK - 60, me.y);
+      camY += (target - camY) * (1 - Math.exp(-(me.place !== null ? 2.5 : 6) * dt));
       hudTimer -= dt;
       if (hudTimer <= 0) {
         hudTimer = 0.15;
@@ -698,7 +1258,8 @@ export function runRace(
       sfx.correct();
       started = true;
       await clock.wait(0.7);
-      if (!finished) banner.className = "sail-banner";
+      if (running()) banner.className = "sail-banner";
+      if (hintText && !showHint) void clock.wait(4).then(hideHint);
     })();
   });
 }

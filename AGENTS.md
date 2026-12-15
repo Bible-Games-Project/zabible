@@ -180,10 +180,19 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   (`steerKeys` eases a velocity, then glides to a stop): direct key moves felt jerky.
 - Crossing the Red Sea (`src/games/redsea/`, solo only for now): quiz → run → quiz…, up to
   `MAX_ROUNDS`; the run resumes where it stopped (runners keep x/y, `race.time` keeps the
-  obstacles in step). Right answers set the run speed; crabs/boulders/fish knock you back,
-  seaweed slows you. `rules.ts` has no DOM (seeded course) so a room server can share it.
-  Also turtles (walk across) and "splash" jets that bulge out of a wall (warning) then shoot
-  across part of the path (`obstacleAt`/`blocksX` in rules.ts).
+  obstacles in step). Everybody runs at the same `RUN_SPEED`: the maintainer wanted the
+  first quiz to be the ONLY head start (`lineUp`: most right answers in front, ties by
+  `quizTime` = seconds to the last right answer, from `runQuiz`), and later quizzes to give
+  bonuses instead (`bonusesFor`: every 2 right = turbo/jump, kept up to `MAX_BONUS`), shown
+  as big buttons (jump bottom-left, turbo bottom-right; Space / ↑) and in a panel saying how
+  to use them. Every obstacle has its OWN penalty (`HIT_OF`/`HITS` in rules.ts, drawn in
+  `drawHitRunner`): crab pinch, boulder squash, fish slap, water jet washes you back, turtle
+  (sits still, opens its mouth as the warning, snaps) eats you and spits you out behind it,
+  jellyfish reverses left/right, octopus (in the wall) squirts ink over your screen,
+  quicksand pulls you in and sinks you, seaweed only slows. Keep them different when adding
+  more. On the far shore runners walk to `shoreSpot` and cheer (`runner-cheer-*.webp`)
+  with Moses (`moses-cheer.webp`); the run continues ~3 s after you cross to show it.
+  `rules.ts` has no DOM (seeded course) so a room server can share it.
   Art in `public/img/redsea/`: `runner-*.webp` is one red-robe child seen from behind,
   recoloured per `COLORS` like the arks; `moses.webp` is the game card. The race draws
   `runner-body-*.webp` (same sprite with legs/feet cut off under the hem) and paints the legs

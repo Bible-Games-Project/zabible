@@ -193,13 +193,30 @@ export const fr: Strings = {
   standingsAfter: (n: number) => `Classement après la manche ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `Tu as ${s} secondes : chaque bonne réponse te fait courir plus vite à travers la mer !`,
-  redseaSpeedsTitle: "C'est parti ! La vitesse de chacun",
   redseaHint: "Fais glisser ton doigt (ou ← → / A D) pour esquiver. Maintiens ↓ pour attendre.",
   redseaGo: "Cours !",
   redseaCrossed: "Traversé !",
   redseaYouCrossed: "Tu as traversé !",
   redseaDistance: "Distance",
+  redseaQuizGrid: (s: number) => `Tu as ${s} secondes. Tes bonnes réponses décident de l'ordre de départ : le plus de bonnes réponses part devant, et à égalité, le plus rapide !`,
+  redseaQuizBonus: (s: number) => `${s} secondes ! Toutes les 2 bonnes réponses, tu gagnes un bonus : turbo ou saut.`,
+  redseaGridTitle: "Ordre de départ",
+  redseaBonusTitle: "Bonus pour la course",
+  redseaBonusHow: "Pendant la course, touche les boutons, ou appuie sur Espace pour sauter et ↑ pour le turbo. Turbo : tu cours beaucoup plus vite un moment. Saut : tu passes par-dessus tout.",
+  redseaBonusHint: "Tes bonus sont en bas : Saut (Espace) et Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Saut",
+  redseaSpaceKey: "Espace",
+  redseaHits: {
+    pinch: "Pincé !",
+    squash: "Écrasé !",
+    slap: "Coup de queue !",
+    wash: "Emporté par l'eau !",
+    eaten: "Miam ! Avalé !",
+    sting: "Zap ! Commandes inversées !",
+    ink: "De l'encre ! Tu ne vois rien !",
+    sink: "Coincé dans le sable !",
+  },
 
   // Live rooms
   hostRoom: "Créer une salle",

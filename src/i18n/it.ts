@@ -193,13 +193,30 @@ export const it: Strings = {
   standingsAfter: (n: number) => `Classifica dopo il round ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `Hai ${s} secondi: ogni risposta giusta ti fa correre più veloce nel mare!`,
-  redseaSpeedsTitle: "Via! La velocità di ognuno",
   redseaHint: "Trascina il dito (o ← → / A D) per schivare. Tieni premuto ↓ per aspettare.",
   redseaGo: "Corri!",
   redseaCrossed: "Arrivato!",
   redseaYouCrossed: "Hai attraversato!",
   redseaDistance: "Distanza",
+  redseaQuizGrid: (s: number) => `Hai ${s} secondi. Le risposte giuste decidono l'ordine di partenza: parte prima chi ne indovina di più, e a parità il più veloce!`,
+  redseaQuizBonus: (s: number) => `${s} secondi! Ogni 2 risposte giuste vinci un bonus: turbo o salto.`,
+  redseaGridTitle: "Ordine di partenza",
+  redseaBonusTitle: "Bonus per la corsa",
+  redseaBonusHow: "Nella corsa tocca i pulsanti, o premi Spazio per saltare e ↑ per il turbo. Turbo: corri molto più veloce per un momento. Salto: voli sopra a tutto.",
+  redseaBonusHint: "I tuoi bonus sono in basso: Salto (Spazio) e Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Salto",
+  redseaSpaceKey: "Spazio",
+  redseaHits: {
+    pinch: "Pizzicato!",
+    squash: "Schiacciato!",
+    slap: "Codata!",
+    wash: "Travolto dall'acqua!",
+    eaten: "Gnam! Mangiato!",
+    sting: "Zap! Comandi invertiti!",
+    ink: "Inchiostro! Non vedi niente!",
+    sink: "Bloccato nella sabbia!",
+  },
 
   // Live rooms
   hostRoom: "Crea stanza",

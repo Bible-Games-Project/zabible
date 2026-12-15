@@ -194,13 +194,30 @@ export const ca: Strings = {
   standingsAfter: (n: number) => `Classificació després de la ronda ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `Tens ${s} segons: cada encert et fa córrer més ràpid pel mar!`,
-  redseaSpeedsTitle: "A córrer! La velocitat de cadascú",
   redseaHint: "Arrossega el dit (o ← → / A D) per esquivar. Mantén ↓ per esperar.",
   redseaGo: "Corre!",
   redseaCrossed: "Ha creuat!",
   redseaYouCrossed: "Has creuat!",
   redseaDistance: "Distància",
+  redseaQuizGrid: (s: number) => `Tens ${s} segons. Els teus encerts decideixen l'ordre de sortida: surt primer qui més encerta, i en empat, el més ràpid!`,
+  redseaQuizBonus: (s: number) => `${s} segons! Cada 2 encerts guanyes un bonus: turbo o salt.`,
+  redseaGridTitle: "Ordre de sortida",
+  redseaBonusTitle: "Bonus per a la cursa",
+  redseaBonusHow: "A la cursa toca els botons, o prem Espai per saltar i ↑ per al turbo. Turbo: corres molt més ràpid un moment. Salt: passes per sobre de tot.",
+  redseaBonusHint: "Els teus bonus són a baix: Salt (Espai) i Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Salt",
+  redseaSpaceKey: "Espai",
+  redseaHits: {
+    pinch: "Pessic!",
+    squash: "Aixafat!",
+    slap: "Cop de cua!",
+    wash: "T'arrossega l'aigua!",
+    eaten: "Nyam! T'ha menjat!",
+    sting: "Espurna! Controls al revés",
+    ink: "Tinta! No hi veus",
+    sink: "Encallat a la sorra!",
+  },
 
   // Live rooms
   hostRoom: "Crear sala",

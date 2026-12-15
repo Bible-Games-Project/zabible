@@ -10,7 +10,8 @@ import { WRONG_COOLDOWN } from "./rules";
 
 /**
  * Timed quiz: answer as many questions as possible before the time runs out.
- * Resolves with the number of right and total answers.
+ * Resolves with the number of right and total answers, and the seconds it took to get the
+ * last right answer (ties are broken by it).
  */
 export function runQuiz(
   root: HTMLElement,
@@ -19,15 +20,16 @@ export function runQuiz(
   seconds: number,
   roundLabel: string,
   onProgress?: (correct: number, answered: number) => void,
-): Promise<{ correct: number; answered: number }> {
+): Promise<{ correct: number; answered: number; time: number }> {
   return new Promise((resolve) => {
     if (isTestMode()) {
       onProgress?.(TEST_CORRECT, TEST_CORRECT);
-      return resolve({ correct: TEST_CORRECT, answered: TEST_CORRECT });
+      return resolve({ correct: TEST_CORRECT, answered: TEST_CORRECT, time: 6 });
     }
     let left = seconds;
     let correct = 0;
     let answered = 0;
+    let time = seconds;
     let done = false;
     let lastTick = -1;
     /** Seconds left of the pause after a wrong answer. */
@@ -65,6 +67,7 @@ export function runQuiz(
       answered++;
       if (ok) {
         correct++;
+        time = seconds - left;
         countEl.textContent = String(correct);
         meterSlot.replaceChildren(boltMeter(correct));
         meterSlot.classList.remove("bump");
@@ -97,7 +100,7 @@ export function runQuiz(
         done = true;
         off();
         stage.querySelectorAll("button").forEach((b) => (b.disabled = true));
-        resolve({ correct, answered });
+        resolve({ correct, answered, time });
       }
     });
 

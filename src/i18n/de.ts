@@ -193,13 +193,30 @@ export const de: Strings = {
   standingsAfter: (n: number) => `Stand nach Runde ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `Du hast ${s} Sekunden: Jede richtige Antwort lässt dich schneller durchs Meer laufen!`,
-  redseaSpeedsTitle: "Los geht's! Das Tempo von allen",
   redseaHint: "Wische mit dem Finger (oder ← → / A D) zum Ausweichen. Halte ↓ zum Warten.",
   redseaGo: "Lauf!",
   redseaCrossed: "Geschafft!",
   redseaYouCrossed: "Du bist drüben!",
   redseaDistance: "Strecke",
+  redseaQuizGrid: (s: number) => `Du hast ${s} Sekunden. Deine richtigen Antworten bestimmen die Startreihenfolge: Wer am meisten weiß, startet vorn – bei Gleichstand der Schnellere!`,
+  redseaQuizBonus: (s: number) => `${s} Sekunden! Je 2 richtige Antworten gibt es einen Bonus: Turbo oder Sprung.`,
+  redseaGridTitle: "Startreihenfolge",
+  redseaBonusTitle: "Boni für das Rennen",
+  redseaBonusHow: "Tippe im Rennen auf die Knöpfe oder drücke Leertaste zum Springen und ↑ für Turbo. Turbo: kurz viel schneller laufen. Sprung: über alles hinwegfliegen.",
+  redseaBonusHint: "Deine Boni sind unten: Sprung (Leertaste) und Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Sprung",
+  redseaSpaceKey: "Leertaste",
+  redseaHits: {
+    pinch: "Gezwickt!",
+    squash: "Plattgedrückt!",
+    slap: "Fischklatsche!",
+    wash: "Weggespült!",
+    eaten: "Happs! Gefressen!",
+    sting: "Zack! Steuerung vertauscht!",
+    ink: "Tinte! Nichts zu sehen!",
+    sink: "Im Sand stecken!",
+  },
 
   // Live rooms
   hostRoom: "Raum erstellen",

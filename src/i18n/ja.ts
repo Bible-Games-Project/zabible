@@ -193,13 +193,30 @@ export const ja: Strings = {
   standingsAfter: (n: number) => `ラウンド${n}のあとの順位`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `${s}秒あるよ：正解するたびに海の道を速く走れる！`,
-  redseaSpeedsTitle: "スタート！みんなのスピード",
   redseaHint: "指でドラッグ（または ← → / A D）でよけよう。↓ で待つ。",
   redseaGo: "走れ！",
   redseaCrossed: "わたった！",
   redseaYouCrossed: "わたりきった！",
   redseaDistance: "きょり",
+  redseaQuizGrid: (s: number) => `${s}秒あるよ。正解の数でスタートの順番が決まる：たくさん正解した人が前、同じなら速かった人が前！`,
+  redseaQuizBonus: (s: number) => `${s}秒！2問正解ごとにボーナス：ターボかジャンプ。`,
+  redseaGridTitle: "スタートの順番",
+  redseaBonusTitle: "レースのボーナス",
+  redseaBonusHow: "レース中はボタンをタップ、またはスペースでジャンプ、↑でターボ。ターボ：少しのあいだとても速く走る。ジャンプ：なんでも飛びこえる。",
+  redseaBonusHint: "ボーナスは下にあるよ：ジャンプ（スペース）とターボ（↑）",
+  redseaTurbo: "ターボ",
+  redseaJump: "ジャンプ",
+  redseaSpaceKey: "スペース",
+  redseaHits: {
+    pinch: "はさまれた！",
+    squash: "ぺしゃんこ！",
+    slap: "おさかなビンタ！",
+    wash: "水に流された！",
+    eaten: "パクッ！食べられた！",
+    sting: "ビリッ！左右があべこべ！",
+    ink: "スミだ！見えない！",
+    sink: "砂にはまった！",
+  },
 
   // Live rooms
   hostRoom: "ルームをつくる",

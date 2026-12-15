@@ -2,13 +2,13 @@ import { Clock } from "../../engine/clock";
 import { QuestionDeck } from "../../engine/deck";
 import { t } from "../../i18n";
 import { confirmDialog, h, svg } from "../../ui/dom";
-import { ICON_BACK } from "../../ui/icons";
-import { playerChip, speedsPanel, topAndMe } from "../ark/panels";
+import { ICON_BACK, ICON_BOLT } from "../../ui/icons";
+import { playerChip, topAndMe } from "../ark/panels";
 import { runQuiz } from "../ark/quizPhase";
 import type { GameContext } from "../types";
 import { FINISH_BONUS, MAX_ROUNDS, QUIZ_SECONDS, RUN_SECONDS, buildCourse } from "./rules";
-import { runRace, type Race } from "./runPhase";
-import { createRunners, metres, raceOrder, simulateRunnerCorrect, type Runner } from "./runners";
+import { ICON_JUMP, runRace, type Race } from "./runPhase";
+import { createRunners, giveBonuses, gridOrder, lineUp, metres, raceOrder, simulateQuizTime, simulateRunnerCorrect, type Runner } from "./runners";
 
 const scoreOf = (r: Runner) => metres(r) + (r.place ? FINISH_BONUS[r.place - 1] ?? 0 : 0);
 
@@ -36,10 +36,63 @@ function progressPanel(runners: Runner[], title: string, limit: number): HTMLEle
   );
 }
 
+/** After the first quiz: who starts in front (most right answers, then the quickest). */
+function gridPanel(runners: Runner[], limit: number): HTMLElement {
+  return h(
+    "div",
+    { class: "ark-panel card pop-in" },
+    h("h2", null, t.redseaGridTitle),
+    h(
+      "div",
+      { class: "panel-rows" },
+      topAndMe(gridOrder(runners), limit).map(({ p: r, i }) =>
+        h(
+          "div",
+          { class: `panel-row${r.isMe ? " me" : ""}` },
+          h("span", { class: `place place-${i + 1}` }, String(i + 1)),
+          playerChip(r),
+          h("span", { class: "panel-sub" }, t.rightAnswers(r.roundCorrect)),
+          h("span", { class: "panel-score" }, r.roundCorrect ? `${r.quizTime.toFixed(1)} s` : "–"),
+        ),
+      ),
+    ),
+    h("p", { class: "panel-hint" }, t.tapToContinue),
+  );
+}
+
+/** One bonus with how many you have. */
+const bonusChip = (icon: string, n: number, kind: string) => h("span", { class: `bonus-chip ${kind}${n ? "" : " none"}` }, svg(icon), `×${n}`);
+
+/** After the later quizzes: the bonuses everybody has for the next run, and how to use them. */
+function bonusPanel(runners: Runner[], limit: number): HTMLElement {
+  const order = runners.slice().sort((a, b) => Number(b.isMe) - Number(a.isMe) || b.roundCorrect - a.roundCorrect);
+  return h(
+    "div",
+    { class: "ark-panel card pop-in" },
+    h("h2", null, t.redseaBonusTitle),
+    h(
+      "div",
+      { class: "panel-rows" },
+      topAndMe(order, limit).map(({ p: r }) =>
+        h(
+          "div",
+          { class: `panel-row${r.isMe ? " me" : ""}` },
+          playerChip(r),
+          h("span", { class: "panel-sub" }, r.place ? t.redseaCrossed : t.rightAnswers(r.roundCorrect)),
+          h("span", { class: "bonus-chips" }, bonusChip(ICON_JUMP, r.jumps, "jump"), bonusChip(ICON_BOLT, r.turbos, "turbo")),
+        ),
+      ),
+    ),
+    h("p", { class: "bonus-how" }, t.redseaBonusHow),
+    h("p", { class: "panel-hint" }, t.tapToContinue),
+  );
+}
+
 /**
- * Crossing the Red Sea. A race up the dry path between the walls of water: questions
- * first (every right answer makes you run faster), then a run of a few seconds dodging
- * crabs, rolling rocks and leaping fish. The next run starts where the last one stopped.
+ * Crossing the Red Sea. A race up the dry path between the walls of water. The first quiz
+ * sets the starting order (the only head start); the later ones earn bonuses (turbo, jump).
+ * Every run lasts a few seconds dodging crabs, turtles, jets, ink… each with its own
+ * penalty; the next run starts where the last one stopped.
  */
 export function startRedSea(root: HTMLElement, ctx: GameContext): () => void {
   const clock = new Clock();
@@ -86,19 +139,29 @@ export function startRedSea(root: HTMLElement, ctx: GameContext): () => void {
 
   void (async () => {
     for (let round = 1; round <= MAX_ROUNDS && alive && me.place === null; round++) {
-      await banner(t.roundOf(round, MAX_ROUNDS), t.redseaQuizIntro(QUIZ_SECONDS), round === 1 ? 2.4 : 1.6);
+      await banner(t.roundOf(round, MAX_ROUNDS), round === 1 ? t.redseaQuizGrid(QUIZ_SECONDS) : t.redseaQuizBonus(QUIZ_SECONDS), round === 1 ? 2.4 : 1.6);
       if (!alive) return;
       const quiz = await runQuiz(stage, clock, deck, QUIZ_SECONDS, t.roundOf(round, MAX_ROUNDS));
       if (!alive) return;
       answeredTotal += quiz.answered;
       me.roundCorrect = quiz.correct;
+      me.quizTime = quiz.time;
       for (const r of runners) {
-        if (!r.isMe) r.roundCorrect = simulateRunnerCorrect(r);
+        if (!r.isMe) {
+          r.roundCorrect = simulateRunnerCorrect(r);
+          r.quizTime = simulateQuizTime(r);
+        }
         r.totalCorrect += r.roundCorrect;
       }
-      await showPanel(speedsPanel(runners, t.tapToContinue, limit, t.redseaSpeedsTitle), 3);
+      if (round === 1) {
+        lineUp(runners);
+        await showPanel(gridPanel(runners, limit), 4);
+      } else {
+        for (const r of runners) if (r.place === null) giveBonuses(r);
+        await showPanel(bonusPanel(runners, limit), 6);
+      }
       if (!alive) return;
-      await runRace(stage, clock, runners, course, race, RUN_SECONDS, round === 1);
+      await runRace(stage, clock, runners, course, race, RUN_SECONDS, round === 1, round > 1);
       if (!alive) return;
       if (round < MAX_ROUNDS && me.place === null) await showPanel(progressPanel(runners, t.standingsAfter(round), limit), 3);
     }

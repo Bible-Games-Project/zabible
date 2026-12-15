@@ -193,13 +193,30 @@ export const ko: Strings = {
   standingsAfter: (n: number) => `${n}라운드 후 순위`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `${s}초가 있어요: 하나 맞힐 때마다 바다 길을 더 빨리 달려요!`,
-  redseaSpeedsTitle: "출발! 모두의 속도",
   redseaHint: "손가락으로 끌어서(또는 ← → / A D) 피하세요. ↓를 누르고 있으면 기다려요.",
   redseaGo: "달려!",
   redseaCrossed: "건넜다!",
   redseaYouCrossed: "건넜어요!",
   redseaDistance: "거리",
+  redseaQuizGrid: (s: number) => `${s}초가 있어요. 맞힌 개수로 출발 순서가 정해져요: 많이 맞힌 사람이 앞, 같으면 더 빨랐던 사람이 앞!`,
+  redseaQuizBonus: (s: number) => `${s}초! 2개 맞힐 때마다 보너스: 터보 또는 점프.`,
+  redseaGridTitle: "출발 순서",
+  redseaBonusTitle: "경주 보너스",
+  redseaBonusHow: "경주 중에 버튼을 누르거나, 스페이스로 점프, ↑로 터보. 터보: 잠깐 훨씬 빨리 달려요. 점프: 무엇이든 뛰어넘어요.",
+  redseaBonusHint: "보너스는 아래에 있어요: 점프(스페이스)와 터보(↑)",
+  redseaTurbo: "터보",
+  redseaJump: "점프",
+  redseaSpaceKey: "스페이스",
+  redseaHits: {
+    pinch: "집혔다!",
+    squash: "납작!",
+    slap: "물고기 따귀!",
+    wash: "물에 떠밀렸다!",
+    eaten: "꿀꺽! 먹혔다!",
+    sting: "찌릿! 좌우가 바뀌었다!",
+    ink: "먹물! 안 보여!",
+    sink: "모래에 빠졌다!",
+  },
 
   // Live rooms
   hostRoom: "방 만들기",

@@ -193,13 +193,30 @@ export const zh: Strings = {
   standingsAfter: (n: number) => `第 ${n} 轮后的排名`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `你有 ${s} 秒：每答对一题，你在海中就跑得更快！`,
-  redseaSpeedsTitle: "出发！每个人的速度",
   redseaHint: "拖动手指（或 ← → / A D）来躲避。按住 ↓ 停下等待。",
   redseaGo: "跑！",
   redseaCrossed: "已过海！",
   redseaYouCrossed: "你过海了！",
   redseaDistance: "距离",
+  redseaQuizGrid: (s: number) => `你有 ${s} 秒。答对的题数决定起跑顺序：答对最多的排在最前，同样多就看谁更快！`,
+  redseaQuizBonus: (s: number) => `${s} 秒！每答对 2 题得一个加成：加速或跳跃。`,
+  redseaGridTitle: "起跑顺序",
+  redseaBonusTitle: "比赛加成",
+  redseaBonusHow: "比赛中点按钮，或按空格跳跃、按 ↑ 加速。加速：短时间跑得快很多。跳跃：飞过一切障碍。",
+  redseaBonusHint: "你的加成在下方：跳跃（空格）和加速（↑）",
+  redseaTurbo: "加速",
+  redseaJump: "跳跃",
+  redseaSpaceKey: "空格",
+  redseaHits: {
+    pinch: "被夹了！",
+    squash: "被压扁了！",
+    slap: "鱼尾巴扇了一下！",
+    wash: "被水冲回去了！",
+    eaten: "啊呜！被吃掉了！",
+    sting: "滋！左右颠倒了！",
+    ink: "墨汁！看不见了！",
+    sink: "陷进沙里了！",
+  },
 
   // Live rooms
   hostRoom: "创建房间",

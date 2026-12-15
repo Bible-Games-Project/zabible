@@ -197,13 +197,30 @@ export const en = {
   standingsAfter: (n: number) => `Standings after round ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `You have ${s} seconds: every right answer makes you run faster across the sea!`,
-  redseaSpeedsTitle: "Off you go! Everyone's speed",
   redseaHint: "Drag your finger (or ← → / A D) to dodge. Hold ↓ to wait.",
   redseaGo: "Run!",
   redseaCrossed: "Crossed!",
   redseaYouCrossed: "You crossed!",
   redseaDistance: "Distance",
+  redseaQuizGrid: (s: number) => `You have ${s} seconds. Your right answers set the starting order: most right goes first, the quickest wins a tie!`,
+  redseaQuizBonus: (s: number) => `${s} seconds! Every 2 right answers earn a bonus: turbo or jump.`,
+  redseaGridTitle: "Starting order",
+  redseaBonusTitle: "Bonuses for the race",
+  redseaBonusHow: "In the race tap the buttons, or press Space to jump and ↑ for turbo. Turbo: run much faster for a moment. Jump: fly over anything.",
+  redseaBonusHint: "Your bonuses are at the bottom: Jump (Space) and Turbo (↑)",
+  redseaTurbo: "Turbo",
+  redseaJump: "Jump",
+  redseaSpaceKey: "Space",
+  redseaHits: {
+    pinch: "Pinched!",
+    squash: "Squashed!",
+    slap: "Fish slap!",
+    wash: "Washed back!",
+    eaten: "Gulp! Eaten!",
+    sting: "Zap! Controls reversed!",
+    ink: "Ink! Can't see!",
+    sink: "Stuck in the sand!",
+  },
 
   // Live rooms
   hostRoom: "Create room",

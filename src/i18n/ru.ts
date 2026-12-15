@@ -203,13 +203,30 @@ export const ru: Strings = {
   standingsAfter: (n: number) => `Итоги после раунда ${n}`,
 
   // Crossing the Red Sea
-  redseaQuizIntro: (s: number) => `У тебя ${s} секунд: каждый верный ответ ускоряет твой бег по дну моря!`,
-  redseaSpeedsTitle: "Вперёд! Скорость каждого",
   redseaHint: "Веди пальцем (или ← → / A D), чтобы уворачиваться. Держи ↓, чтобы подождать.",
   redseaGo: "Беги!",
   redseaCrossed: "Перешёл!",
   redseaYouCrossed: "Ты перешёл море!",
   redseaDistance: "Дистанция",
+  redseaQuizGrid: (s: number) => `У тебя ${s} секунд. Верные ответы решают порядок старта: больше верных — стоишь впереди, при равенстве — кто быстрее!`,
+  redseaQuizBonus: (s: number) => `${s} секунд! За каждые 2 верных ответа — бонус: турбо или прыжок.`,
+  redseaGridTitle: "Порядок старта",
+  redseaBonusTitle: "Бонусы на забег",
+  redseaBonusHow: "В забеге нажимай кнопки или Пробел — прыжок, ↑ — турбо. Турбо: ненадолго бежишь гораздо быстрее. Прыжок: перелетаешь через всё.",
+  redseaBonusHint: "Твои бонусы внизу: Прыжок (Пробел) и Турбо (↑)",
+  redseaTurbo: "Турбо",
+  redseaJump: "Прыжок",
+  redseaSpaceKey: "Пробел",
+  redseaHits: {
+    pinch: "Ущипнули!",
+    squash: "Расплющило!",
+    slap: "Рыбья пощёчина!",
+    wash: "Смыло назад!",
+    eaten: "Ам! Тебя съели!",
+    sting: "Бззз! Управление наоборот!",
+    ink: "Чернила! Ничего не видно!",
+    sink: "Застрял в песке!",
+  },
 
   // Live rooms
   hostRoom: "Создать комнату",
