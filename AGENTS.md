@@ -182,8 +182,12 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `MAX_ROUNDS`; the run resumes where it stopped (runners keep x/y, `race.time` keeps the
   obstacles in step). Right answers set the run speed; crabs/boulders/fish knock you back,
   seaweed slows you. `rules.ts` has no DOM (seeded course) so a room server can share it.
+  Also turtles (walk across) and "splash" jets that bulge out of a wall (warning) then shoot
+  across part of the path (`obstacleAt`/`blocksX` in rules.ts).
   Art in `public/img/redsea/`: `runner-*.webp` is one red-robe child seen from behind,
-  recoloured per `COLORS` like the arks; `moses.webp` is the game card.
+  recoloured per `COLORS` like the arks; `moses.webp` is the game card. The race draws
+  `runner-body-*.webp` (same sprite with legs/feet cut off under the hem) and paints the legs
+  in code (`drawRunner`: stride phase from real speed, bob, lean, sand puffs).
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped
@@ -195,3 +199,8 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   crowd up in rows of 8 behind the start (runners pass through each other) and only tags you
   and the 3 leaders. Panels show the top 7 + you, results the top 10 + you. `rivalNames(n)`
   gives unique names (numbered past the list).
+- El Arca's sea loops like a donut (solo, live clients AND the room server): positions wrap
+  with `wrapCoord`, distances/steering use `wrapDelta`/`seaDist` (rules.ts). Drawing goes
+  through `drawLoopingSea` (sailDraw.ts), which draws every copy of the sea touching the view;
+  the camera never clamps and zoom never shows more than one whole sea. The host's whole-sea
+  view is clipped to the world rect. Changing server logic means redeploying the Worker.

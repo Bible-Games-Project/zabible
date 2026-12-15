@@ -1,4 +1,5 @@
 import { ANIMALS, animalImg, type Animal } from "./animals";
+import { wrapDelta } from "./rules";
 
 /**
  * Canvas drawing for the sailing phase, shared by solo play (screen pixels) and live
@@ -73,13 +74,16 @@ export interface Ripple {
 export const makeRipples = (n: number): Ripple[] =>
   Array.from({ length: n }, () => ({ x: Math.random(), y: Math.random(), phase: Math.random() * 6 }));
 
-export function drawRipples(ctx: CanvasRenderingContext2D, ripples: Ripple[], w: number, h: number, now: number) {
+/** `view` (x0, y0, x1, y1), when given, skips the ripples outside it. */
+export function drawRipples(ctx: CanvasRenderingContext2D, ripples: Ripple[], w: number, h: number, now: number, view?: number[]) {
   ctx.strokeStyle = "rgba(255,255,255,0.28)";
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
   for (const r of ripples) {
-    const x = ((r.x * w + now * 12) % (w + 40)) - 20;
+    // Drifts right and comes back in on the left: seamless on a looping sea.
+    const x = (r.x * w + now * 12) % w;
     const y = r.y * h + Math.sin(now * 1.5 + r.phase) * 3;
+    if (view && (x < view[0] - 10 || x > view[2] + 10 || y < view[1] - 10 || y > view[3] + 10)) continue;
     ctx.beginPath();
     ctx.arc(x, y - 6, 8, Math.PI * 0.2, Math.PI * 0.8);
     ctx.stroke();
@@ -334,4 +338,76 @@ export function fillSea(ctx: CanvasRenderingContext2D, x: number, y: number, w: 
   g.addColorStop(1, "#1f64b8");
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
+}
+
+export interface LoopingSea {
+  /** Size of the sea, which loops in both directions. */
+  w: number;
+  h: number;
+  /** The part of the world on the screen: x0, y0, x1, y1 (may go past the edges). */
+  view: number[];
+  ripples: Ripple[];
+  wakes: Wake[];
+  spots: readonly DrawSpot[];
+  arks: DrawArk[];
+  floats: FloatText[];
+  arkW: number;
+  islandR: number;
+  floatSize: number;
+  now: number;
+}
+
+/**
+ * Draws a sea that loops like a donut: whatever is near one edge also shows past the
+ * opposite one, so an ark sailing off the right comes back in on the left. Every copy of
+ * the sea that touches the view is drawn, layer by layer (arks of all copies are sorted
+ * together so the nearer ones stay in front).
+ */
+export function drawLoopingSea(ctx: CanvasRenderingContext2D, sea: LoopingSea) {
+  const { w, h, view, now } = sea;
+  const m = sea.arkW * 2;
+  const [x0, y0, x1, y1] = [view[0] - m, view[1] - m, view[2] + m, view[3] + m];
+  const tiles: [number, number][] = [];
+  for (let i = Math.floor(x0 / w); i * w < x1; i++) for (let j = Math.floor(y0 / h); j * h < y1; j++) tiles.push([i * w, j * h]);
+  const inView = (x: number, y: number) => x > x0 && x < x1 && y > y0 && y < y1;
+  const each = (fn: (ox: number, oy: number) => void) => {
+    for (const [ox, oy] of tiles) {
+      ctx.save();
+      ctx.translate(ox, oy);
+      fn(ox, oy);
+      ctx.restore();
+    }
+  };
+  each((ox, oy) => drawRipples(ctx, sea.ripples, w, h, now, [x0 - ox, y0 - oy, x1 - ox, y1 - oy]));
+  each(() => drawWakes(ctx, sea.wakes, now));
+  const spots: DrawSpot[] = [];
+  const arks: DrawArk[] = [];
+  for (const [ox, oy] of tiles) {
+    for (const s of sea.spots) {
+      const x = s.x + ox;
+      const y = s.y + oy;
+      if (!inView(x, y)) continue;
+      // A picked-up animal flies the short way to its ark, even across the edge.
+      const to = s.takenBy && { x: x + wrapDelta(s.takenBy.x - s.x, w), y: y + wrapDelta(s.takenBy.y - s.y, h) };
+      spots.push({ ...s, x, y, takenBy: to });
+    }
+    for (const a of sea.arks) if (inView(a.x + ox, a.y + oy)) arks.push({ ...a, x: a.x + ox, y: a.y + oy });
+  }
+  drawSpots(ctx, spots, now, sea.islandR);
+  drawArks(ctx, arks, sea.arkW, now);
+  each(() => drawFloats(ctx, sea.floats, now, sea.floatSize));
+}
+
+/** The camera's rectangle on a minimap of a looping sea: it wraps round the edges too. */
+export function drawMiniView(ctx: CanvasRenderingContext2D, x0: number, y0: number, mw: number, mh: number, rx: number, ry: number, rw: number, rh: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x0, y0, mw, mh);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 1;
+  const sx = ((((rx - x0) % mw) + mw) % mw) + x0;
+  const sy = ((((ry - y0) % mh) + mh) % mh) + y0;
+  for (const ox of [-mw, 0]) for (const oy of [-mh, 0]) ctx.strokeRect(sx + ox, sy + oy, rw, rh);
+  ctx.restore();
 }

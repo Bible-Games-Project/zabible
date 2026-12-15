@@ -5,9 +5,9 @@ import { h } from "../../../ui/dom";
 import { sfx } from "../../../ui/sfx";
 import { animalById, arkSprite } from "../animals";
 import { ranked } from "../players";
-import { ARK_W, COLORS, ISLAND_R, clampToWorld } from "../rules";
+import { ARK_W, COLORS, ISLAND_R, seaDist, wrapCoord, wrapDelta } from "../rules";
 import { gliding, steerKeys, steerTo } from "../steer";
-import { drawArks, drawFloats, drawRipples, drawSpots, drawWakes, fillSea, makeRipples, maybeWake, type DrawSpot, type FloatText, type Wake } from "../sailDraw";
+import { drawLoopingSea, drawMiniView, fillSea, makeRipples, maybeWake, type DrawSpot, type FloatText, type Wake } from "../sailDraw";
 
 type SailMsg = Extract<ServerMsg, { t: "sail" }>;
 type TickMsg = Extract<ServerMsg, { t: "tick" }>;
@@ -123,15 +123,14 @@ export function liveSail(
     const vw = W;
     const vh = H - top();
     const fit = Math.min(vw / W0, vh / H0) * 0.97;
-    zoom = meId ? Math.max(fit, Math.min(Math.min(vw, vh) / 620, 0.8)) : fit;
+    // A player never sees more than the whole sea (it loops, so it would show twice).
+    zoom = meId ? Math.max(vw / W0, vh / H0, Math.min(Math.min(vw, vh) / 620, 0.8)) : fit;
   }
+  /** A player's camera stays on their ark (the sea loops, there is no edge); the host sees it all. */
   function follow() {
     const me = meId ? boats.get(meId) : undefined;
-    const vw = W / zoom;
-    const vh = (H - top()) / zoom;
-    const want = (v: number, view: number, size: number) => (view >= size ? size / 2 : Math.max(view / 2, Math.min(size - view / 2, v)));
-    camX = want(me ? me.x : W0 / 2, vw, W0);
-    camY = want(me ? me.y : H0 / 2, vh, H0);
+    camX = me ? me.x : W0 / 2;
+    camY = me ? me.y : H0 / 2;
   }
   const toWorld = (sx: number, sy: number): [number, number] => [(sx - W / 2) / zoom + camX, (sy - top() - (H - top()) / 2) / zoom + camY];
 
@@ -148,15 +147,13 @@ export function liveSail(
   const onDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
     pointer = local(e);
+    target = null;
     hideHint();
   };
   const onMove = (e: PointerEvent) => {
     if (pointer) pointer = local(e);
   };
-  const onUp = () => {
-    if (pointer) target = toWorld(...pointer);
-    pointer = null;
-  };
+  const onUp = () => (pointer = null);
   const onKey = (e: KeyboardEvent) => {
     const k = KEYMAP[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!k) return;
@@ -186,11 +183,20 @@ export function liveSail(
       moved = steerKeys(me, keys, speed, dt);
       target = null;
     } else {
-      if (pointer) target = toWorld(...pointer);
+      if (pointer) {
+        // Aim at the copy of the finger's point nearest the last aim (it stays put through an edge).
+        const [x, y] = toWorld(...pointer);
+        target = target ? [target[0] + wrapDelta(x - target[0], W0), target[1] + wrapDelta(y - target[1], H0)] : [x, y];
+      }
       if (target) moved = steerTo(me, target[0], target[1], speed, dt);
     }
     if (!moved) return;
-    [me.x, me.y] = clampToWorld(me.x, me.y, W0, H0);
+    // The sea loops: off one side, back in on the other (the target comes along).
+    const nx = wrapCoord(me.x, W0);
+    const ny = wrapCoord(me.y, H0);
+    if (target) target = [target[0] + nx - me.x, target[1] + ny - me.y];
+    me.x = nx;
+    me.y = ny;
     me.tx = me.x;
     me.ty = me.y;
     maybeWake(wakes, me.x, me.y, me.angle, ARK_W, clock.time, dt);
@@ -270,10 +276,11 @@ export function liveSail(
     const k = 1 - Math.exp(-dt * 12);
     for (const b of boats.values()) {
       if (b.id === meId) continue;
-      const mx = (b.tx - b.x) * k;
-      const my = (b.ty - b.y) * k;
-      b.x += mx;
-      b.y += my;
+      // the short way, through the edge when they sailed off one side
+      const mx = wrapDelta(b.tx - b.x, W0) * k;
+      const my = wrapDelta(b.ty - b.y, H0) * k;
+      b.x = wrapCoord(b.x + mx, W0);
+      b.y = wrapCoord(b.y + my, H0);
       b.angle += wrap(b.ta - b.angle) * k;
       if (Math.hypot(mx, my) > 0.3) maybeWake(wakes, b.x, b.y, b.angle, ARK_W, now, dt);
     }
@@ -291,20 +298,22 @@ export function liveSail(
     const now = clock.time;
     follow();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#174f8f";
-    ctx.fillRect(0, 0, W, H);
+    if (meId) fillSea(ctx, 0, 0, W, H);
+    else {
+      ctx.fillStyle = "#174f8f";
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * (W / 2 - camX * zoom), dpr * (top() + (H - top()) / 2 - camY * zoom));
-    fillSea(ctx, 0, 0, W0, H0);
-    ctx.strokeStyle = "rgba(255,255,255,0.55)";
-    ctx.lineWidth = 6;
-    ctx.setLineDash([22, 16]);
-    ctx.strokeRect(0, 0, W0, H0);
-    ctx.setLineDash([]);
-    drawRipples(ctx, ripples, W0, H0, now);
-    drawWakes(ctx, wakes, now);
+    // The host sees the whole sea as a framed rectangle: whatever crosses an edge shows on both sides.
+    if (!meId) {
+      ctx.save();
+      fillSea(ctx, 0, 0, W0, H0);
+      ctx.beginPath();
+      ctx.rect(0, 0, W0, H0);
+      ctx.clip();
+    }
     // On the host's whole-sea view a big room makes arks tiny: keep them readable.
     const grow = meId ? 1 : Math.max(1, Math.min(3, 24 / (ARK_W * zoom)));
-    drawSpots(ctx, [...spots.values()], now, ISLAND_R * Math.min(grow, 1.8));
     // Name tags: everybody nearby on a phone; on the host only the leaders when it is crowded.
     const tagged = meId || boats.size <= 16 ? null : new Set(ranked([...info.values()]).slice(0, 5).map((p) => p.id));
     const arks = [...boats.values()]
@@ -314,8 +323,21 @@ export function liveSail(
         const label = !tagged || tagged.has(b.id) ? nameOf(b.id) : "";
         return { id: b.id, x: b.x, y: b.y, angle: b.angle, sprite: arkSprite(COLORS[p.color % COLORS.length][0]), css: cssOf(b.id), label, me: b.id === meId };
       });
-    drawArks(ctx, arks, ARK_W * grow, now);
-    drawFloats(ctx, floats, now, ISLAND_R * (meId ? 1 : 1.6 * grow));
+    drawLoopingSea(ctx, {
+      w: W0,
+      h: H0,
+      view: meId ? [...toWorld(0, 0), ...toWorld(W, H)] : [0, 0, W0, H0],
+      ripples,
+      wakes,
+      spots: [...spots.values()],
+      arks,
+      floats,
+      arkW: ARK_W * grow,
+      islandR: ISLAND_R * Math.min(grow, 1.8),
+      floatSize: ISLAND_R * (meId ? 1 : 1.6 * grow),
+      now,
+    });
+    if (!meId) ctx.restore();
     if (meId) drawMinimap();
   }
 
@@ -347,9 +369,7 @@ export function liveSail(
       ctx.fillStyle = cssOf(b.id);
       ctx.fillRect(x0 + b.x * s - 1.5, y0 + b.y * s - 1.5, 3, 3);
     }
-    ctx.strokeStyle = "rgba(255,255,255,0.6)";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x0 + (camX - vw / 2) * s, y0 + (camY - vh / 2) * s, vw * s, vh * s);
+    drawMiniView(ctx, x0, y0, mw, mh, x0 + (camX - vw / 2) * s, y0 + (camY - vh / 2) * s, vw * s, vh * s);
     const me = boats.get(meId!);
     if (me) {
       ctx.fillStyle = cssOf(me.id);
@@ -373,7 +393,7 @@ export function liveSail(
         if (!b) addBoat(id, x, y, r);
         else if (id === meId) {
           // The room corrected us (e.g. we reconnected): jump to where it says.
-          if (Math.hypot(b.x - x, b.y - y) > 90) Object.assign(b, { x, y, tx: x, ty: y });
+          if (seaDist(b.x, b.y, x, y, W0, H0) > 90) Object.assign(b, { x, y, tx: x, ty: y });
         } else Object.assign(b, { tx: x, ty: y, ta: r });
       }
       for (const id of boats.keys()) if (!seen.has(id)) boats.delete(id);

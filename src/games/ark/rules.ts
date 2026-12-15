@@ -143,6 +143,13 @@ export function worldSize(players: number): { w: number; h: number } {
 /** How many animals are on the water at once. */
 export const wantedSpots = (players: number) => Math.min(200, Math.round(8 + players * 2.2));
 
+/** The sea loops like a donut: sail off one side and you come back in on the other. */
+export const wrapCoord = (v: number, size: number) => ((v % size) + size) % size;
+/** Shortest way along a looping axis (may go through the edge). */
+export const wrapDelta = (d: number, size: number) => d - size * Math.round(d / size);
+/** Distance between two points on the looping w×h sea. */
+export const seaDist = (ax: number, ay: number, bx: number, by: number, w: number, h: number) => Math.hypot(wrapDelta(bx - ax, w), wrapDelta(by - ay, h));
+
 /** Keeps an ark's center inside the sea. */
 export function clampToWorld(x: number, y: number, w: number, h: number): [number, number] {
   return [Math.max(ARK_W / 2, Math.min(w - ARK_W / 2, x)), Math.max(ARK_H * 0.4, Math.min(h - ARK_H * 0.4, y))];

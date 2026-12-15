@@ -12,12 +12,14 @@ import {
   SAIL_SECONDS,
   SPEED_UNIT,
   animalById,
-  clampToWorld,
   pickPoints,
   randomAnimal,
   scatterStarts,
+  seaDist,
   simulateBotCorrect,
   speedFactor,
+  wrapCoord,
+  wrapDelta,
   wantedSpots,
   worldSize,
 } from "../../src/games/ark/rules";
@@ -494,8 +496,8 @@ export class Room implements DurableObject {
       const x = m + Math.random() * (w - 2 * m);
       const y = m + Math.random() * (h - 2 * m);
       const clear =
-        this.spots.every((s) => Math.hypot(s.x - x, s.y - y) > ISLAND_R * 2.6) &&
-        [...this.players.values()].every((p) => Math.hypot(p.x - x, p.y - y) > ARK_W * 2);
+        this.spots.every((s) => seaDist(s.x, s.y, x, y, w, h) > ISLAND_R * 2.6) &&
+        [...this.players.values()].every((p) => seaDist(p.x, p.y, x, y, w, h) > ARK_W * 2);
       if (clear || attempt === 29) {
         const spot: Spot = { i: this.nextSpot++, a: randomAnimal().id, x: Math.round(x), y: Math.round(y), born: Date.now() };
         this.spots.push(spot);
@@ -511,14 +513,14 @@ export class Room implements DurableObject {
     const dt = Math.min(600, Math.max(0, now - p.lastPos));
     p.lastPos = now;
     const max = (p.speed * dt) / 1000 * 1.3 + 24;
-    const dx = x - p.x;
-    const dy = y - p.y;
+    // The sea loops: measure the move the short way round, through the edge.
+    const { w, h } = this.world;
+    const dx = wrapDelta(x - p.x, w);
+    const dy = wrapDelta(y - p.y, h);
     const d = Math.hypot(dx, dy);
-    if (d > max) {
-      x = p.x + (dx / d) * max;
-      y = p.y + (dy / d) * max;
-    }
-    [p.x, p.y] = clampToWorld(x, y, this.world.w, this.world.h);
+    const k = d > max ? max / d : 1;
+    p.x = wrapCoord(p.x + dx * k, w);
+    p.y = wrapCoord(p.y + dy * k, h);
     if (Number.isFinite(r)) p.r = r;
     this.checkPicks(p, now);
   }
@@ -527,7 +529,7 @@ export class Room implements DurableObject {
     const reach = PICK_DIST + (p.bot ? 0 : 8);
     for (let k = this.spots.length - 1; k >= 0; k--) {
       const s = this.spots[k];
-      if (now - s.born < 250 || Math.hypot(s.x - p.x, s.y - p.y) > reach) continue;
+      if (now - s.born < 250 || seaDist(s.x, s.y, p.x, p.y, this.world.w, this.world.h) > reach) continue;
       this.spots.splice(k, 1);
       const got = pickPoints(animalById(s.a)?.points ?? 0, p.counts[s.a] ?? 0);
       p.score += got.points;
@@ -545,7 +547,7 @@ export class Room implements DurableObject {
     let best: Spot | null = null;
     let bestValue = -1;
     for (const s of this.spots) {
-      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      const d = seaDist(s.x, s.y, p.x, p.y, this.world.w, this.world.h);
       const pairBonus = (p.counts[s.a] ?? 0) % 2 ? 2 : 1;
       const value = ((animalById(s.a)?.points ?? 1) * pairBonus + 4) / (d + SPEED_UNIT * 0.25) * (0.6 + Math.random() * 0.8);
       if (value > bestValue) {
@@ -562,12 +564,14 @@ export class Room implements DurableObject {
 
   private moveBot(p: P, dt: number) {
     if (p.tx === null || p.ty === null) return;
-    const dx = p.tx - p.x;
-    const dy = p.ty - p.y;
+    const { w, h } = this.world;
+    const dx = wrapDelta(p.tx - p.x, w);
+    const dy = wrapDelta(p.ty - p.y, h);
     const len = Math.hypot(dx, dy);
     if (len < 2) return;
     const step = Math.min(p.speed * dt, len);
-    [p.x, p.y] = clampToWorld(p.x + (dx / len) * step, p.y + (dy / len) * step, this.world.w, this.world.h);
+    p.x = wrapCoord(p.x + (dx / len) * step, w);
+    p.y = wrapCoord(p.y + (dy / len) * step, h);
     let diff = Math.atan2(dy, dx) + Math.PI / 2 - p.r;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
