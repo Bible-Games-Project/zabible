@@ -162,11 +162,15 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   top-down, but the maintainer found top-down boats next to front-view animals inconsistent:
   now `drawArks` (sailDraw.ts) draws them side-on, half under water like the animals, flipping
   left/right with the heading and depth-sorted by y.
-- The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, also `favicon.png`
-  and `apple-touch-icon.png`, both from the maintainer's 1024px app icon). `zabible.webp` (640px,
-  sharp on 3x phones) is cut out of that icon by keying the flat blue background; a 376px
-  version looked blurry. It is the hero on Home; animals belong to El Arca only, since
-  more games (Moses, Jesus, Babel…) are coming.
+- The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, 640px so it stays
+  sharp on 3x phones; a 376px version looked blurry). It is ORANGE, the complement of the blue
+  sky (the maintainer's idea), with a deeper red-orange beak and a yellow cross with a dark
+  outline so they read on the orange. It was made by recolouring the earlier clean brown cutout
+  (in git history) brown→orange; `favicon.png`/`apple-touch-icon.png` are it on the app blue.
+  It is the hero on Home; animals belong to El Arca only, since more games are coming.
+- Files the maintainer attaches vanish after their message (the sandbox restarts), and the copy
+  kept in the chat history is a JPEG with no transparency. Copy any original you may need
+  again into the repo (or derive what you need) in the same turn.
 - Sailing: animals swim half under water (no islands): `drawSpots` clips each animal at a
   waterline, draws the lower part tinted sea-blue, plus foam ring and ripples.
 - Steering (`src/games/ark/steer.ts`, solo and live): finger/mouse sails to the point,
