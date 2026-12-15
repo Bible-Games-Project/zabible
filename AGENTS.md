@@ -243,3 +243,8 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   through `drawLoopingSea` (sailDraw.ts), which draws every copy of the sea touching the view;
   the camera never clamps and zoom never shows more than one whole sea. The host's whole-sea
   view is clipped to the world rect. Changing server logic means redeploying the Worker.
+- Art style for people (Moses cover, `redsea/moses-cheer.webp`, Solomon cover): flat cartoon
+  with the mascot's face — big round white eyes, black pupils with a shine dot, no eyebrows,
+  small smile. The maintainer found the earlier detailed faces "too AI". Animals keep their
+  current style. To make a new person, use OpenAI image edits (via bun) with the mascot
+  (`public/img/zabible.webp`) and an existing person as reference images.
