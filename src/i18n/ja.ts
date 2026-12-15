@@ -128,6 +128,7 @@ export const ja: Strings = {
   games: {
     ark: { title: "はこぶね", tagline: "はやくこたえて、はこぶねをもっと速く進めよう。ほかのはこぶねより、たくさん動物を集めてね！" },
     redsea: { title: "紅海をわたれ", tagline: "モーセといっしょに水のかべの間を走り、行く手をさえぎるものをよけよう。" },
+    solomon: { title: "ソロモンの知恵", tagline: "みんなに同時に同じ問題が出ます。早く正しく答えて順位を上げよう！" },
     jericho: { title: "エリコの城壁", tagline: "1問正解するごとに、町のまわりを1周！" },
     david: { title: "ダビデと石投げ", tagline: "ねらって、こたえて、投げよう！" },
   },
@@ -193,6 +194,24 @@ export const ja: Strings = {
   standingsAfter: (n: number) => `ラウンド${n}のあとの順位`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "みんなに同じ問題が同時に出ます。正解を、しかも早く：早く答えるほど点数アップ！キーボードなら 1〜4 キーで答えられます。",
+  solomonQuestionOf: (n: number, total: number) => `第${n}問（全${total}問）`,
+  solomonGetReady: "準備して…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total} 人が回答`,
+  solomonLocked: "回答しました！ほかの人を待っています…",
+  solomonRight: "正解！",
+  solomonWrong: "不正解！",
+  solomonStreak: (n: number) => `${n}問連続！`,
+  solomonScoreboard: "ランキング",
+  solomonPodium: "表彰台",
+  solomonQuestions: "問題数",
+  solomonAllQuestions: "すべて",
+  solomonSeconds: "1問の秒数",
+  solomonBestStreak: "最高連続正解",
+  solomonAvgTime: "平均時間",
+  solomonPlace: "順位",
+
   redseaHint: "指でドラッグ（または ← → / A D）でよけよう。↓ で待つ。",
   redseaGo: "走れ！",
   redseaCrossed: "わたった！",

@@ -128,6 +128,7 @@ export const ca: Strings = {
   games: {
     ark: { title: "L'Arca", tagline: "Respon ràpid perquè la teva arca navegui més de pressa i recull més animals que les altres arques." },
     redsea: { title: "Travessar el Mar Roig", tagline: "Corre amb Moisès entre les parets d'aigua i esquiva el que se't creui pel camí." },
+    solomon: { title: "La saviesa de Salomó", tagline: "Tothom rep la mateixa pregunta alhora. Encerta ràpid per pujar a la classificació!" },
     jericho: { title: "Les muralles de Jericó", tagline: "Cada encert és una volta més a la ciutat." },
     david: { title: "David i la fona", tagline: "Apunta, respon i llança!" },
   },
@@ -194,6 +195,24 @@ export const ca: Strings = {
   standingsAfter: (n: number) => `Classificació després de la ronda ${n}`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "Tothom rep la mateixa pregunta al mateix temps. Encerta, i ràpid: com més aviat responguis, més punts! Amb teclat, fes servir les tecles 1 a 4.",
+  solomonQuestionOf: (n: number, total: number) => `Pregunta ${n} de ${total}`,
+  solomonGetReady: "Prepara't…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total} han respost`,
+  solomonLocked: "Resposta enviada! Esperant els altres…",
+  solomonRight: "Correcte!",
+  solomonWrong: "Incorrecte!",
+  solomonStreak: (n: number) => `${n} seguides!`,
+  solomonScoreboard: "Classificació",
+  solomonPodium: "Podi",
+  solomonQuestions: "Preguntes",
+  solomonAllQuestions: "Totes",
+  solomonSeconds: "Segons per pregunta",
+  solomonBestStreak: "Millor ratxa",
+  solomonAvgTime: "Temps mitjà",
+  solomonPlace: "Posició",
+
   redseaHint: "Arrossega el dit (o ← → / A D) per esquivar. Mantén ↓ per esperar.",
   redseaGo: "Corre!",
   redseaCrossed: "Ha creuat!",

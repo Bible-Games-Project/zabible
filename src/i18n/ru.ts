@@ -137,6 +137,7 @@ export const ru: Strings = {
   games: {
     ark: { title: "Ковчег", tagline: "Отвечай быстрее, чтобы твой ковчег плыл быстрее, и собери больше животных, чем другие ковчеги." },
     redsea: { title: "Переход через Красное море", tagline: "Беги с Моисеем между стенами воды и уворачивайся от всего, что пересекает путь." },
+    solomon: { title: "Мудрость Соломона", tagline: "Все получают один и тот же вопрос одновременно. Отвечай верно и быстро, чтобы подняться в рейтинге!" },
     jericho: { title: "Стены Иерихона", tagline: "Каждый верный ответ — ещё один круг вокруг города." },
     david: { title: "Давид и праща", tagline: "Целься, отвечай и бросай!" },
   },
@@ -203,6 +204,24 @@ export const ru: Strings = {
   standingsAfter: (n: number) => `Итоги после раунда ${n}`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "Все получают один и тот же вопрос в одно и то же время. Отвечай верно и быстро: чем раньше, тем больше очков! На клавиатуре — клавиши 1–4.",
+  solomonQuestionOf: (n: number, total: number) => `Вопрос ${n} из ${total}`,
+  solomonGetReady: "Приготовься…",
+  solomonAnswered: (n: number, total: number) => `Ответили: ${n}/${total}`,
+  solomonLocked: "Ответ отправлен! Ждём остальных…",
+  solomonRight: "Верно!",
+  solomonWrong: "Неверно!",
+  solomonStreak: (n: number) => `${n} подряд!`,
+  solomonScoreboard: "Рейтинг",
+  solomonPodium: "Пьедестал",
+  solomonQuestions: "Вопросы",
+  solomonAllQuestions: "Все",
+  solomonSeconds: "Секунд на вопрос",
+  solomonBestStreak: "Лучшая серия",
+  solomonAvgTime: "Среднее время",
+  solomonPlace: "Место",
+
   redseaHint: "Веди пальцем (или ← → / A D), чтобы уворачиваться. Держи ↓, чтобы подождать.",
   redseaGo: "Беги!",
   redseaCrossed: "Перешёл!",

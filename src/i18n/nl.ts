@@ -128,6 +128,7 @@ export const nl: Strings = {
   games: {
     ark: { title: "De Ark", tagline: "Antwoord snel, zodat je ark sneller vaart, en verzamel meer dieren dan de andere arken." },
     redsea: { title: "Door de Rode Zee", tagline: "Ren met Mozes tussen de muren van water en ontwijk alles wat je pad kruist." },
+    solomon: { title: "Salomo's wijsheid", tagline: "Iedereen krijgt tegelijk dezelfde vraag. Antwoord goed en snel om te stijgen in de ranglijst!" },
     jericho: { title: "De muren van Jericho", tagline: "Elk goed antwoord is een extra rondje om de stad." },
     david: { title: "David en de slinger", tagline: "Richten, antwoorden en gooien!" },
   },
@@ -193,6 +194,24 @@ export const nl: Strings = {
   standingsAfter: (n: number) => `Stand na ronde ${n}`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "Iedereen krijgt op hetzelfde moment dezelfde vraag. Antwoord goed, en snel: hoe eerder, hoe meer punten! Op een toetsenbord: toetsen 1 tot 4.",
+  solomonQuestionOf: (n: number, total: number) => `Vraag ${n} van ${total}`,
+  solomonGetReady: "Maak je klaar…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total} hebben geantwoord`,
+  solomonLocked: "Antwoord verstuurd! Wachten op de anderen…",
+  solomonRight: "Goed!",
+  solomonWrong: "Fout!",
+  solomonStreak: (n: number) => `${n} op rij!`,
+  solomonScoreboard: "Ranglijst",
+  solomonPodium: "Podium",
+  solomonQuestions: "Vragen",
+  solomonAllQuestions: "Alle",
+  solomonSeconds: "Seconden per vraag",
+  solomonBestStreak: "Beste reeks",
+  solomonAvgTime: "Gemiddelde tijd",
+  solomonPlace: "Plaats",
+
   redseaHint: "Sleep met je vinger (of ← → / A D) om te ontwijken. Houd ↓ ingedrukt om te wachten.",
   redseaGo: "Ren!",
   redseaCrossed: "Overgestoken!",

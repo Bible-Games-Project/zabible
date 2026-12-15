@@ -132,6 +132,7 @@ export const en = {
   games: {
     ark: { title: "The Ark", tagline: "Answer fast so your ark sails faster, and collect more animals than the other arks." },
     redsea: { title: "Crossing the Red Sea", tagline: "Run between the walls of water with Moses and dodge whatever crosses your path." },
+    solomon: { title: "Solomon's Wisdom", tagline: "Everybody gets the same question at once. Answer right and fast to climb the ranking!" },
     jericho: { title: "The Walls of Jericho", tagline: "Every right answer is one more lap around the city." },
     david: { title: "David's Sling", tagline: "Aim, answer and throw!" },
   },
@@ -197,6 +198,24 @@ export const en = {
   standingsAfter: (n: number) => `Standings after round ${n}`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "Everybody gets the same question at the same time. Answer right, and fast: the quicker you are, the more points! On a keyboard, use keys 1 to 4.",
+  solomonQuestionOf: (n: number, total: number) => `Question ${n} of ${total}`,
+  solomonGetReady: "Get ready…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total} answered`,
+  solomonLocked: "Answer locked! Waiting for the others…",
+  solomonRight: "Right!",
+  solomonWrong: "Wrong!",
+  solomonStreak: (n: number) => `${n} in a row!`,
+  solomonScoreboard: "Scoreboard",
+  solomonPodium: "Podium",
+  solomonQuestions: "Questions",
+  solomonAllQuestions: "All",
+  solomonSeconds: "Seconds per question",
+  solomonBestStreak: "Best streak",
+  solomonAvgTime: "Average time",
+  solomonPlace: "Place",
+
   redseaHint: "Drag your finger (or ← → / A D) to dodge. Hold ↓ to wait.",
   redseaGo: "Run!",
   redseaCrossed: "Crossed!",

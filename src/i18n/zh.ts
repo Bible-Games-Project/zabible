@@ -128,6 +128,7 @@ export const zh: Strings = {
   games: {
     ark: { title: "方舟", tagline: "答得越快，你的方舟就开得越快，收集比其他方舟更多的动物吧！" },
     redsea: { title: "过红海", tagline: "和摩西一起在水墙之间奔跑，躲开横穿道路的一切！" },
+    solomon: { title: "所罗门的智慧", tagline: "所有人同时收到同一道题。答得又对又快，排名就会上升！" },
     jericho: { title: "耶利哥的城墙", tagline: "每答对一题，就绕城多走一圈。" },
     david: { title: "大卫与弹弓", tagline: "瞄准、答题、发射！" },
   },
@@ -193,6 +194,24 @@ export const zh: Strings = {
   standingsAfter: (n: number) => `第 ${n} 轮后的排名`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "所有人在同一时间收到同一道题。答对，而且要快：越早答对，得分越多！用键盘时可按 1 到 4 键。",
+  solomonQuestionOf: (n: number, total: number) => `第 ${n} 题，共 ${total} 题`,
+  solomonGetReady: "准备好…",
+  solomonAnswered: (n: number, total: number) => `已作答 ${n}/${total}`,
+  solomonLocked: "答案已提交！等待其他人…",
+  solomonRight: "答对了！",
+  solomonWrong: "答错了！",
+  solomonStreak: (n: number) => `连对 ${n} 题！`,
+  solomonScoreboard: "排行榜",
+  solomonPodium: "领奖台",
+  solomonQuestions: "题目数",
+  solomonAllQuestions: "全部",
+  solomonSeconds: "每题秒数",
+  solomonBestStreak: "最长连对",
+  solomonAvgTime: "平均用时",
+  solomonPlace: "名次",
+
   redseaHint: "拖动手指（或 ← → / A D）来躲避。按住 ↓ 停下等待。",
   redseaGo: "跑！",
   redseaCrossed: "已过海！",

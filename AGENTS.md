@@ -217,6 +217,16 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `POINTS_PER_RIGHT` + `placePoints` for the race place; the maintainer wants NO two
   players level, so a tie drops the worse race place by 1 point. The sea walls show
   bubbles, not fish (the fish silhouettes looked ugly to the maintainer).
+- Solomon's Wisdom (`src/games/solomon/`, solo only for now) is the classic quiz show the
+  maintainer asked for ("like Kahoot"), so it is the one exception to the quiz/play phases rule:
+  everybody gets the same question at once (shown alone for `READ_SECONDS`, then the answers),
+  a right answer scores `answerPoints` (1000 → 500 with time, + streak bonus), the question
+  ends when time is up or everybody answered, then who chose what (vote counts on the buttons),
+  the scoreboard (top 5 + you) and at the end a podium with the Red Sea cheering children.
+  Keys 1–4 answer. Card options (`zabible.solomon.options`): number of questions (0 = whole set,
+  capped at the set size) and seconds per question. Test mode answers right after 1 s.
+  Cover `solomon.webp`: made with OpenAI image edits using `moses.webp` as the style reference
+  (call it with `bun`: Node's fetch ignores the sandbox proxy, and there is no curl).
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped

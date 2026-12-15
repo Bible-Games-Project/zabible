@@ -120,6 +120,27 @@ export function setRedSeaOptions(o: Partial<RedSeaOptions>) {
   write(KEY_REDSEA, { ...redSeaOptions(), ...o });
 }
 
+const KEY_SOLOMON = "zabible.solomon.options";
+
+export interface SolomonOptions {
+  /** How many questions the game asks; 0 = every question of the set. */
+  questions: number;
+  /** Seconds to answer each one. */
+  seconds: number;
+}
+const SOLOMON_DEFAULT: SolomonOptions = { questions: 10, seconds: 20 };
+
+export function solomonOptions(): SolomonOptions {
+  const o = { ...SOLOMON_DEFAULT, ...read<Partial<SolomonOptions>>(KEY_SOLOMON, {}) };
+  if (!(o.questions >= 0 && o.questions <= 200)) o.questions = SOLOMON_DEFAULT.questions;
+  if (!(o.seconds >= 5 && o.seconds <= 120)) o.seconds = SOLOMON_DEFAULT.seconds;
+  return o;
+}
+
+export function setSolomonOptions(o: Partial<SolomonOptions>) {
+  write(KEY_SOLOMON, { ...solomonOptions(), ...o });
+}
+
 export function setSoloRivals(n: number) {
   write(KEY_RIVALS, Math.max(1, Math.min(MAX_SOLO_RIVALS, Math.round(n))));
 }

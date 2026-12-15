@@ -128,6 +128,7 @@ export const it: Strings = {
   games: {
     ark: { title: "L'Arca", tagline: "Rispondi veloce perché la tua arca navighi più in fretta, e raccogli più animali delle altre arche." },
     redsea: { title: "Attraversare il Mar Rosso", tagline: "Corri con Mosè tra le pareti d'acqua e schiva tutto ciò che ti attraversa la strada." },
+    solomon: { title: "La saggezza di Salomone", tagline: "Tutti ricevono la stessa domanda insieme. Rispondi giusto e veloce per salire in classifica!" },
     jericho: { title: "Le mura di Gerico", tagline: "Ogni risposta giusta è un giro in più intorno alla città." },
     david: { title: "Davide e la fionda", tagline: "Mira, rispondi e lancia!" },
   },
@@ -193,6 +194,24 @@ export const it: Strings = {
   standingsAfter: (n: number) => `Classifica dopo il round ${n}`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "Tutti ricevono la stessa domanda nello stesso momento. Rispondi giusto, e in fretta: prima rispondi, più punti fai! Con la tastiera usa i tasti da 1 a 4.",
+  solomonQuestionOf: (n: number, total: number) => `Domanda ${n} di ${total}`,
+  solomonGetReady: "Preparati…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total} hanno risposto`,
+  solomonLocked: "Risposta inviata! Si aspettano gli altri…",
+  solomonRight: "Giusto!",
+  solomonWrong: "Sbagliato!",
+  solomonStreak: (n: number) => `${n} di fila!`,
+  solomonScoreboard: "Classifica",
+  solomonPodium: "Podio",
+  solomonQuestions: "Domande",
+  solomonAllQuestions: "Tutte",
+  solomonSeconds: "Secondi per domanda",
+  solomonBestStreak: "Serie migliore",
+  solomonAvgTime: "Tempo medio",
+  solomonPlace: "Posizione",
+
   redseaHint: "Trascina il dito (o ← → / A D) per schivare. Tieni premuto ↓ per aspettare.",
   redseaGo: "Corri!",
   redseaCrossed: "Arrivato!",

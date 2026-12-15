@@ -4,6 +4,8 @@ import { startArk } from "./ark/ark";
 import { startRedSea } from "./redsea/redsea";
 import { redSeaOptionsPanel } from "./redsea/options";
 import { MOSES_IMG } from "./redsea/runners";
+import { solomonOptionsPanel } from "./solomon/options";
+import { SOLOMON_IMG, startSolomon } from "./solomon/solomon";
 import type { GameDef } from "./types";
 
 const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`;
@@ -27,6 +29,7 @@ function game(id: GameId, rest: Omit<GameDef, "id" | "title" | "tagline">): Game
 export const GAMES: GameDef[] = [
   game("ark", { cover: ARK_IMG, color: "#5bc0f8", ready: true, live: true, start: startArk }),
   game("redsea", { cover: MOSES_IMG, color: "#f6c177", ready: true, start: startRedSea, options: redSeaOptionsPanel }),
+  game("solomon", { cover: SOLOMON_IMG, color: "#c7a6f2", ready: true, start: startSolomon, options: solomonOptionsPanel }),
   game("jericho", { cover: img("animals/horse.webp"), color: "#f7b955", ready: false }),
   game("david", { cover: img("animals/sheep.webp"), color: "#7ed491", ready: false }),
 ];

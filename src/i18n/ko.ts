@@ -128,6 +128,7 @@ export const ko: Strings = {
   games: {
     ark: { title: "방주", tagline: "빨리 맞힐수록 방주가 더 빨리 나아가요. 다른 방주보다 동물을 더 많이 모아요!" },
     redsea: { title: "홍해를 건너라", tagline: "모세와 함께 물벽 사이를 달리며 길을 가로지르는 것들을 피하세요." },
+    solomon: { title: "솔로몬의 지혜", tagline: "모두가 같은 문제를 동시에 받아요. 빠르고 정확하게 답해서 순위를 올려 보세요!" },
     jericho: { title: "여리고 성벽", tagline: "하나 맞힐 때마다 성을 한 바퀴 더 돌아요." },
     david: { title: "다윗과 물매", tagline: "겨누고, 맞히고, 던져요!" },
   },
@@ -193,6 +194,24 @@ export const ko: Strings = {
   standingsAfter: (n: number) => `${n}라운드 후 순위`,
 
   // Crossing the Red Sea
+  // Solomon's Wisdom
+  solomonIntro: "모두가 같은 시간에 같은 문제를 받아요. 정답을, 그것도 빨리: 빨리 맞힐수록 점수가 더 많아요! 키보드에서는 1~4 키를 쓰세요.",
+  solomonQuestionOf: (n: number, total: number) => `${n}번 문제 / ${total}`,
+  solomonGetReady: "준비하세요…",
+  solomonAnswered: (n: number, total: number) => `${n}/${total}명 답함`,
+  solomonLocked: "답을 보냈어요! 다른 사람을 기다리는 중…",
+  solomonRight: "정답!",
+  solomonWrong: "오답!",
+  solomonStreak: (n: number) => `${n}개 연속!`,
+  solomonScoreboard: "순위표",
+  solomonPodium: "시상대",
+  solomonQuestions: "문제 수",
+  solomonAllQuestions: "전부",
+  solomonSeconds: "문제당 초",
+  solomonBestStreak: "최고 연속 정답",
+  solomonAvgTime: "평균 시간",
+  solomonPlace: "순위",
+
   redseaHint: "손가락으로 끌어서(또는 ← → / A D) 피하세요. ↓를 누르고 있으면 기다려요.",
   redseaGo: "달려!",
   redseaCrossed: "건넜다!",
