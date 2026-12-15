@@ -196,11 +196,33 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
     /** Turtles chewing somebody, until this race time. */
     const chewing = new Map<Obstacle, number>();
 
+    /** Canvas pixels per CSS pixel. */
+    let dpr = 1;
+    /**
+     * Little pictures drawn once and then stamped with one drawImage: shadows, progress dots and runner bodies
+     * already shrunk to their size on screen. With 99 rivals this keeps a frame cheap; they look the same.
+     */
+    const stamps = new Map<unknown, HTMLCanvasElement>();
+    function stamp(key: unknown, w: number, h: number, paint: (g: CanvasRenderingContext2D) => void) {
+      let c = stamps.get(key);
+      if (!c) {
+        c = document.createElement("canvas");
+        c.width = Math.max(1, Math.ceil(w * dpr));
+        c.height = Math.max(1, Math.ceil(h * dpr));
+        const g = c.getContext("2d")!;
+        g.scale(dpr, dpr);
+        paint(g);
+        stamps.set(key, c);
+      }
+      return c;
+    }
+
     function resize() {
       const rect = canvas.getBoundingClientRect();
       W = rect.width;
       H = rect.height;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      stamps.clear();
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -537,7 +559,11 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       g.addColorStop(Math.min(0.99, (left0 + PATH_W * s) / W + 0.02), "#2f86d6");
       g.addColorStop(1, "#164f97");
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      // only the sides: the sand covers the middle (its wavy edge moves at most 8 units either way)
+      const inL = Math.max(0, Math.min(W, Math.ceil(sx(9))));
+      const inR = Math.max(inL, Math.min(W, Math.floor(sx(PATH_W - 9))));
+      ctx.fillRect(0, 0, inL, H);
+      ctx.fillRect(inR, 0, W - inR, H);
       // bubbles rising inside the walls of water, and soft light ripples
       const y0 = camY - (H * 0.3) / s - 200;
       const y1 = camY + (H * 0.72) / s + 200;
@@ -649,19 +675,39 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       }
     }
 
-    function drawSprite(img: HTMLImageElement, x: number, y: number, size: number, flip = 1, rot = 0, alpha = 1) {
+    function drawSprite(img: HTMLImageElement, x: number, y: number, size: number, flip = 1, rot = 0, alpha = 1, shrunk = false) {
       if (!img.complete || !img.naturalWidth) return;
       const w = size;
       const hh = (size * img.naturalHeight) / img.naturalWidth;
+      // a body always drawn at the same size: shrink it once (smoothly) instead of every frame
+      const src = shrunk
+        ? stamp(img, w, hh, (g) => {
+            g.imageSmoothingQuality = "high";
+            g.drawImage(img, 0, 0, w, hh);
+          })
+        : img;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
       ctx.rotate(rot);
       ctx.scale(flip, 1);
-      ctx.drawImage(img, -w / 2, -hh, w, hh);
+      ctx.drawImage(src, -w / 2, -hh, w, hh);
       ctx.restore();
     }
 
+    /** A runner shadow: one stamp, shrunk while they are in the air. */
+    function runnerShadow(x: number, y: number, k: number) {
+      const r = RUNNER_R * 1.1 * s;
+      const c = stamp("shadow", r * 2 + 2, r * 0.7 + 2, (g) => {
+        g.fillStyle = "rgba(90,60,20,0.22)";
+        g.beginPath();
+        g.ellipse(r + 1, r * 0.35 + 1, r, r * 0.35, 0, 0, Math.PI * 2);
+        g.fill();
+      });
+      const w = (r * 2 + 2) * k;
+      const hh = (r * 0.7 + 2) * k;
+      ctx.drawImage(c, x - w / 2, y - hh / 2, w, hh);
+    }
     function shadow(x: number, y: number, r: number, a = 0.18) {
       ctx.fillStyle = `rgba(90,60,20,${a})`;
       ctx.beginPath();
@@ -783,16 +829,24 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       ctx.beginPath();
       ctx.arc(x, top, 9, 0, Math.PI * 2);
       ctx.fill();
-      for (const r of [...runners].sort((a, b) => Number(a.isMe) - Number(b.isMe))) {
-        const y = bottom - (bottom - top) * Math.min(1, r.y / TRACK);
-        ctx.fillStyle = r.css;
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = crowd && !r.isMe ? 1.2 : 2.5;
-        ctx.beginPath();
-        ctx.arc(x, y, r.isMe ? 9 : crowd ? 4 : 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
+      // everybody else first, you on top
+      for (const r of runners) if (!r.isMe) progressDot(r, x, bottom - (bottom - top) * Math.min(1, r.y / TRACK));
+      progressDot(me, x, bottom - (bottom - top) * Math.min(1, me.y / TRACK));
+    }
+    function progressDot(r: Runner, x: number, y: number) {
+      const rad = r.isMe ? 9 : crowd ? 4 : 6;
+      const lw = crowd && !r.isMe ? 1.2 : 2.5;
+      const half = rad + lw;
+      const c = stamp(`dot|${r.css}|${rad}|${lw}`, half * 2, half * 2, (g) => {
+        g.fillStyle = r.css;
+        g.strokeStyle = "#fff";
+        g.lineWidth = lw;
+        g.beginPath();
+        g.arc(half, half, rad, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      });
+      ctx.drawImage(c, x - half, y - half, half * 2, half * 2);
     }
 
     /** Quicksand: a sunken patch of darker sand slowly swirling. */
@@ -1054,11 +1108,11 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
               ctx.ellipse(x, y, RUNNER_R * 1.9 * s, RUNNER_R * 0.75 * s, 0, 0, Math.PI * 2);
               ctx.fill();
             }
-            if (!hidden) shadow(x, y, RUNNER_R * 1.1 * s * (1 - air / (60 * s)), 0.22);
+            if (!hidden) runnerShadow(x, y, 1 - air / (60 * s));
             if (r.turbo > 0) drawTurbo(x, y - air, now);
             if (cheering(r)) drawCheer(r, x, y, now);
             else if (r.stun > 0 && r.hit) drawHitRunner(r, x, y, now);
-            else drawRunner(r, x, y - air, now, r.safe > 0 && Math.floor(now * 12) % 2 ? 0.45 : 1);
+            else drawRunner(r, x, y - air, now, r.safe > 0 && Math.floor(now * 12) % 2 ? 0.45 : 1, true);
             if (r.hit === "ink" || r.inked > 0) drawInkOn(x, y - air);
             if (r.reversed > 0) badge(x, y - air);
             ctx.globalAlpha = 1;
@@ -1211,58 +1265,82 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       ctx.restore();
     }
 
+    /** Stride poses: the legs are the same for every runner (same skin and shoes), so each pose is a stamp. */
+    const POSES = 32;
     /**
      * A runner seen from behind: the body bobs (highest between steps) and sways towards the
      * foot on the ground, while the legs take turns: the foot kicking back shows its sole.
-     * In the air (a jump) both feet are tucked up.
+     * In the air (a jump) both feet are tucked up. `stamped`: plain running, drawn from stamps
+     * (a hit runner is stretched and squashed, so it is painted from the full-size picture).
      */
-    function drawRunner(r: Runner, x: number, y: number, now: number, alpha: number) {
+    function drawRunner(r: Runner, x: number, y: number, now: number, alpha: number, stamped = false) {
       const size = RUNNER_R * 2.9 * s;
       const k = size / 92; // screen pixels per pixel of the 92×160 sprite
-      const amp = r.stun > 0 || r.jump > 0 ? 0 : Math.min(1, r.pace / 50);
-      const sn = Math.sin(r.stride);
-      const bx = x + amp * sn * 1.6 * k;
-      const by = y - amp * (1 - Math.abs(sn)) * 6 * k;
-      const lean = r.jump > 0 ? 0 : amp * sn * 0.07 + (r.vx / SIDE_SPEED) * 0.12;
-      const lifts = r.jump > 0 ? [0.75, 0.75] : [0, 1].map((i) => (amp * Math.max(0, (i ? -sn : sn) + 0.2)) / 1.2);
-      const leg = (i: number) => {
-        const lift = lifts[i];
-        const hipX = bx + (i ? 8 : -8) * k;
-        const hipY = by - 36 * k;
-        const footX = hipX + (i ? -1 : 1) * lift * 3 * k;
-        const fw = (13 + lift * 4) * k;
-        const fh = (9 + lift * 12) * k;
-        const footTop = y - 4 * k - lift * 22 * k - fh;
-        if (footTop > hipY) {
-          ctx.fillStyle = SKIN;
-          ctx.beginPath();
-          ctx.moveTo(hipX - 5 * k, hipY);
-          ctx.lineTo(hipX + 5 * k, hipY);
-          ctx.lineTo(footX + 4.5 * k, footTop + 2 * k);
-          ctx.lineTo(footX - 4.5 * k, footTop + 2 * k);
-          ctx.fill();
+      const jumping = r.jump > 0;
+      const amp = r.stun > 0 || jumping ? 0 : Math.round(Math.min(1, r.pace / 50) * 8) / 8;
+      const pose = Math.round((r.stride / (Math.PI * 2)) * POSES) % POSES;
+      const sn = Math.sin((pose / POSES) * Math.PI * 2);
+      const ox = amp * sn * 1.6; // body offset, in sprite pixels
+      const oy = -amp * (1 - Math.abs(sn)) * 6;
+      const lean = jumping ? 0 : amp * sn * 0.07 + (r.vx / SIDE_SPEED) * 0.12;
+      const lifts = jumping ? [0.75, 0.75] : [0, 1].map((i) => (amp * Math.max(0, (i ? -sn : sn) + 0.2)) / 1.2);
+      const legs = (front: boolean) => {
+        // the stamp: 48×52 sprite pixels, with the feet at (24, 50)
+        const paint = (g: CanvasRenderingContext2D) => {
+          for (const i of [0, 1]) if (lifts[i] > 0.4 === front) paintLeg(g, i, lifts[i], ox, oy);
+        };
+        if (!stamped) {
+          ctx.translate(x, y);
+          ctx.scale(k, k);
+          paint(ctx);
+          return;
         }
-        ctx.fillStyle = SHOE;
-        ctx.beginPath();
-        ctx.roundRect(footX - fw / 2, footTop, fw, fh, Math.min(fw, fh) / 2);
-        ctx.fill();
-        if (lift > 0.35) {
-          // the sole, kicking back towards you
-          ctx.fillStyle = SOLE;
-          ctx.beginPath();
-          ctx.roundRect(footX - fw / 2 + 2.5 * k, footTop + 2.5 * k, fw - 5 * k, fh - 5 * k, Math.min(fw, fh) / 2 - 2.5 * k);
-          ctx.fill();
-        }
+        const key = `legs|${front}|${jumping ? "jump" : pose + "|" + amp}`;
+        const c = stamp(key, 48 * k, 52 * k, (g) => {
+          g.scale(k, k);
+          g.translate(24, 50);
+          paint(g);
+        });
+        ctx.drawImage(c, x - 24 * k, y - 50 * k, 48 * k, 52 * k);
       };
       ctx.save();
       ctx.globalAlpha = alpha;
-      for (const i of [0, 1]) if (lifts[i] <= 0.4) leg(i);
+      legs(false);
       ctx.restore();
-      drawSprite(r.body, bx, by, size, 1, lean, alpha);
+      drawSprite(r.body, x + ox * k, y + oy * k, size, 1, lean, alpha, stamped);
       ctx.save();
       ctx.globalAlpha = alpha;
-      for (const i of [0, 1]) if (lifts[i] > 0.4) leg(i);
+      legs(true);
       ctx.restore();
+    }
+    /** One leg in sprite pixels, the feet at (0, 0) and the body moved by (ox, oy). */
+    function paintLeg(g: CanvasRenderingContext2D, i: number, lift: number, ox: number, oy: number) {
+      const hipX = ox + (i ? 8 : -8);
+      const hipY = oy - 36;
+      const footX = hipX + (i ? -1 : 1) * lift * 3;
+      const fw = 13 + lift * 4;
+      const fh = 9 + lift * 12;
+      const footTop = -4 - lift * 22 - fh;
+      if (footTop > hipY) {
+        g.fillStyle = SKIN;
+        g.beginPath();
+        g.moveTo(hipX - 5, hipY);
+        g.lineTo(hipX + 5, hipY);
+        g.lineTo(footX + 4.5, footTop + 2);
+        g.lineTo(footX - 4.5, footTop + 2);
+        g.fill();
+      }
+      g.fillStyle = SHOE;
+      g.beginPath();
+      g.roundRect(footX - fw / 2, footTop, fw, fh, Math.min(fw, fh) / 2);
+      g.fill();
+      if (lift > 0.35) {
+        // the sole, kicking back towards you
+        g.fillStyle = SOLE;
+        g.beginPath();
+        g.roundRect(footX - fw / 2 + 2.5, footTop + 2.5, fw - 5, fh - 5, Math.min(fw, fh) / 2 - 2.5);
+        g.fill();
+      }
     }
 
     function draw(now: number) {

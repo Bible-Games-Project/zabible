@@ -200,6 +200,13 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   recoloured per `COLORS` like the arks; `moses.webp` is the game card. The race draws
   `runner-body-*.webp` (same sprite with legs/feet cut off under the hem) and paints the legs
   in code (`drawRunner`: stride phase from real speed, bob, lean, sand puffs).
+  Performance with up to 99 rivals: ordinary running runners are drawn from `stamp()`s
+  (small canvases made once per layout): the body pre-shrunk to its screen size, the legs as
+  one of `POSES` stride poses shared by everybody, the shadow, the progress dots; hit runners
+  (stretched/squashed) still paint from the full picture. The water gradient only fills the
+  sides (the sand covers the middle). Measured in headless with 99 rivals: ~115 → ~60 ms of
+  canvas work per frame, same look. To measure, time `draw()` in the page and flush through a
+  1×1 helper canvas — `getImageData` on the game canvas switches it to software and lies.
   Options on the game card (`GameDef.options`, `redsea/options.ts`, saved in
   `zabible.redsea.options`): length in metres or minutes (minutes → metres at
   `METRES_PER_MINUTE`, a rough average including quizzes; track = metres ×
