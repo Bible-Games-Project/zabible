@@ -56,6 +56,8 @@ const SAND_DARK = "rgba(196,150,80,0.35)";
 const SKIN = "#f5aa63";
 const SHOE = "#6e4931";
 const SOLE = "#9a6a45";
+/** Squashed by a boulder: share of the stun when you swap from in front of the rock to past it (while invisible). */
+const SQUASH_SWAP = 0.4;
 const CONFETTI = ["#ef4d5a", "#3d8bff", "#ffd23f", "#2fb760", "#9b59f6", "#ff8a1f", "#ffffff"];
 /** What each obstacle looks like (water jets and quicksand are drawn in code). */
 const SPRITE: Partial<Record<Obstacle["kind"], string>> = {
@@ -181,6 +183,8 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       r.hit = null;
       r.stun = r.safe = r.knock = r.reversed = r.inked = r.turbo = r.jump = 0;
       r.spitFrom = null;
+      if (r.squashTo !== null) r.y = r.squashTo;
+      r.squashTo = null;
       if (r.place !== null) Object.assign(r, shoreSpot(r.place, TRACK));
     }
     /** Little clouds of sand where feet land, confetti, and the words that pop up when you are hit. */
@@ -366,6 +370,10 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       r.jump = Math.max(0, r.jump - dt);
       if (r.stun > 0) {
         r.stun -= dt;
+        if (r.squashTo !== null && (r.stun <= r.stunMax * (1 - SQUASH_SWAP) || r.stun <= 0)) {
+          r.y = r.squashTo;
+          r.squashTo = null;
+        }
         if (r.stun <= 0) {
           r.stun = 0;
           r.hit = null;
@@ -481,8 +489,8 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           r.y = o.y;
           break;
         case "squash":
-          // the rock rolls over you: you lie flat just past it, not in front of it
-          r.y = Math.max(r.y, o.y + o.r + 16);
+          // the rock rolls over you: you fade out and fade in again lying flat just past it
+          r.squashTo = Math.max(r.y, o.y + o.r + 16);
           break;
       }
       if (r.isMe) {
@@ -848,6 +856,15 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       drawSprite(redseaSprite("octopus"), x, y + 10 * s + Math.sin(now * 3 + o.y) * 3 * s, 64 * s * puff, p.dir, p.dir * 0.12);
     }
 
+    /** Squashed: fades out where the rock caught you, then back in just past it. */
+    function squashFade(r: Runner) {
+      if (r.hit !== "squash" || r.stun <= 0) return 1;
+      const u = 1 - r.stun / r.stunMax;
+      if (u < 0.12) return 1;
+      if (u < SQUASH_SWAP) return 1 - (u - 0.12) / (SQUASH_SWAP - 0.12);
+      return Math.min(1, (u - SQUASH_SWAP) / 0.25);
+    }
+
     /** A runner hit by something: how it shows depends on what hit them. */
     function drawHitRunner(r: Runner, x: number, y: number, now: number) {
       const u = r.stunMax > 0 ? 1 - r.stun / r.stunMax : 1;
@@ -1027,6 +1044,9 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
             const x = sx(r.x);
             const y = sy(r.y);
             const hidden = r.hit === "eaten" && r.stun > 0;
+            const fade = squashFade(r);
+            if (fade <= 0) return;
+            ctx.globalAlpha = fade;
             const air = r.jump > 0 ? Math.sin((1 - r.jump / JUMP_TIME) * Math.PI) * 34 * s : 0;
             if (r.isMe && !hidden) {
               ctx.fillStyle = "rgba(255,255,255,0.55)";
@@ -1041,8 +1061,17 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
             else drawRunner(r, x, y - air, now, r.safe > 0 && Math.floor(now * 12) % 2 ? 0.45 : 1);
             if (r.hit === "ink" || r.inked > 0) drawInkOn(x, y - air);
             if (r.reversed > 0) badge(x, y - air);
+            ctx.globalAlpha = 1;
             if (hidden) return;
-            if (!crowd || r.isMe || leaders.has(r)) tags.push({ me: r.isMe, draw: () => nameTag(r, x, y - air) });
+            if (!crowd || r.isMe || leaders.has(r))
+              tags.push({
+                me: r.isMe,
+                draw: () => {
+                  ctx.globalAlpha = fade;
+                  nameTag(r, x, y - air);
+                  ctx.globalAlpha = 1;
+                },
+              });
           },
         });
       }

@@ -52,6 +52,8 @@ export interface Runner {
   knock: number;
   /** Eaten by a turtle: where it was, to fly out of its mouth. */
   spitFrom: { x: number; y: number } | null;
+  /** Squashed by a boulder: where you reappear, just past it (you fade out, then in there). */
+  squashTo: number | null;
   /** Seconds left with left/right swapped (jellyfish) and with ink in your eyes (octopus). */
   reversed: number;
   inked: number;
@@ -101,6 +103,7 @@ function makeRunner(name: string, colorIndex: number, isMe: boolean, skill: numb
     safe: 0,
     knock: 0,
     spitFrom: null,
+    squashTo: null,
     reversed: 0,
     inked: 0,
     finishedAt: null,

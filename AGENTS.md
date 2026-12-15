@@ -163,8 +163,8 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   now `drawArks` (sailDraw.ts) draws them side-on, half under water like the animals, flipping
   left/right with the heading and depth-sorted by y.
 - The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, 640px so it stays
-  sharp on 3x phones; a 376px version looked blurry). It is ORANGE, the complement of the blue
-  sky, from the maintainer's flat-colour drawing (Dec 2026); we darkened the beak to red-orange
+  sharp on 3x phones; a 376px version looked blurry). It is the orange of the game's buttons (`--primary` #ff8a3d, `--primary-d` for the shaded side;
+  the maintainer asked for that), from the maintainer's flat-colour drawing (Dec 2026); we darkened the beak to red-orange
   and gave the yellow cross a dark outline so both read on the orange (the maintainer asked for
   that on the earlier version). The drawing came back from the chat as a JPEG on black, so it
   was cut out by keying the black, removing off-palette edge pixels (old transparency
@@ -189,7 +189,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   bonuses instead (`bonusesFor`: every 2 right = turbo/jump, kept up to `MAX_BONUS`), shown
   as big buttons (jump bottom-left = Q, turbo bottom-right = E — the maintainer chose Q/E) and in a panel saying how
   to use them. Every obstacle has its OWN penalty (`HIT_OF`/`HITS` in rules.ts, drawn in
-  `drawHitRunner`): crab pinch, boulder squash (you lie flat just PAST the rock, as if it rolled over you — the maintainer's wish), fish slap, water jet washes you back, turtle
+  `drawHitRunner`): crab pinch, boulder squash (you lie flat, fade out and fade back in just PAST the rock via `squashTo`, as if it rolled over you — the maintainer wanted it past the rock but NOT teleported), fish slap, water jet washes you back, turtle
   (sits still, opens its mouth as the warning, snaps) eats you and spits you out behind it,
   jellyfish reverses left/right, octopus (in the wall) squirts ink over your screen,
   quicksand pulls you in and sinks you, seaweed only slows. Keep them different when adding
