@@ -144,3 +144,24 @@ export function setSolomonOptions(o: Partial<SolomonOptions>) {
 export function setSoloRivals(n: number) {
   write(KEY_RIVALS, Math.max(1, Math.min(MAX_SOLO_RIVALS, Math.round(n))));
 }
+
+const KEY_DRAW = "zabible.draw.options";
+
+export interface DrawOptions {
+  /** Rounds: everybody draws once and guesses once in each. */
+  rounds: number;
+  /** Seconds to draw. */
+  seconds: number;
+}
+const DRAW_DEFAULT: DrawOptions = { rounds: 3, seconds: 90 };
+
+export function drawOptions(): DrawOptions {
+  const o = { ...DRAW_DEFAULT, ...read<Partial<DrawOptions>>(KEY_DRAW, {}) };
+  if (!(o.rounds >= 1 && o.rounds <= 10)) o.rounds = DRAW_DEFAULT.rounds;
+  if (!(o.seconds >= 30 && o.seconds <= 300)) o.seconds = DRAW_DEFAULT.seconds;
+  return o;
+}
+
+export function setDrawOptions(o: Partial<DrawOptions>) {
+  write(KEY_DRAW, { ...drawOptions(), ...o });
+}

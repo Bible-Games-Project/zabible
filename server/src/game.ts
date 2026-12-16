@@ -46,8 +46,14 @@ export interface GameLogic {
   /** The phase's time ran out. */
   advance(): void;
   playerMsg(p: Player, msg: ClientMsg): void;
-  /** Somebody (re)connected: send what the current phase needs beyond the state (the sea, the race…). */
-  connected(ws: WebSocket): void;
+  /** Somebody (re)connected (a player, or a host when p is missing): send what the current phase needs beyond the state (the sea, the race…). */
+  connected(ws: WebSocket, p?: Player): void;
+  /** Host messages the room doesn't handle itself. */
+  hostMsg?(msg: ClientMsg): void;
+  /** People needed to start (default 1). */
+  readonly minPlayers?: number;
+  /** The game has no bots (the host can't add them). */
+  readonly noBots?: boolean;
   /** This game's fields for a player in the state. */
   info(p: Player, over: boolean): Partial<PlayerInfo>;
   /** This game's fields in the state. */

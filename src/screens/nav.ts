@@ -15,6 +15,8 @@ export type Route =
   | { name: "album" }
   | { name: "join"; code?: string; error?: string }
   | { name: "hostCreate"; set: QuestionSet; game: GameDef }
+  /** A party game's page: how to play, its choices, create a room. */
+  | { name: "party"; game: GameDef }
   | { name: "live"; session: LiveSession };
 
 type Navigate = (route: Route) => void;

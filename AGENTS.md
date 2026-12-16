@@ -127,9 +127,13 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   register it in `src/games/registry.ts`. Results go through the shared results screen.
 - Sets, the animal album and best scores are kept in `localStorage` only (keys
   `zabible.*`). Sharing encodes the whole set in the URL hash (`#set=…`), no server.
-- Home: "Join a room" is the main button; "Play solo" and "My sets" open the same hub
-  (`src/screens/library.ts`, tabs My sets / Discover / Create). In solo mode the game
-  picker hides "Create room".
+- Home is a party-games portal (Dec 2026: the maintainer wants ZaBible to be a site of Bible
+  party games for churches and communities): the big "Join a room" button, then a "Games"
+  grid with one "Quiz games" card (Create room / Play solo open the hub
+  `src/screens/library.ts`; in solo mode the game picker hides "Create room") and one card
+  per `PARTY_GAMES` entry in `registry.ts` (`party: true`, no question set). A party
+  card opens `src/screens/party.ts` (how to play, options, Create room with an empty set).
+  "Who Am I?" (`whoami`, `ready: false`) is a planned party game shown as Coming soon.
 - Discover + AI sets live in the same Worker: `Library` Durable Object
   (`server/src/library.ts`, SQLite) and `server/src/ai.ts`. The maintainer wants AI sets
   free for now (paid maybe later as a user premium plan), so `ask()` goes down a chain:
@@ -268,3 +272,14 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
 - Red Sea difficulty (Dec 2026): the maintainer found it too easy. Rows are closer, many rows
   have a second obstacle just behind, warnings are shorter, sidestep is slower, holding ↓
   still creeps forward (`BRAKE`), and hits cost more. Tune in `rules.ts`.
+- Draw the Word (`draw`, a party game in the drawing-telephone genre; the maintainer plans
+  more modes later). Every round each phone draws a scene, then each drawing goes to one
+  other person at random (`assign()` in `server/src/draw.ts`, never your own), who picks it
+  from 3 scenes; a right guess scores for both. Anti-cheat by design: phones never get the
+  right scene of someone else's drawing, scoring is on the server, and the host's gallery
+  shows every drawing with its artist and a Cancel button (`dvoid`: the artist loses those
+  points) for drawings with letters or numbers; `next` skips the gallery. Drawings are vector
+  strokes (`src/games/draw/rules.ts`, `cleanDrawing` validates them on the server; room
+  messages may be up to 160 kB). Scenes are the i18n `drawScenes` list (`[text, reference]`,
+  same count and order in every language) of the host's language, sent in the room opts.
+  No bots: `GameLogic.minPlayers`/`noBots` (the lobby disables Start below 2 players).

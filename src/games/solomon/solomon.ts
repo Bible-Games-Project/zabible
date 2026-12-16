@@ -20,12 +20,12 @@ export interface BoardEntry extends PanelPlayer {
 }
 
 /** Between questions: the top ones and you (already in order), with what each won now and how the places moved. */
-export function scoreboardView(order: BoardEntry[], after: number, total: number, limit: number, hint: boolean): HTMLElement {
+export function scoreboardView(order: BoardEntry[], after: number, total: number, limit: number, hint: boolean, subtitle?: string): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
     h("h2", null, t.solomonScoreboard),
-    h("p", { class: "sol-after" }, t.solomonQuestionOf(after, total)),
+    h("p", { class: "sol-after" }, subtitle ?? t.solomonQuestionOf(after, total)),
     h(
       "div",
       { class: "panel-rows" },

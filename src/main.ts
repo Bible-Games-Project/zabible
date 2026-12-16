@@ -13,6 +13,7 @@ import { type Route, go, setNavigator } from "./screens/nav";
 import { pickGameScreen } from "./screens/pickGame";
 import { resultsScreen } from "./screens/results";
 import { hostCreateScreen, joinScreen } from "./screens/live";
+import { partyScreen } from "./screens/party";
 import { startLive } from "./screens/liveRoom";
 import { clearSession, loadSession } from "./net/rooms";
 import { modal, h } from "./ui/dom";
@@ -44,6 +45,8 @@ function render(route: Route) {
       return app.append(resultsScreen(route.set, route.game, route.result));
     case "join":
       return app.append(joinScreen(route.code, route.error));
+    case "party":
+      return app.append(partyScreen(route.game));
     case "hostCreate":
       return app.append(hostCreateScreen(route.set, route.game));
     case "live": {

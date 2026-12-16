@@ -35,6 +35,8 @@ export interface GameDef {
   /** Card background color in the game picker. */
   color: string;
   ready: boolean;
+  /** A party game: plays in rooms only, without a question set (opened from Home, not from a set). */
+  party?: boolean;
   /** Can be played in a live room (host + join code): which room game, and the card's choices for it. */
   live?: LiveGame;
   liveOptions?: () => LiveOptions;

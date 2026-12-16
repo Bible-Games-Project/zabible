@@ -4,10 +4,11 @@
  */
 
 import type { QuestionSet } from "../data/types";
+import type { Drawing } from "../games/draw/rules";
 
 /** The games a room can play. */
-export type LiveGame = "ark" | "redsea" | "solomon";
-export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon"];
+export type LiveGame = "ark" | "redsea" | "solomon" | "draw";
+export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon", "draw"];
 
 export type Phase =
   | "lobby"
@@ -26,7 +27,10 @@ export type Phase =
   // Red Sea: starting order after the first quiz, bonuses after the others, running
   | "grid"
   | "bonus"
-  | "run";
+  | "run"
+  // Draw the Word: drawing, choosing which scene a drawing is (then reveal, board)
+  | "draw"
+  | "guess";
 
 /** The choices made on the game card when the room was created. */
 export interface LiveOptions {
@@ -36,6 +40,9 @@ export interface LiveOptions {
   /** Red Sea: length in world units, and whether it ends with the first one over. */
   track?: number;
   endOnFirst?: boolean;
+  /** Draw the Word: rounds, seconds to draw (in `seconds`), and the scenes ([text, reference]) in the host's language. */
+  rounds?: number;
+  scenes?: [string, string][];
 }
 
 /** The server keeps the quiz open a little longer so the last answers arrive in time. */
@@ -75,6 +82,36 @@ export interface PlayerInfo {
   turbos?: number;
   /** Seconds to the last right answer of the first quiz (starting order). */
   qt?: number;
+  // Draw the Word
+  /** Finished drawing (while drawing), or chose a scene (while guessing). */
+  done?: boolean;
+}
+
+/** Draw the Word: one drawing of the round, once it is shown. Scenes are indexes into opts.scenes. */
+export interface DrawItem {
+  /** The artist, and who had to guess it ("" nobody). */
+  a: string;
+  g: string;
+  /** The scene drawn, and the one the guesser chose (-1 none). */
+  s: number;
+  pick: number;
+  /** Points the artist and the guesser won with it. */
+  ap: number;
+  gp: number;
+  /** The host cancelled it (letters, numbers…): no points for the artist. */
+  v?: boolean;
+  /** Nothing was drawn. */
+  empty?: boolean;
+}
+
+/** Draw the Word: the round on screen. */
+export interface DrawRound {
+  n: number;
+  total: number;
+  /** Seconds to draw. */
+  seconds: number;
+  /** After guessing: every drawing of the round. */
+  items?: DrawItem[];
 }
 
 /** Solomon: the question on screen. */
@@ -103,6 +140,7 @@ export interface RoomState {
   sol?: SolomonQ;
   /** Red Sea: the length of the race and how it ends. */
   rs?: { track: number; endOnFirst: boolean };
+  dr?: DrawRound;
 }
 
 /** [spot id, animal id, x, y] */
@@ -165,6 +203,12 @@ export type ServerMsg =
     }
   /** ~10 times per second while sailing. p = pickups [spot id, player id, points earned]. */
   | { t: "tick"; b: BoatTuple[]; p: PickTuple[]; s: SpotTuple[] }
+  /** Draw the Word: your scene to draw in round n (and your drawing so far, after a reconnection). */
+  | { t: "dprompt"; n: number; s: number; d?: Drawing }
+  /** Draw the Word: a drawing to guess, and the scenes to choose from (pick: what you chose, after a reconnection). */
+  | { t: "dguess"; n: number; d: Drawing; o: number[]; pick?: number }
+  /** Draw the Word, to hosts: every drawing of the round, by artist. */
+  | { t: "dshow"; n: number; d: [string, Drawing][] }
   | { t: "error"; code: "notfound" | "full" | "badkey" | "badname" }
   | { t: "kicked" }
   | { t: "closed" };
@@ -177,10 +221,17 @@ export type ClientMsg =
   | { t: "ans"; n: number; a: number; at: number }
   /** Red Sea: my runner. */
   | { t: "run"; s: RunState }
+  /** Draw the Word: my drawing in round n (sent as it grows), and whether I'm finished. */
+  | { t: "drw"; n: number; d: Drawing; done: boolean }
+  /** Draw the Word: the scene I think the drawing is (index into the options), seconds after it appeared. */
+  | { t: "dpick"; n: number; a: number; at: number }
   | { t: "leave" }
   // host
   | { t: "start" }
   | { t: "kick"; id: string }
   | { t: "bot" }
   | { t: "again" }
+  /** Draw the Word: cancel somebody's drawing (letters, numbers…), or go on without waiting. */
+  | { t: "dvoid"; id: string; on: boolean }
+  | { t: "next" }
   | { t: "close" };

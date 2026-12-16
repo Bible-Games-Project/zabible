@@ -1,4 +1,5 @@
-import { redSeaOptions, solomonOptions } from "../data/storage";
+import { drawOptions, redSeaOptions, solomonOptions } from "../data/storage";
+import { drawOptionsPanel } from "./draw/options";
 import { t } from "../i18n";
 import { METRES_PER_MINUTE, UNITS_PER_METRE } from "./redsea/rules";
 import { ARK_IMG } from "./ark/animals";
@@ -54,3 +55,20 @@ export const GAMES: GameDef[] = [
   game("jericho", { cover: img("animals/horse.webp"), color: "#f7b955", ready: false }),
   game("david", { cover: img("animals/sheep.webp"), color: "#7ed491", ready: false }),
 ];
+
+/** Games for a group that don't use question sets: they start from Home. */
+export const PARTY_GAMES: GameDef[] = [
+  game("draw", {
+    cover: img("party/draw.webp"),
+    color: "#ffd166",
+    ready: true,
+    party: true,
+    live: "draw",
+    liveOptions: () => ({ ...drawOptions(), scenes: t.drawScenes.map(([text, ref]) => [text, ref] as [string, string]) }),
+    options: drawOptionsPanel,
+  }),
+  game("whoami", { cover: img("party/whoami.webp"), color: "#c7a6f2", ready: false, party: true }),
+];
+
+/** The quiz games' covers, for Home. */
+export const QUIZ_COVERS = GAMES.filter((g) => g.ready).map((g) => ({ src: g.cover, color: g.color }));

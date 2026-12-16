@@ -2,6 +2,7 @@ import type { QuestionSet } from "../../src/data/types";
 import { BOT_NAMES, COLORS, MAX_PLAYERS } from "../../src/games/ark/rules";
 import type { ClientMsg, LiveGame, LiveOptions, Phase, PlayerInfo, RoomState, ServerMsg } from "../../src/net/protocol";
 import { ArkGame } from "./ark";
+import { DrawGame } from "./draw";
 import { stopTimer, type GameLogic, type Player, type RoomApi } from "./game";
 import { RedSeaGame } from "./redsea";
 import { SolomonGame } from "./solomon";
@@ -31,6 +32,8 @@ function makeGame(game: LiveGame, room: RoomApi): GameLogic {
       return new SolomonGame(room);
     case "redsea":
       return new RedSeaGame(room);
+    case "draw":
+      return new DrawGame(room);
     default:
       return new ArkGame(room);
   }
@@ -186,7 +189,7 @@ export class Room implements DurableObject {
     this.send(ws, this.stateMsg());
     this.stateSoon();
     this.watchIdle();
-    this.game!.connected(ws);
+    this.game!.connected(ws, me);
     ws.addEventListener("message", (e) => {
       const msg = this.parse(e.data);
       if (msg && this.players.get(me.id) === me) this.onPlayerMsg(me, msg);
@@ -246,7 +249,8 @@ export class Room implements DurableObject {
   }
 
   private parse(data: unknown): ClientMsg | null {
-    if (typeof data !== "string" || data.length > 2000) return null;
+    // drawings are the biggest messages
+    if (typeof data !== "string" || data.length > 160_000) return null;
     try {
       const msg = JSON.parse(data);
       return msg && typeof msg.t === "string" ? msg : null;
@@ -263,7 +267,7 @@ export class Room implements DurableObject {
   private onHostMsg(msg: ClientMsg) {
     switch (msg.t) {
       case "start":
-        if (this.phase === "lobby" && this.players.size > 0) this.startGame();
+        if (this.phase === "lobby" && this.players.size >= (this.game!.minPlayers ?? 1)) this.startGame();
         return;
       case "kick": {
         const p = this.players.get(String(msg.id));
@@ -273,7 +277,7 @@ export class Room implements DurableObject {
         return;
       }
       case "bot":
-        if (this.players.size < MAX_PLAYERS) {
+        if (this.players.size < MAX_PLAYERS && !this.game!.noBots) {
           const free = BOT_NAMES.filter((n) => ![...this.players.values()].some((p) => p.name === n));
           this.addPlayer(this.uniqueName(free[Math.floor(Math.random() * free.length)] ?? "Bot"), true);
           this.broadcastState();
@@ -285,6 +289,8 @@ export class Room implements DurableObject {
       case "close":
         this.closeRoom();
         return;
+      default:
+        this.game!.hostMsg?.(msg);
     }
   }
 

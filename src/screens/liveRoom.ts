@@ -1,5 +1,6 @@
 import { startLiveHost as arkHost } from "../games/ark/live/host";
 import { startLivePlayer as arkPlayer } from "../games/ark/live/player";
+import { startDrawHost, startDrawPlayer } from "../games/draw/live";
 import { startRedSeaHost, startRedSeaPlayer } from "../games/redsea/live";
 import { startSolomonHost, startSolomonPlayer } from "../games/solomon/live";
 import { t } from "../i18n";
@@ -22,6 +23,7 @@ const SCREENS: Record<LiveGame, { host: LiveStart<Host>; player: LiveStart<Playe
   ark: { host: arkHost, player: arkPlayer },
   redsea: { host: startRedSeaHost, player: startRedSeaPlayer },
   solomon: { host: startSolomonHost, player: startSolomonPlayer },
+  draw: { host: startDrawHost, player: startDrawPlayer },
 };
 
 /**

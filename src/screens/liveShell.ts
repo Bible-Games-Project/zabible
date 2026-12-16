@@ -87,8 +87,9 @@ export function exitMessage(msg: ServerMsg, host: boolean): string | undefined {
   return undefined;
 }
 
-/** The host's lobby: the code and QR to join, who is in, bots, start. */
-export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnection): HTMLElement {
+/** The host's lobby: the code and QR to join, who is in, bots (unless the game has none), start (with at least `min` people). */
+export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnection, opts: { bots?: boolean; min?: number } = {}): HTMLElement {
+  const min = opts.min ?? 1;
   const joinLink = `${publicBase()}#join=${code}`;
   const site = new URL(publicBase()).host;
   return h(
@@ -120,11 +121,14 @@ export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnecti
           ),
         ),
       ),
+      people.length < min && min > 1 ? h("p", { class: "muted host-need" }, t.needPlayers(min)) : null,
       h(
         "div",
         { class: "row end" },
-        h("button", { class: "btn light", disabled: people.length >= MAX_PLAYERS, onclick: () => conn.send({ t: "bot" }) }, t.addBot),
-        h("button", { class: "btn primary big", disabled: !people.length, onclick: () => conn.send({ t: "start" }) }, t.startGame),
+        opts.bots === false
+          ? null
+          : h("button", { class: "btn light", disabled: people.length >= MAX_PLAYERS, onclick: () => conn.send({ t: "bot" }) }, t.addBot),
+        h("button", { class: "btn primary big", disabled: people.length < min, onclick: () => conn.send({ t: "start" }) }, t.startGame),
       ),
     ),
   );

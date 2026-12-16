@@ -79,10 +79,24 @@ function liveOptions(raw: unknown): LiveOptions {
   const num = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : undefined);
   return {
     questions: num(o.questions, 0, 300),
-    seconds: num(o.seconds, 5, 120),
+    seconds: num(o.seconds, 5, 300),
+    rounds: num(o.rounds, 1, 10),
+    scenes: scenes(o.scenes),
     track: num(o.track, 1000, 100000),
     endOnFirst: typeof o.endOnFirst === "boolean" ? o.endOnFirst : undefined,
   };
+}
+
+/** Draw the Word's scenes: [text, reference] pairs. */
+function scenes(raw: unknown): [string, string][] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: [string, string][] = [];
+  for (const s of raw.slice(0, 300)) {
+    if (!Array.isArray(s)) continue;
+    const text = clip(s[0], 120);
+    if (text) out.push([text, clip(s[1], 40)]);
+  }
+  return out.length >= 4 ? out : undefined;
 }
 
 const library = (env: Env) => env.LIBRARY.get(env.LIBRARY.idFromName("main"));
@@ -172,14 +186,22 @@ export default {
       } catch {
         return json({ error: "bad json" }, 400);
       }
-      const set = cleanSet(body.set);
+      const game = liveGame(body.game);
+      const opts = liveOptions(body.opts);
+      // Draw the Word plays with its scenes, not with questions
+      const set =
+        game === "draw"
+          ? opts.scenes
+            ? { id: "draw", title: clip((body.set as { title?: unknown })?.title, 120) || "ZaBible", description: "", questions: [], updatedAt: Date.now() }
+            : null
+          : cleanSet(body.set);
       if (!set) return json({ error: "bad set" }, 400);
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = String(100000 + Math.floor(Math.random() * 900000));
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
         const res = await stub.fetch("https://room/init", {
           method: "POST",
-          body: JSON.stringify({ code, set, game: liveGame(body.game), opts: liveOptions(body.opts) }),
+          body: JSON.stringify({ code, set, game, opts }),
         });
         if (res.status === 409) continue;
         if (!res.ok) return json({ error: "room init failed" }, 500);

@@ -2452,3 +2452,555 @@ h3 {
     transform: none;
   }
 }
+
+/* ---------- Home: the games portal ---------- */
+.home-menu .btn.huge {
+  font-size: 1.5rem;
+}
+.home-games {
+  width: min(1040px, 100%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.home-games-title {
+  text-align: center;
+  color: #fff;
+  font-size: clamp(1.8rem, 7vw, 2.4rem);
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+}
+.home-game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.home-game {
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+}
+.home-game:hover:not(:disabled) {
+  transform: none;
+}
+.home-game .game-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.home-game .game-info p {
+  flex: 1;
+}
+.home-game .badge {
+  align-self: flex-start;
+}
+.quiz-covers {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.quiz-covers img {
+  max-height: 104px;
+  max-width: 38%;
+  margin: 0 -14px;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.12));
+}
+.quiz-covers img:nth-child(2) {
+  max-height: 124px;
+  z-index: 1;
+}
+.home-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.home-links .btn {
+  min-width: 140px;
+}
+
+/* ---------- A party game's page ---------- */
+.party .content {
+  padding-top: 18px;
+}
+.party-card {
+  overflow: hidden;
+}
+.party-cover {
+  height: 190px;
+  display: grid;
+  place-items: center;
+  background-image: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.45), transparent 60%) !important;
+}
+.party-cover img {
+  max-height: 160px;
+  max-width: 80%;
+}
+.party-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 22px;
+}
+.party-tagline {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.party-steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.party-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.party-step-n {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: #fff;
+  background: var(--secondary);
+  box-shadow: 0 3px 0 var(--secondary-d);
+}
+.party-needs {
+  font-size: 0.95rem;
+}
+.party-go {
+  margin-top: 4px;
+}
+.host-need {
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: #f4f7fb;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+/* ---------- Draw the Word ---------- */
+.draw-game {
+  background: linear-gradient(180deg, #ffb23f 0%, #f0702e 100%);
+}
+.draw-phase {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: calc(12px + var(--safe-top)) 12px calc(14px + var(--safe-bottom));
+}
+.draw-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 52px;
+}
+.draw-scene {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.draw-scene-label {
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+.draw-scene-text {
+  font-size: clamp(1.1rem, 4.6vw, 1.45rem);
+  line-height: 1.2;
+}
+.draw-scene-ref {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.draw-rule {
+  text-align: center;
+  font-weight: 800;
+  color: var(--danger);
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 14px;
+  align-self: center;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+.draw-rule.small {
+  width: 100%;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.draw-pad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.draw-board-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.draw-board,
+.draw-board-wrap .drawing {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@supports (container-type: size) {
+  .draw-board-wrap {
+    container-type: size;
+  }
+  .draw-board,
+  .draw-board-wrap .drawing {
+    width: min(100cqw, 133.33cqh);
+  }
+}
+.draw-board {
+  cursor: crosshair;
+}
+.draw-pad.locked .draw-board {
+  cursor: default;
+}
+.draw-pad.locked .draw-tools {
+  display: none;
+}
+.draw-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+}
+.pen-colors {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  gap: 5px;
+}
+.pen-swatch {
+  aspect-ratio: 1;
+  min-width: 0;
+  max-height: 40px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--line);
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+.pen-swatch.on {
+  box-shadow: 0 0 0 3px var(--ink);
+  transform: scale(1.12);
+}
+.pen-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pen-sizes {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+.pen-size,
+.pen-tool {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 12px;
+  background: #eef3f9;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+.pen-size span {
+  width: var(--d);
+  height: var(--d);
+  max-width: 34px;
+  max-height: 34px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.pen-tool svg {
+  width: 24px;
+  height: 24px;
+}
+.pen-size.on,
+.pen-tool.on {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.pen-tool:active,
+.pen-size:active {
+  transform: scale(0.94);
+}
+.draw-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.draw-foot .draw-status:empty {
+  display: none;
+}
+.draw-status {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.draw-done {
+  --bg: #2fb760;
+  --bg-d: #1f8a45;
+}
+.draw-phase.guess .draw-board-wrap {
+  flex: 1.3;
+}
+.draw-answers {
+  flex: none;
+}
+.draw-answers .answer {
+  min-height: 64px;
+  padding: 8px 10px;
+  flex-direction: row;
+  font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+  line-height: 1.2;
+}
+.draw-answers .answer-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+/* host: who has finished */
+.draw-count {
+  text-align: center;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+.host-quiz-row.done {
+  background: #e3f8ea;
+}
+.host-player-name {
+  flex: 1;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draw-check {
+  width: 24px;
+  height: 24px;
+  color: #2fb760;
+}
+.draw-dots {
+  color: var(--ink-soft);
+  font-weight: 800;
+  animation: pulse 1.4s infinite;
+}
+
+/* host: every drawing of the round */
+.draw-gallery {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(1280px, 100%);
+  margin: 0 auto;
+  padding: calc(64px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));
+}
+.draw-gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.draw-void-hint {
+  text-align: center;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.draw-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+.draw-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-top: 8px solid #c3d3e6;
+  animation: pop 0.35s both;
+}
+.draw-card.ok {
+  border-top-color: #2fb760;
+}
+.draw-card.void {
+  border-top-color: var(--danger);
+}
+.draw-card-pic {
+  position: relative;
+}
+.draw-card-pic .drawing,
+.draw-empty {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px var(--line);
+  background: #fff;
+}
+.draw-card-pic .drawing {
+  box-shadow: 0 0 0 2px var(--line);
+}
+.draw-empty {
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+  font-weight: 700;
+  background: #f4f7fb;
+}
+.draw-card.void .drawing {
+  opacity: 0.35;
+}
+.draw-void-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  border: 4px solid var(--danger);
+  color: var(--danger);
+  background: rgba(255, 255, 255, 0.85);
+  font-weight: 900;
+  font-size: 1.5rem;
+  text-transform: uppercase;
+  padding: 2px 14px;
+  border-radius: 10px;
+}
+.draw-card-scene {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.draw-card-who,
+.draw-card-guess {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.draw-card .player-chip {
+  min-width: 0;
+}
+.draw-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.draw-mark.right {
+  background: #2fb760;
+}
+.draw-mark.wrong {
+  background: var(--danger);
+}
+.draw-picked {
+  width: 100%;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+.draw-void-btn {
+  align-self: flex-start;
+}
+
+/* phone: how it went */
+.draw-results {
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  text-align: center;
+}
+.draw-res {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f4f7fb;
+}
+.draw-res.right {
+  background: #e3f8ea;
+}
+.draw-res.wrong {
+  background: #fde8ea;
+}
+.draw-res-label {
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.draw-res-pic .drawing {
+  display: block;
+  width: min(220px, 60vw);
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.draw-res .sol-gain {
+  color: #1f9a4f;
+  font-weight: 900;
+  font-size: 1.3rem;
+}
+/* the free space goes above the board: the board stays next to the pens, under the thumb */
+.draw-pad .draw-board-wrap {
+  align-items: flex-end;
+}

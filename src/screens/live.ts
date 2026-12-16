@@ -81,7 +81,7 @@ export function hostCreateScreen(set: QuestionSet, game: GameDef): HTMLElement {
   return h(
     "main",
     { class: "screen join" },
-    topBar(t.hostRoom, () => go({ name: "pickGame", set })),
+    topBar(t.hostRoom, () => go(game.party ? { name: "party", game } : { name: "pickGame", set })),
     h("section", { class: "content narrow" }, body),
   );
 }
