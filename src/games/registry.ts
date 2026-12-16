@@ -1,14 +1,14 @@
 import { drawOptions, redSeaOptions, solomonOptions } from "../data/storage";
 import { drawOptionsPanel } from "./draw/options";
 import { t } from "../i18n";
+import { isTestMode } from "../dev";
 import { METRES_PER_MINUTE, UNITS_PER_METRE } from "./redsea/rules";
 import { ARK_IMG } from "./ark/animals";
 import { startArk } from "./ark/ark";
 import { startRedSea } from "./redsea/redsea";
 import { redSeaOptionsPanel } from "./redsea/options";
-import { MOSES_IMG } from "./redsea/runners";
 import { solomonOptionsPanel } from "./solomon/options";
-import { SOLOMON_IMG, startSolomon } from "./solomon/solomon";
+import { startSolomon } from "./solomon/solomon";
 import type { GameDef } from "./types";
 
 const img = (name: string) => `${import.meta.env.BASE_URL}img/${name}`;
@@ -32,7 +32,7 @@ function game(id: GameId, rest: Omit<GameDef, "id" | "title" | "tagline">): Game
 export const GAMES: GameDef[] = [
   game("ark", { cover: ARK_IMG, color: "#5bc0f8", ready: true, live: "ark", start: startArk }),
   game("redsea", {
-    cover: MOSES_IMG,
+    cover: img("tablets.webp"),
     color: "#f6c177",
     ready: true,
     live: "redsea",
@@ -44,7 +44,7 @@ export const GAMES: GameDef[] = [
     options: redSeaOptionsPanel,
   }),
   game("solomon", {
-    cover: SOLOMON_IMG,
+    cover: img("crown.webp"),
     color: "#c7a6f2",
     ready: true,
     live: "solomon",
@@ -64,7 +64,7 @@ export const PARTY_GAMES: GameDef[] = [
     ready: true,
     party: true,
     live: "draw",
-    liveOptions: () => ({ ...drawOptions(), scenes: t.drawScenes.map(([text, ref]) => [text, ref] as [string, string]) }),
+    liveOptions: () => ({ ...drawOptions(), test: isTestMode() || undefined, scenes: t.drawScenes.map(([text, ref]) => [text, ref] as [string, string]) }),
     options: drawOptionsPanel,
   }),
   game("whoami", { cover: img("party/whoami.webp"), color: "#c7a6f2", ready: false, party: true }),

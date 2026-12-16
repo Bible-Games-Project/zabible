@@ -5,6 +5,9 @@ import {
   DEFAULT_ROUNDS,
   DRAW_GRACE_MS,
   GUESS_SECONDS,
+  H,
+  PENS,
+  W,
   cleanDrawing,
   guessPoints,
   hasInk,
@@ -41,6 +44,53 @@ function shuffle<T>(items: T[]): T[] {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+/** A bot's drawing (test mode only): a few random doodles — a sun, hills, waves, a person, a house. */
+export function botDrawing(): Drawing {
+  const rnd = (a: number, b: number) => Math.round(a + Math.random() * (b - a));
+  const pen = () => rnd(0, PENS.length - 2);
+  const out: Drawing = [];
+  const shapes = shuffle(["sun", "hills", "waves", "person", "house"]).slice(0, rnd(2, 4));
+  for (const shape of shapes) {
+    const cx = rnd(180, W - 180);
+    const cy = rnd(170, H - 170);
+    const c = pen();
+    if (shape === "sun") {
+      const ring: number[] = [c, 2];
+      for (let i = 0; i <= 24; i++) ring.push(cx + Math.cos((i / 24) * Math.PI * 2) * 70, cy + Math.sin((i / 24) * Math.PI * 2) * 70);
+      out.push(ring);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        out.push([c, 1, cx + Math.cos(a) * 95, cy + Math.sin(a) * 95, cx + Math.cos(a) * 140, cy + Math.sin(a) * 140]);
+      }
+    } else if (shape === "hills") {
+      const line: number[] = [c, 2];
+      for (let x = 0; x <= W; x += 50) line.push(x, H - 120 - Math.abs(Math.sin(x / 140)) * 160);
+      out.push(line);
+    } else if (shape === "waves") {
+      for (let row = 0; row < 3; row++) {
+        const line: number[] = [c, 1];
+        for (let x = 40; x <= W - 40; x += 25) line.push(x, cy + row * 45 + Math.sin(x / 40) * 18);
+        out.push(line);
+      }
+    } else if (shape === "person") {
+      const head: number[] = [c, 1];
+      for (let i = 0; i <= 16; i++) head.push(cx + Math.cos((i / 16) * Math.PI * 2) * 32, cy - 90 + Math.sin((i / 16) * Math.PI * 2) * 32);
+      out.push(
+        head,
+        [c, 1, cx, cy - 58, cx, cy + 40],
+        [c, 1, cx - 55, cy - 20, cx, cy - 30, cx + 55, cy - 20],
+        [c, 1, cx - 40, cy + 110, cx, cy + 40, cx + 40, cy + 110],
+      );
+    } else {
+      out.push(
+        [c, 2, cx - 90, cy + 90, cx - 90, cy - 10, cx + 90, cy - 10, cx + 90, cy + 90, cx - 90, cy + 90],
+        [pen(), 2, cx - 110, cy - 10, cx, cy - 110, cx + 110, cy - 10],
+      );
+    }
+  }
+  return cleanDrawing(out) ?? [];
 }
 
 /**
@@ -82,8 +132,13 @@ export function assign<T>(artists: T[], guessers: T[]): [T, T][] {
  * of somebody else's drawing until the answers are in.
  */
 export class DrawGame implements GameLogic {
-  readonly minPlayers = 2;
-  readonly noBots = true;
+  /** Two people needed and no bots, except in test mode (one person tries it with bots). */
+  get minPlayers() {
+    return this.room.opts.test ? 1 : 2;
+  }
+  get noBots() {
+    return !this.room.opts.test;
+  }
   private total = DEFAULT_ROUNDS;
   private used = new Set<number>();
   private items: DrawItem[] = [];
@@ -197,8 +252,10 @@ export class DrawGame implements GameLogic {
   }
 
   private startDraw() {
-    const people = this.list().filter((p) => p.ws);
+    const people = this.list().filter((p) => p.ws || p.bot);
     for (const p of people) this.giveScene(p);
+    // bots draw at once
+    for (const p of people) if (p.bot) [p.drawing, p.finished] = [botDrawing(), true];
     this.room.setPhase("draw", this.seconds * 1000 + DRAW_GRACE_MS);
     for (const p of people) if (p.ws) this.room.send(p.ws, { t: "dprompt", n: this.room.round, s: p.scene });
   }
@@ -240,7 +297,7 @@ export class DrawGame implements GameLogic {
   private startGuess() {
     const list = this.list();
     const artists = list.filter((p) => p.inRound && hasInk(p.drawing));
-    const guessers = list.filter((p) => p.ws);
+    const guessers = list.filter((p) => p.ws || p.bot);
     const pairs = assign(artists, guessers);
     if (!pairs.length) return this.reveal();
     for (const [g, a] of pairs) {
@@ -249,6 +306,12 @@ export class DrawGame implements GameLogic {
       g.options = shuffle([a.scene, ...decoys]);
       g.pick = -1;
       g.at = 0;
+    }
+    // bots guess at once: right as often as their skill, in a few seconds
+    for (const [g, a] of pairs) {
+      if (!g.bot) continue;
+      g.pick = Math.random() < g.skill ? a.scene : g.options[Math.floor(Math.random() * g.options.length)];
+      g.at = 3 + Math.random() * 12;
     }
     this.guessStart = Date.now();
     this.room.setPhase("guess", GUESS_SECONDS * 1000 + QUIZ_GRACE_MS);

@@ -4,7 +4,6 @@ import { PER_ROW, ROW_GAP, botQuizTime, giveBonuses, gridOrder, lineUp, metres, 
 
 const base = import.meta.env.BASE_URL;
 export const redseaImg = (name: string) => `${base}img/redsea/${name}.webp`;
-export const MOSES_IMG = `${base}img/moses.webp`;
 
 const images: Record<string, HTMLImageElement> = {};
 /** Shared, cached image from public/img/redsea. */

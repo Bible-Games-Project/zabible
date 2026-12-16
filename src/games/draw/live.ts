@@ -94,6 +94,8 @@ function startDrawLive(root: HTMLElement, session: LiveSession, conn: RoomConnec
   const { stage, overlay } = frame;
   let meId: string | null = null;
   let scenes: [string, string][] = [];
+  /** Test mode room: bots allowed, one person can start. */
+  let test = false;
   let state: RoomState | null = null;
   /** This round's scene and drawing on this phone. */
   let mine: { n: number; s: number; d: Drawing; sent: boolean } | null = null;
@@ -112,6 +114,7 @@ function startDrawLive(root: HTMLElement, session: LiveSession, conn: RoomConnec
     switch (msg.t) {
       case "welcome":
         scenes = msg.opts?.scenes ?? [];
+        test = !!msg.opts?.test;
         if (session.role === "player") {
           meId = msg.id ?? null;
           session.token = msg.token;
@@ -187,7 +190,9 @@ function startDrawLive(root: HTMLElement, session: LiveSession, conn: RoomConnec
 
   function showLobby(s: RoomState) {
     const list = people(s);
-    stage.replaceChildren(host ? hostLobby(session.code, list, conn, { bots: false, min: 2 }) : playerLobby(session.code, list));
+    stage.replaceChildren(
+      host ? hostLobby(session.code, list, conn, test ? { bots: true, min: 1 } : { bots: false, min: 2 }) : playerLobby(session.code, list),
+    );
   }
 
   function waitCard(text: string, extra?: HTMLElement | null) {

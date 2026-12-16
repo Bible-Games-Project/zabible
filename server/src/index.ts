@@ -84,6 +84,7 @@ function liveOptions(raw: unknown): LiveOptions {
     scenes: scenes(o.scenes),
     track: num(o.track, 1000, 100000),
     endOnFirst: typeof o.endOnFirst === "boolean" ? o.endOnFirst : undefined,
+    test: o.test === true ? true : undefined,
   };
 }
 

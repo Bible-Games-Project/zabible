@@ -216,7 +216,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   with Moses (`moses-cheer.webp`); the run continues ~3 s after you cross to show it.
   `rules.ts` has no DOM (seeded course) so a room server can share it.
   Art in `public/img/redsea/`: `runner-*.webp` is one red-robe child seen from behind,
-  recoloured per `COLORS` like the arks; `moses.webp` is the game card. The race draws
+  recoloured per `COLORS` like the arks; the game card is `public/img/tablets.webp`. The race draws
   `runner-body-*.webp` (same sprite with legs/feet cut off under the hem) and paints the legs
   in code (`drawRunner`: stride phase from real speed, bob, lean, sand puffs).
   Performance with up to 99 rivals: ordinary running runners are drawn from `stamp()`s
@@ -244,8 +244,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   the scoreboard (top 5 + you) and at the end a podium with the Red Sea cheering children.
   Keys 1–4 answer. Card options (`zabible.solomon.options`): number of questions (0 = whole set,
   capped at the set size) and seconds per question. Test mode answers right after 1 s.
-  Cover `solomon.webp`: made with OpenAI image edits using `moses.webp` as the style reference
-  (call it with `bun`: Node's fetch ignores the sandbox proxy, and there is no curl).
+  Cover `public/img/crown.webp` (see the covers note below).
 - Dev tools (`src/dev.ts`): `DEV_TOOLS` is true only on the Vite dev server, `*.pages.dev`
   (the preview) and 127.0.0.1 — never in the store apps (they run on localhost) or a real
   domain. Home shows a "Test mode" switch there; when on, the solo Ark quiz phases are skipped
@@ -262,7 +261,13 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   through `drawLoopingSea` (sailDraw.ts), which draws every copy of the sea touching the view;
   the camera never clamps and zoom never shows more than one whole sea. The host's whole-sea
   view is clipped to the world rect. Changing server logic means redeploying the Worker.
-- Art style for people (Moses cover, `redsea/moses-cheer.webp`, Solomon cover): chibi mascot
+- Game covers are objects, not people (Dec 2026): the maintainer felt the Moses and Solomon
+  people still looked AI-made, so Red Sea uses `tablets.webp` (tablets of the Law over a wave)
+  and Solomon `crown.webp` (crown on a scroll), in the flat style of the Draw the Word whale
+  (`party/draw.webp`), which they like. Made with OpenAI image edits (gpt-image, background
+  transparent, base64) with the whale and the ark as style references; call it with `bun`
+  (Node's fetch ignores the sandbox proxy, and there is no curl). Prefer objects for covers.
+- Art style for people (`redsea/moses-cheer.webp`): chibi mascot
   look — big round head (~40% of the height), stubby body, mitten hands, flat colours with no
   gradients, texture or outlines, and the mascot's face (big glossy eyes with a shine dot, no
   eyebrows, a small beak-shaped nose, almost no mouth). The maintainer rejected two more
@@ -283,3 +288,5 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   messages may be up to 160 kB). Scenes are the i18n `drawScenes` list (`[text, reference]`,
   same count and order in every language) of the host's language, sent in the room opts.
   No bots: `GameLogic.minPlayers`/`noBots` (the lobby disables Start below 2 players).
+  Except in test mode: the host sends `opts.test` (`isTestMode()`), then the lobby offers
+  bots and starts with 1 player; bots draw random doodles (`botDrawing()`) and guess at once.

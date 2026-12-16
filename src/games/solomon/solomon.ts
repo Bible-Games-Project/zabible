@@ -95,8 +95,6 @@ export function playPodium(clock: Clock, count: number, alive: () => boolean) {
   }
 }
 
-export const SOLOMON_IMG = `${import.meta.env.BASE_URL}img/solomon.webp`;
-
 interface Contestant {
   name: string;
   css: string;

@@ -43,6 +43,8 @@ export interface LiveOptions {
   /** Draw the Word: rounds, seconds to draw (in `seconds`), and the scenes ([text, reference]) in the host's language. */
   rounds?: number;
   scenes?: [string, string][];
+  /** Test mode (preview only): games without bots allow them, so one person can try them alone. */
+  test?: boolean;
 }
 
 /** The server keeps the quiz open a little longer so the last answers arrive in time. */
