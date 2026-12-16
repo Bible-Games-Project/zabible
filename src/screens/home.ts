@@ -60,7 +60,13 @@ export function homeScreen(): HTMLElement {
       // The ZaBible mascot (a living Bible) belongs to the whole app; each game has its own art.
       h("img", { src: `${import.meta.env.BASE_URL}img/zabible.svg`, alt: "", class: "home-mascot" }),
       h("h1", { class: "logo" }, t.appName),
-      h("p", { class: "home-tagline" }, t.tagline),
+      h("p", { class: "home-kicker" }, t.tagline),
+      h(
+        "p",
+        { class: "home-slogan" },
+        t.slogan.map((word, i) => h("span", { class: `slogan-${i}` }, word)),
+      ),
+      h("p", { class: "home-intro" }, t.homeIntro),
     ),
     h("nav", { class: "home-menu" }, h("button", { class: "btn join-btn huge", onclick: () => go({ name: "join" }) }, t.joinRoom)),
     h(

@@ -6,7 +6,10 @@ export type SetRow = [string, string[], number];
 
 export const en = {
   appName: "ZaBible",
-  tagline: "Bible games to play together",
+  tagline: "Christian party games",
+  /** Home: the three-word slogan under the logo, and the line under it. */
+  slogan: ["Faith.", "Friends.", "Fun."],
+  homeIntro: "Bring your friends, family and church together with games inspired by the Bible.",
   language: "Language",
   chooseLanguage: "Choose a language",
 

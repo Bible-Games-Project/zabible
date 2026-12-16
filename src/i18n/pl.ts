@@ -10,7 +10,10 @@ const plural = (n: number, one: string, few: string, many: string): string => {
 
 export const pl: Strings = {
   appName: "ZaBible",
-  tagline: "Biblijne gry do wspólnej zabawy",
+  tagline: "Chrześcijańskie gry towarzyskie",
+  /** Home: the three-word slogan under the logo, and the line under it. */
+  slogan: ["Wiara.", "Przyjaciele.", "Zabawa."],
+  homeIntro: "Zbierz przyjaciół, rodzinę i kościół dzięki grom inspirowanym Biblią.",
   language: "Język",
   chooseLanguage: "Wybierz język",
 

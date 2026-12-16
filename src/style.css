@@ -3004,3 +3004,62 @@ h3 {
 .draw-pad .draw-board-wrap {
   align-items: flex-end;
 }
+
+/* ---------- Home hero: name, "Christian party games", slogan, intro ---------- */
+.home-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home-kicker {
+  margin-top: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(0.8rem, 3.4vw, 0.95rem);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  padding: 5px 16px 5px calc(16px + 0.16em);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 rgba(35, 48, 74, 0.25);
+}
+.home-slogan {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1em 0.35em;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.1;
+  -webkit-text-stroke: 2px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+}
+.home-slogan span {
+  display: inline-block;
+}
+.home-slogan .slogan-0 {
+  color: #ffd23f;
+  transform: rotate(-3deg);
+}
+.home-slogan .slogan-1 {
+  color: #fff;
+  transform: rotate(1deg);
+}
+.home-slogan .slogan-2 {
+  color: var(--primary);
+  transform: rotate(-2deg);
+}
+.home-intro {
+  margin-top: 12px;
+  max-width: 30em;
+  color: var(--ink);
+  font-size: clamp(1rem, 4vw, 1.15rem);
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 18px;
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgba(35, 48, 74, 0.15);
+}

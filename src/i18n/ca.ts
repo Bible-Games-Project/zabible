@@ -2,7 +2,10 @@ import type { SetRow, Strings } from "./en";
 
 export const ca: Strings = {
   appName: "ZaBible",
-  tagline: "Jocs bíblics per jugar plegats",
+  tagline: "Jocs de festa cristians",
+  /** Home: the three-word slogan under the logo, and the line under it. */
+  slogan: ["Fe.", "Família.", "Festa."],
+  homeIntro: "Reuneix els teus amics, família i església amb jocs inspirats en la Bíblia.",
   language: "Idioma",
   chooseLanguage: "Tria un idioma",
 

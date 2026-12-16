@@ -2,7 +2,10 @@ import type { SetRow, Strings } from "./en";
 
 export const ko: Strings = {
   appName: "ZaBible",
-  tagline: "다 함께 즐기는 성경 게임",
+  tagline: "크리스천 파티 게임",
+  /** Home: the three-word slogan under the logo, and the line under it. */
+  slogan: ["믿음.", "친구.", "즐거움."],
+  homeIntro: "성경에서 영감을 받은 게임으로 친구, 가족, 교회를 한자리에 모아보세요.",
   language: "언어",
   chooseLanguage: "언어를 골라요",
 
