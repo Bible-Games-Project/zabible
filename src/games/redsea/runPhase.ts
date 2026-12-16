@@ -3,42 +3,11 @@ import { t } from "../../i18n";
 import { h, svg } from "../../ui/dom";
 import { ICON_BOLT } from "../../ui/icons";
 import { sfx } from "../../ui/sfx";
-import {
-  HITS,
-  HIT_OF,
-  INK_TIME,
-  JUMP_TIME,
-  PATH_W,
-  REVERSED_TIME,
-  RUNNER_R,
-  BRAKE,
-  RUN_SPEED,
-  SAFE,
-  SAND_PULL,
-  SAND_SLOW,
-  SIDE_SPEED,
-  SPIT_BACK,
-  SPLASH_HALF,
-  TURBO_BOOST,
-  TURBO_TIME,
-  WEED_SLOW,
-  blocksX,
-  hits,
-  obstacleAt,
-  rng,
-  type HitKind,
-  type Obstacle,
-  type ObstaclePos,
-} from "./rules";
-import { metres, raceOrder, redseaSprite, type Runner } from "./runners";
+import { HITS, JUMP_TIME, PATH_W, RUNNER_R, SIDE_SPEED, SPLASH_HALF, obstacleAt, rng, type Obstacle, type ObstaclePos } from "./rules";
+import { dressRunner, metres, raceOrder, redseaSprite, type Runner } from "./runners";
+import { makeSim, resetRunState, simRunner, type Race } from "./sim";
 
-/** The race clock runs only while running, so the obstacles carry on where they stopped. */
-export interface Race {
-  time: number;
-  finishers: number;
-  /** World y of the far shore (the length chosen for this race). */
-  track: number;
-}
+export type { Race };
 
 export interface RunOptions {
   /** First run: how to move. */
@@ -47,6 +16,27 @@ export interface RunOptions {
   bonuses: boolean;
   /** The race is over as soon as somebody reaches the far shore. */
   endOnFirst: boolean;
+  /** A live room: the room says when the run starts and stops, other runners come over the network. */
+  live?: LiveRun;
+}
+
+/** A run in a live room. */
+export interface LiveRun {
+  /** Seconds until GO (the 3-2-1 shortens to fit). */
+  startIn: number;
+  /** The host's big screen: nobody of yours runs, the camera follows the race. */
+  spectator: boolean;
+  /** Runners moved by the network (positions in tx/ty): drawn, not simulated here. */
+  remote: Set<Runner>;
+  /** Called about 10 times a second with your runner (players). */
+  send?(me: Runner): void;
+  /** Hands over the run's controls. */
+  ready(api: LiveRunApi): void;
+}
+
+export interface LiveRunApi {
+  /** The room ended the run: show this and finish. */
+  stop(text: string): void;
 }
 
 /** A jump: an arc over a little hurdle. */
@@ -80,19 +70,6 @@ function shoreSpot(place: number, track: number): { x: number; y: number } {
   };
 }
 
-/** How much each kind of obstacle worries the rivals when they pick a lane. */
-const DANGER: Record<Obstacle["kind"], number> = {
-  weed: 0.6,
-  sand: 1.6,
-  jelly: 2,
-  crab: 2.5,
-  octopus: 2.5,
-  turtle: 3,
-  splash: 3,
-  fish: 3,
-  boulder: 3.5,
-};
-
 interface Bit {
   x: number;
   y: number;
@@ -112,7 +89,10 @@ interface Bit {
  */
 export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], course: Obstacle[], race: Race, seconds: number, opts: RunOptions): Promise<void> {
   return new Promise((resolve) => {
-    const me = runners.find((r) => r.isMe)!;
+    const live = opts.live;
+    const spectator = !!live?.spectator;
+    /** The host's screen has no runner of its own: a stand-in that is "already over" (so it watches). */
+    const me = spectator ? Object.assign(dressRunner("", 0, 0, simRunner(PATH_W / 2, 0, false)), { place: 0 }) : runners.find((r) => r.isMe)!;
     const TRACK = race.track;
     const MOSES_Y = TRACK + 165;
     /** You are over already: the camera follows the others. */
@@ -148,7 +128,7 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
     const jumpBtn = bonusButton("jump", ICON_JUMP, t.redseaJump, "Q");
     const turboBtn = bonusButton("turbo", ICON_BOLT, t.redseaTurbo, "E");
     const hasBonus = me.jumps > 0 || me.turbos > 0;
-    const hintText = watching ? t.redseaWatching : showHint ? t.redseaHint : bonuses && hasBonus ? t.redseaBonusHint : null;
+    const hintText = spectator ? null : watching ? t.redseaWatching : showHint ? t.redseaHint : bonuses && hasBonus ? t.redseaBonusHint : null;
     root.replaceChildren(
       h(
         "div",
@@ -178,12 +158,7 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
     let leaders = new Set<Runner>();
     for (const r of runners) {
       r.pace = 0;
-      r.vx = 0;
-      r.hit = null;
-      r.stun = r.safe = r.knock = r.reversed = r.inked = r.turbo = r.jump = 0;
-      r.spitFrom = null;
-      if (r.squashTo !== null) r.y = r.squashTo;
-      r.squashTo = null;
+      resetRunState(r);
       if (r.place !== null) Object.assign(r, shoreSpot(r.place, TRACK));
     }
     /** Little clouds of sand where feet land, confetti, and the words that pop up when you are hit. */
@@ -279,24 +254,35 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
 
-    /** Uses a jump or a turbo (not while knocked down, nor twice at once). */
-    function useBonus(r: Runner, kind: "jump" | "turbo") {
-      if (!running() || r.place !== null || r.stun > 0) return;
-      if (kind === "jump") {
-        if (r.jumps <= 0 || r.jump > 0) return;
-        r.jumps--;
-        r.jump = JUMP_TIME;
-      } else {
-        if (r.turbos <= 0 || r.turbo > 0) return;
-        r.turbos--;
-        r.turbo = TURBO_TIME;
-      }
-      if (r.isMe) {
+    const sim = makeSim<Runner>(course, race, {
+      hit(r, kind, o) {
+        if (kind === "eaten") chewing.set(o, race.time + HITS.eaten.stop * 0.55);
+        if (kind === "ink" && r.isMe)
+          blots = Array.from({ length: 6 }, (_, i) => ({
+            x: (i % 2 ? 0.6 : 0.15) + Math.random() * 0.25,
+            y: 0.15 + (i / 6) * 0.7 + Math.random() * 0.06,
+            r: 0.07 + Math.random() * 0.06,
+          }));
+        if (r.isMe) {
+          sfx.wrong();
+          pop = { text: t.redseaHits[kind], born: clock.time };
+          renderBonus();
+        }
+      },
+      finish(r) {
+        if (Math.abs(r.y - camY) < 900) confetti(r.x, TRACK, r.isMe ? 60 : 18);
+        if (r.isMe) sfx.end();
+      },
+      bonus(r, kind) {
+        if (!r.isMe) return;
         sfx.reveal(kind === "jump" ? 0 : 2);
         hideHint();
         renderBonus();
-      }
-    }
+      },
+    });
+    const near = sim.near;
+    /** Uses a jump or a turbo (not while knocked down, nor twice at once). */
+    const useBonus = (r: Runner, kind: "jump" | "turbo") => running() && sim.useBonus(r, kind);
 
     function renderBonus() {
       if (!bonuses) return;
@@ -309,58 +295,6 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
         b.btn.classList.toggle("on", on);
         b.btn.classList.toggle("ready", n > 0 && !on && me.stun <= 0 && me.place === null);
       }
-    }
-
-    /** Obstacles near a stretch of the path (the course is sorted by y). */
-    function near(y0: number, y1: number): Obstacle[] {
-      const out: Obstacle[] = [];
-      for (const o of course) {
-        if (o.y > y1 + 60) break;
-        if (o.y >= y0 - 60) out.push(o);
-      }
-      return out;
-    }
-
-    // ---- Rival brains: look ahead, pick the lane with the least trouble; jump or speed up now and then.
-    function rethink(r: Runner) {
-      r.think = 0.12 + (1 - r.dodge) * 0.35 + Math.random() * 0.1;
-      if (r.inked > 0) {
-        // can't see: runs about at random
-        if (Math.random() < 0.5) r.aimX = RUNNER_R + Math.random() * (PATH_W - 2 * RUNNER_R);
-        r.brake = false;
-        return;
-      }
-      if (Math.random() > r.dodge * 1.1) return; // a slip: keeps the old plan
-      const speed = RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1);
-      const ahead = near(r.y, r.y + speed * 1.1 + 80);
-      let best = r.x;
-      let bestCost = Infinity;
-      let nowDanger = 0;
-      let soon = 0; // danger right in front, in the next moment
-      for (let i = 0; i <= 10; i++) {
-        const lane = RUNNER_R + 6 + ((PATH_W - 2 * RUNNER_R - 12) * i) / 10;
-        let danger = 0;
-        for (const o of ahead) {
-          const dy = o.y - r.y;
-          if (dy < -20) continue;
-          const at = race.time + Math.max(0, dy) / speed + Math.abs(lane - r.x) / SIDE_SPEED / 2;
-          if (blocksX(o, obstacleAt(o, at), lane, RUNNER_R + 14)) {
-            danger += DANGER[o.kind];
-            if (Math.abs(lane - r.x) < PATH_W / 20 && dy < speed * 0.35 && o.kind !== "weed") soon = Math.max(soon, DANGER[o.kind]);
-          }
-        }
-        const cost = danger + (Math.abs(lane - r.x) / PATH_W) * 0.8;
-        if (cost < bestCost) {
-          bestCost = cost;
-          best = lane;
-        }
-        if (Math.abs(lane - r.x) < PATH_W / 20) nowDanger = Math.max(nowDanger, danger);
-      }
-      r.aimX = best;
-      if (soon >= 2 && Math.random() < r.dodge) useBonus(r, "jump");
-      else if (nowDanger === 0 && Math.random() < 0.12) useBonus(r, "turbo");
-      // Everything is dangerous: wait a moment for it to pass.
-      r.brake = bestCost >= 3 && nowDanger >= 3 && r.jump <= 0 && Math.random() < r.dodge;
     }
 
     // ---- Simulation
@@ -384,145 +318,42 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       if (r.place !== null) return stepFinished(r, dt);
       const x0 = r.x;
       const y0 = r.y;
-      r.safe = Math.max(0, r.safe - dt);
-      r.reversed = Math.max(0, r.reversed - dt);
-      r.inked = Math.max(0, r.inked - dt);
-      r.turbo = Math.max(0, r.turbo - dt);
-      r.jump = Math.max(0, r.jump - dt);
+      if (live?.remote.has(r)) follow(r, dt);
+      else if (r.isMe) {
+        const dir = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
+        let wantVx = 0;
+        if (dir) wantVx = dir * SIDE_SPEED;
+        else if (pointerX !== null) wantVx = Math.max(-SIDE_SPEED, Math.min(SIDE_SPEED, (pointerX - r.x) * 7));
+        sim.step(r, dt, { wantVx, brake: keys.has("d") });
+      } else sim.step(r, dt, null);
+      if (r.place !== null) return;
+      const v = r.stun > 0 ? 0 : Math.max(0, r.y - y0) / dt + (Math.abs(r.x - x0) / dt) * 0.5;
+      r.pace += (v - r.pace) * (1 - Math.exp(-10 * dt));
+      advanceStride(r, dt);
+    }
+
+    /** A runner moved by the network: glides to where the room last saw it (jumps there when it is far). */
+    function follow(r: Runner, dt: number) {
+      sim.tickTimers(r, dt);
       if (r.stun > 0) {
-        r.stun -= dt;
-        // squashed: pulled into the rock's row, so it rolls right over you and you lie flat under it
-        if (r.squashTo !== null) {
-          r.y += (r.squashTo - r.y) * (1 - Math.exp(-25 * dt));
-          if (r.stun <= 0) {
-            r.y = r.squashTo;
-            r.squashTo = null;
-          }
-        }
+        r.stun = Math.max(0, r.stun - dt);
         if (r.stun <= 0) {
-          r.stun = 0;
           r.hit = null;
           r.spitFrom = null;
         }
       }
-      let wantVx = 0;
-      let brake = false;
-      if (r.isMe) {
-        const dir = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0);
-        if (dir) wantVx = dir * SIDE_SPEED;
-        else if (pointerX !== null) wantVx = Math.max(-SIDE_SPEED, Math.min(SIDE_SPEED, (pointerX - r.x) * 7));
-        brake = keys.has("d");
+      const tx = r.tx ?? r.x;
+      const ty = r.ty ?? r.y;
+      const x0 = r.x;
+      if (Math.hypot(tx - r.x, ty - r.y) > 120) {
+        r.x = tx;
+        r.y = ty;
       } else {
-        r.think -= dt;
-        if (r.think <= 0 && r.stun <= 0) rethink(r);
-        wantVx = Math.max(-SIDE_SPEED, Math.min(SIDE_SPEED, (r.aimX - r.x) * 6));
-        brake = r.brake;
+        const k = 1 - Math.exp(-12 * dt);
+        r.x += (tx - r.x) * k;
+        r.y += (ty - r.y) * k;
       }
-      // a jellyfish sting swaps left and right
-      if (r.reversed > 0) wantVx = -wantVx;
-      if (r.stun > 0) r.vx *= Math.exp(-3 * dt);
-      else r.vx += (wantVx - r.vx) * (1 - Math.exp(-12 * dt));
-      if (r.knock > 0) {
-        const back = Math.min(r.knock, 900 * dt);
-        r.y = Math.max(-400, r.y - back);
-        r.knock -= back;
-      }
-      let slow = 1;
-      const close = near(r.y - 60, r.y + 60);
-      if (r.jump <= 0) {
-        for (const o of close) {
-          const p = obstacleAt(o, race.time);
-          const dx = p.x - r.x;
-          if (o.kind === "weed") {
-            if (Math.hypot(dx, (o.y - r.y) * 0.8) < o.r) slow = Math.min(slow, WEED_SLOW);
-          } else if (o.kind === "sand") {
-            // quicksand pulls you towards its middle and slows you down on it
-            const d = Math.hypot(dx, (o.y - r.y) * 1.3);
-            if (d < o.r * 1.6 && r.stun <= 0) r.x += Math.sign(dx) * Math.min(Math.abs(dx), SAND_PULL * (1 - d / (o.r * 1.6)) * dt);
-            if (d < o.r) slow = Math.min(slow, SAND_SLOW);
-          }
-          if (r.safe <= 0 && r.stun <= 0 && hits(o, p, r.x, r.y)) {
-            hitRunner(r, o, p);
-            break;
-          }
-        }
-      }
-      if (r.stun <= 0) r.y += RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1) * slow * (brake ? BRAKE : 1) * dt;
-      r.x = Math.max(RUNNER_R + 4, Math.min(PATH_W - RUNNER_R - 4, r.x + r.vx * dt));
-      // a turtle with its mouth shut is a rock you have to go round
-      if (r.jump <= 0 && !(r.hit === "eaten" && r.stun > 0))
-        for (const o of close) {
-          if (o.kind !== "turtle") continue;
-          const dx = r.x - o.x;
-          if (Math.abs(dx) >= o.r * 1.2 || r.y <= o.y - o.r * 0.4 || r.y >= o.y + o.r * 0.6) continue;
-          if (y0 <= o.y - o.r * 0.4) {
-            r.y = o.y - o.r * 0.4;
-            r.x += (dx < 0 ? -1 : 1) * SIDE_SPEED * 0.5 * dt;
-          } else r.x = o.x + (dx < 0 ? -1 : 1) * o.r * 1.2;
-        }
-      const v = r.stun > 0 ? 0 : Math.max(0, r.y - y0) / dt + (Math.abs(r.x - x0) / dt) * 0.5;
-      r.pace += (v - r.pace) * (1 - Math.exp(-10 * dt));
-      advanceStride(r, dt);
-      if (r.y >= TRACK) {
-        r.y = TRACK;
-        r.finishedAt = race.time;
-        r.place = ++race.finishers;
-        r.stun = r.turbo = r.jump = r.reversed = r.inked = r.safe = r.knock = 0;
-        r.hit = null;
-        if (Math.abs(r.y - camY) < 900) confetti(r.x, TRACK, r.isMe ? 60 : 18);
-        if (r.isMe) sfx.end();
-      }
-    }
-
-    function hitRunner(r: Runner, o: Obstacle, p: ObstaclePos) {
-      const kind: HitKind = HIT_OF[o.kind]!;
-      const { stop, back } = HITS[kind];
-      r.hit = kind;
-      r.stun = r.stunMax = stop;
-      r.safe = stop + SAFE;
-      r.knock = back;
-      r.turbo = 0;
-      r.vx = 0;
-      switch (kind) {
-        case "slap":
-          r.vx = p.dir * SIDE_SPEED * 1.1;
-          break;
-        case "wash":
-          r.vx = p.dir * SIDE_SPEED * 0.6;
-          break;
-        case "eaten":
-          // swallowed whole, then spat out a good way back
-          r.spitFrom = { x: o.x, y: o.y };
-          r.y = o.y - SPIT_BACK;
-          chewing.set(o, race.time + stop * 0.55);
-          break;
-        case "sting":
-          r.reversed = REVERSED_TIME;
-          break;
-        case "ink":
-          r.inked = INK_TIME;
-          r.aimX = Math.random() * PATH_W;
-          if (r.isMe)
-            blots = Array.from({ length: 6 }, (_, i) => ({
-              x: (i % 2 ? 0.6 : 0.15) + Math.random() * 0.25,
-              y: 0.15 + (i / 6) * 0.7 + Math.random() * 0.06,
-              r: 0.07 + Math.random() * 0.06,
-            }));
-          break;
-        case "sink":
-          r.x = p.x;
-          r.y = o.y;
-          break;
-        case "squash":
-          // the rock rolls over you where you are: you lie flat in its row (drawn just under it)
-          r.squashTo = o.y + 0.5;
-          break;
-      }
-      if (r.isMe) {
-        sfx.wrong();
-        pop = { text: t.redseaHits[kind], born: clock.time };
-        renderBonus();
-      }
+      r.vx += ((r.x - x0) / dt - r.vx) * (1 - Math.exp(-8 * dt));
     }
 
     /** Moves the run cycle on with the speed; each foot that lands kicks up a little sand. */
@@ -834,7 +665,7 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       ctx.fill();
       // everybody else first, you on top
       for (const r of runners) if (!r.isMe) progressDot(r, x, bottom - (bottom - top) * Math.min(1, r.y / TRACK));
-      progressDot(me, x, bottom - (bottom - top) * Math.min(1, me.y / TRACK));
+      if (!spectator) progressDot(me, x, bottom - (bottom - top) * Math.min(1, me.y / TRACK));
     }
     function progressDot(r: Runner, x: number, y: number) {
       const rad = r.isMe ? 9 : crowd ? 4 : 6;
@@ -1349,16 +1180,22 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
     let timeUp = false;
     let lastTick = -1;
     let hudTimer = 0;
+    /** Live: when you crossed (the camera goes back to the race after the celebration), and when we last sent our runner. */
+    let crossedAt = 0;
+    let sendTimer = 0;
+    let ended = false;
     const running = () => started && !crossed && !timeUp;
     function renderHud() {
       const secs = Math.ceil(left);
       timeEl.textContent = `0:${String(secs).padStart(2, "0")}`;
       timeEl.parentElement!.classList.toggle("hurry", secs <= 5 && started);
-      distEl.textContent = `${metres(me, TRACK)} m`;
+      distEl.textContent = `${metres(spectator ? (raceOrder(runners)[0] ?? me) : me, TRACK)} m`;
       renderBonus();
     }
 
     function end(text: string, hold: number) {
+      if (ended) return;
+      ended = true;
       banner.textContent = text;
       banner.className = "sail-banner show";
       void clock.wait(hold).then(() => {
@@ -1390,7 +1227,13 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           else if (runners.every((r) => r.place !== null)) text = t.redseaAllIn;
           if (text) {
             crossed = true;
-            end(text, 3.4);
+            crossedAt = clock.time;
+            if (live) {
+              // the room decides when the run ends: celebrate a moment, then watch the others
+              banner.textContent = text;
+              banner.className = "sail-banner show high";
+              void clock.wait(3.4).then(() => !ended && (banner.className = "sail-banner"));
+            } else end(text, 3.4);
             banner.classList.add("high"); // above the celebration, not over Moses
           }
         }
@@ -1398,10 +1241,17 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           timeUp = true;
           if (!crossed) {
             sfx.end();
-            end(t.timeUp, 1.6);
+            if (live) {
+              banner.textContent = t.timeUp;
+              banner.className = "sail-banner show";
+            } else end(t.timeUp, 1.6);
           }
         }
         // a little confetti over Moses while you celebrate
+        if (live?.send && !ended && (sendTimer -= dt) <= 0) {
+          sendTimer = 0.1;
+          live.send(me);
+        }
         if (crossed && Math.random() < dt * 14) confetti(PATH_W / 2 + (Math.random() - 0.5) * 160, MOSES_Y - 20, 3);
         moveBits(dt);
       }
@@ -1419,8 +1269,8 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
 
     /** Where the camera looks, and how quickly it gets there. */
     function focus(): [number, number] {
-      if (crossed || (!watching && me.place !== null)) return [TRACK + 150, 2.5];
-      if (!watching) return [Math.min(TRACK - 60, me.y), 6];
+      if (crossed && !(live && clock.time > crossedAt + 3.4)) return [TRACK + 150, 2.5];
+      if (!watching && me.place === null) return [Math.min(TRACK - 60, me.y), 6];
       // watching: the one in front of those still running
       let lead: Runner | null = null;
       for (const r of runners) if (r.place === null && (!lead || r.y > lead.y)) lead = r;
@@ -1435,10 +1285,14 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       window.removeEventListener("keyup", onKey);
     }
 
-    // 3-2-1, then run
+    live?.ready({ stop: (text) => end(text, 1.2) });
+
+    // 3-2-1, then run (live: timed to the room's start)
     void (async () => {
       renderHud();
-      for (const n of ["3", "2", "1"]) {
+      const lead = live ? live.startIn : 2.1;
+      if (lead > 2.1) await clock.wait(lead - 2.1);
+      for (const n of ["3", "2", "1"].slice(Math.max(0, Math.ceil((2.1 - lead) / 0.7 - 0.01)))) {
         banner.textContent = n;
         banner.className = "sail-banner show";
         sfx.tick();

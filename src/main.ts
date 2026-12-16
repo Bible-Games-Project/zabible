@@ -13,8 +13,7 @@ import { type Route, go, setNavigator } from "./screens/nav";
 import { pickGameScreen } from "./screens/pickGame";
 import { resultsScreen } from "./screens/results";
 import { hostCreateScreen, joinScreen } from "./screens/live";
-import { startLiveHost } from "./games/ark/live/host";
-import { startLivePlayer } from "./games/ark/live/player";
+import { startLive } from "./screens/liveRoom";
 import { clearSession, loadSession } from "./net/rooms";
 import { modal, h } from "./ui/dom";
 import { initialLang, setLang, t } from "./i18n";
@@ -46,19 +45,16 @@ function render(route: Route) {
     case "join":
       return app.append(joinScreen(route.code, route.error));
     case "hostCreate":
-      return app.append(hostCreateScreen(route.set));
+      return app.append(hostCreateScreen(route.set, route.game));
     case "live": {
       const { session } = route;
-      if (session.role === "host") {
-        cleanup = startLiveHost(app, session, (message) => {
+      cleanup = startLive(app, session, (message) => {
+        if (session.role === "host") {
           go({ name: "home" });
           if (message) notice(message);
-        });
-      } else {
-        cleanup = startLivePlayer(app, session, (message) =>
-          message ? go({ name: "join", code: session.code, error: message }) : go({ name: "home" }),
-        );
-      }
+        } else if (message) go({ name: "join", code: session.code, error: message });
+        else go({ name: "home" });
+      });
       return;
     }
     case "play": {
@@ -76,7 +72,12 @@ function render(route: Route) {
 
 function notice(message: string) {
   const close = modal(
-    h("div", { class: "stack" }, h("p", { class: "modal-text" }, message), h("div", { class: "row end" }, h("button", { class: "btn primary", onclick: () => close() }, t.close))),
+    h(
+      "div",
+      { class: "stack" },
+      h("p", { class: "modal-text" }, message),
+      h("div", { class: "row end" }, h("button", { class: "btn primary", onclick: () => close() }, t.close)),
+    ),
   );
 }
 

@@ -3,7 +3,7 @@ import { Clock } from "../../../engine/clock";
 import { QuestionDeck } from "../../../engine/deck";
 import { animalName, t } from "../../../i18n";
 import { QUIZ_GRACE_MS, type PlayerInfo, type RoomState, type ServerMsg } from "../../../net/protocol";
-import { RoomConnection, clearSession, saveSession, type LiveSession } from "../../../net/rooms";
+import { clearSession, saveSession, type LiveSession, type RoomConnection } from "../../../net/rooms";
 import { confirmDialog, h, svg } from "../../../ui/dom";
 import { ICON_BACK } from "../../../ui/icons";
 import { ANIMALS, RARITIES, animalImg } from "../animals";
@@ -12,12 +12,13 @@ import { ranked } from "../players";
 import { runQuiz } from "../quizPhase";
 import { QUIZ_SECONDS } from "../rules";
 import { liveSail, type LiveSailView } from "./sail";
-import { prettyCode, rankingRows, statusPill, toPlayers } from "./common";
+import { rankingRows, statusPill, toPlayers } from "./common";
+import { playerLobby } from "../../../screens/liveShell";
 
 type PlayerSession = Extract<LiveSession, { role: "player" }>;
 
 /** A player's phone in a live room. leave() is called when they are out of the room. */
-export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave: (message?: string) => void): () => void {
+export function startLivePlayer(root: HTMLElement, session: PlayerSession, conn: RoomConnection, leave: (message?: string) => void): () => void {
   const clock = new Clock();
   let meId: string | null = null;
   let deck: QuestionDeck | null = null;
@@ -47,7 +48,6 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave
   root.append(h("div", { class: "game ark-game live" }, quitBtn, stage, overlay, status.el));
   stage.append(h("div", { class: "phase-banner" }, h("p", null, t.connecting)));
 
-  const conn = new RoomConnection(session.code, () => ({ role: "player", name: session.name, ...(session.token ? { token: session.token } : {}) }));
   conn.onStatus = (s) => status.set(s === "lost");
   conn.onMessage = onMessage;
 
@@ -85,9 +85,7 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave
         sail?.tick(msg);
         return;
       case "error":
-        return done(
-          msg.code === "full" ? t.roomFull : msg.code === "badname" ? t.roomBadName : t.roomNotFound,
-        );
+        return done(msg.code === "full" ? t.roomFull : msg.code === "badname" ? t.roomBadName : t.roomNotFound);
       case "kicked":
         return done(t.kicked);
       case "closed":
@@ -142,23 +140,10 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, leave
   }
 
   function showLobby() {
-    const list = players();
-    const me = list.find((p) => p.isMe);
     stage.replaceChildren(
-      h(
-        "div",
-        { class: "live-lobby card pop-in" },
-        h("span", { class: "live-code-small" }, prettyCode(session.code)),
-        me ? h("img", { class: "live-me-ark", src: me.sprite.src, alt: "" }) : null,
-        h("h2", null, t.youreIn),
-        me ? h("p", { class: "live-me-name", style: `--pc:${me.css}` }, me.name) : null,
-        h("p", { class: "muted" }, t.waitForHost),
-        h("p", { class: "live-count" }, t.playersInRoom(list.length)),
-        h(
-          "div",
-          { class: "live-chips" },
-          list.map((p) => h("span", { class: `live-chip${p.isMe ? " me" : ""}`, style: `--pc:${p.css}` }, p.name)),
-        ),
+      playerLobby(
+        session.code,
+        players().map((p) => ({ ...p, img: p.sprite.src })),
       ),
     );
   }

@@ -1,15 +1,14 @@
-import { renderSVG } from "uqr";
-import { publicBase } from "../../../data/share";
 import { Clock } from "../../../engine/clock";
 import { t } from "../../../i18n";
 import type { RoomState, ServerMsg } from "../../../net/protocol";
-import { RoomConnection, clearSession, type LiveSession } from "../../../net/rooms";
+import { clearSession, type LiveSession, type RoomConnection } from "../../../net/rooms";
 import { confirmDialog, h, svg } from "../../../ui/dom";
-import { ICON_BACK, ICON_BOLT, ICON_TRASH } from "../../../ui/icons";
+import { ICON_BACK, ICON_BOLT } from "../../../ui/icons";
+import { hostLobby } from "../../../screens/liveShell";
 import { sfx } from "../../../ui/sfx";
 import { speedsPanel, standingsPanel } from "../panels";
 import { ranked } from "../players";
-import { MAX_PLAYERS, QUIZ_SECONDS } from "../rules";
+import { QUIZ_SECONDS } from "../rules";
 import { prettyCode, rankingRows, statusPill, toPlayers } from "./common";
 import { liveSail, type LiveSailView } from "./sail";
 
@@ -19,15 +18,12 @@ type HostSession = Extract<LiveSession, { role: "host" }>;
  * The host's screen (a laptop, a TV, a tablet): shows the code to join, runs the room
  * and shows the whole sea while everybody plays on their phones.
  */
-export function startLiveHost(root: HTMLElement, session: HostSession, leave: (message?: string) => void): () => void {
+export function startLiveHost(root: HTMLElement, session: HostSession, conn: RoomConnection, leave: (message?: string) => void): () => void {
   const clock = new Clock();
   let state: RoomState | null = null;
   let sail: LiveSailView | null = null;
   let seq = 0;
   const progress = new Map<string, number>();
-
-  const joinLink = `${publicBase()}#join=${session.code}`;
-  const site = new URL(publicBase()).host;
 
   const stage = h("div", { class: "ark-game-stage" });
   const overlay = h("div", { class: "ark-overlay hidden" });
@@ -49,7 +45,6 @@ export function startLiveHost(root: HTMLElement, session: HostSession, leave: (m
   root.append(h("div", { class: "game ark-game live host" }, quitBtn, codePill, stage, overlay, status.el));
   stage.append(h("div", { class: "phase-banner" }, h("p", null, t.connecting)));
 
-  const conn = new RoomConnection(session.code, () => ({ role: "host", key: session.hostKey }));
   conn.onStatus = (s) => status.set(s === "lost");
   conn.onMessage = onMessage;
 
@@ -133,48 +128,11 @@ export function startLiveHost(root: HTMLElement, session: HostSession, leave: (m
   // ---- Lobby
 
   function showLobby() {
-    const list = players();
     stage.replaceChildren(
-      h(
-        "div",
-        { class: "host-lobby" },
-        h(
-          "div",
-          { class: "host-join card pop-in" },
-          h("p", { class: "host-join-text" }, t.joinAt(site)),
-          h("div", { class: "host-code" }, prettyCode(session.code)),
-          h("div", { class: "host-qr", innerHTML: renderSVG(joinLink, { border: 1 }) }),
-          h("p", { class: "muted" }, t.orScan),
-        ),
-        h(
-          "div",
-          { class: "host-players card pop-in" },
-          h("h2", null, list.length ? t.playersInRoom(list.length) : t.waitingPlayers),
-          h(
-            "div",
-            { class: "host-player-grid" },
-            list.map((p) =>
-              h(
-                "div",
-                { class: `host-player${p.on ? "" : " off"}`, style: `--pc:${p.css}` },
-                h("img", { src: p.sprite.src, alt: "" }),
-                h("span", { class: "host-player-name" }, p.name),
-                p.bot ? h("span", { class: "badge" }, t.bot) : null,
-                h(
-                  "button",
-                  { class: "kick", "aria-label": `${t.kick} ${p.name}`, onclick: () => conn.send({ t: "kick", id: p.id }) },
-                  svg(ICON_TRASH),
-                ),
-              ),
-            ),
-          ),
-          h(
-            "div",
-            { class: "row end" },
-            h("button", { class: "btn light", disabled: list.length >= MAX_PLAYERS, onclick: () => conn.send({ t: "bot" }) }, t.addBot),
-            h("button", { class: "btn primary big", disabled: !list.length, onclick: () => conn.send({ t: "start" }) }, t.startGame),
-          ),
-        ),
+      hostLobby(
+        session.code,
+        players().map((p) => ({ ...p, img: p.sprite.src })),
+        conn,
       ),
     );
   }

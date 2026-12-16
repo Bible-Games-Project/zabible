@@ -1,40 +1,10 @@
 import type { QuestionSet } from "../../src/data/types";
-import {
-  ARK_H,
-  ARK_W,
-  BOT_NAMES,
-  COLORS,
-  ISLAND_R,
-  MAX_PLAYERS,
-  PICK_DIST,
-  QUIZ_SECONDS,
-  ROUNDS,
-  SAIL_SECONDS,
-  SPEED_UNIT,
-  animalById,
-  pickPoints,
-  randomAnimal,
-  scatterStarts,
-  seaDist,
-  simulateBotCorrect,
-  speedFactor,
-  wrapCoord,
-  wrapDelta,
-  wantedSpots,
-  worldSize,
-} from "../../src/games/ark/rules";
-import {
-  QUIZ_GRACE_MS,
-  SAIL_COUNTDOWN_MS,
-  type BoatTuple,
-  type ClientMsg,
-  type Phase,
-  type PickTuple,
-  type PlayerInfo,
-  type RoomState,
-  type ServerMsg,
-  type SpotTuple,
-} from "../../src/net/protocol";
+import { BOT_NAMES, COLORS, MAX_PLAYERS } from "../../src/games/ark/rules";
+import type { ClientMsg, LiveGame, LiveOptions, Phase, PlayerInfo, RoomState, ServerMsg } from "../../src/net/protocol";
+import { ArkGame } from "./ark";
+import { stopTimer, type GameLogic, type Player, type RoomApi } from "./game";
+import { RedSeaGame } from "./redsea";
+import { SolomonGame } from "./solomon";
 
 /** A room (and its code) never lives longer than this. */
 const ROOM_MAX_MS = 4 * 60 * 60 * 1000;
@@ -44,89 +14,76 @@ const ROOM_IDLE_MS = 30 * 60 * 1000;
 const STATE_BATCH_MS = 200;
 /** A player who drops out of the lobby is removed after this long without reconnecting. */
 const LOBBY_GONE_MS = 20_000;
-const TICK_MS = 50;
-const INTRO_MS = 3500;
-const SPEEDS_MS = 4500;
-const STANDINGS_MS = 6000;
 
 interface Meta {
   code: string;
   set: QuestionSet;
+  /** Missing in rooms made before there were other games: the Ark. */
+  game?: LiveGame;
+  opts?: LiveOptions;
   hostKey: string;
   created: number;
 }
 
-interface Spot {
-  i: number;
-  a: string;
-  x: number;
-  y: number;
-  born: number;
+function makeGame(game: LiveGame, room: RoomApi): GameLogic {
+  switch (game) {
+    case "solomon":
+      return new SolomonGame(room);
+    case "redsea":
+      return new RedSeaGame(room);
+    default:
+      return new ArkGame(room);
+  }
 }
-
-interface P {
-  id: string;
-  name: string;
-  color: number;
-  token: string;
-  ws: WebSocket | null;
-  bot: boolean;
-  skill: number;
-  score: number;
-  animals: number;
-  counts: Record<string, number>;
-  correct: number;
-  totalCorrect: number;
-  x: number;
-  y: number;
-  r: number;
-  speed: number;
-  lastPos: number;
-  // bots only
-  tx: number | null;
-  ty: number | null;
-  think: number;
-  target: Spot | null;
-  goneTimer?: ReturnType<typeof setTimeout>;
-}
-
-const stopTimer = (t: ReturnType<typeof setTimeout> | undefined) => t !== undefined && clearTimeout(t);
-const stopLoop = (t: ReturnType<typeof setInterval> | undefined) => t !== undefined && clearInterval(t);
-const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * One live room. The room owns the phases and their timers, the animals on the water,
- * the pickups and the scores. Players answer the quiz on their own device and steer
- * their own ark; the room checks that their moves are possible.
+ * One live room: who is in it (people and bots), the host's controls and the phases'
+ * timer. What happens in each phase is up to the game it plays (ark.ts, solomon.ts, redsea.ts).
  */
 export class Room implements DurableObject {
   private meta: Meta | null = null;
-  private players = new Map<string, P>();
+  private game: GameLogic | null = null;
+  private players = new Map<string, Player>();
   private hosts = new Set<WebSocket>();
   private phase: Phase = "lobby";
   private round = 0;
   private endsAt = 0;
   private phaseTimer: ReturnType<typeof setTimeout> | undefined;
   private stateTimer: ReturnType<typeof setTimeout> | undefined;
-  private botTimers: ReturnType<typeof setTimeout>[] = [];
   private nextPlayer = 1;
-
-  // sailing
-  private world = worldSize(1);
-  private spots: Spot[] = [];
-  private nextSpot = 1;
-  private respawns: number[] = [];
-  private sailStart = 0;
-  private loop: ReturnType<typeof setInterval> | undefined;
-  private tickCount = 0;
-  private picks: PickTuple[] = [];
-  private spawned: SpotTuple[] = [];
 
   constructor(private state: DurableObjectState) {}
 
   private async load(): Promise<Meta | null> {
     if (!this.meta) this.meta = (await this.state.storage.get<Meta>("meta")) ?? null;
+    if (this.meta && !this.game) this.game = makeGame(this.meta.game ?? "ark", this.api(this.meta));
     return this.meta;
+  }
+
+  /** What the game may use of the room. */
+  private api(meta: Meta): RoomApi {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const room = this;
+    return {
+      set: meta.set,
+      opts: meta.opts ?? {},
+      get phase() {
+        return room.phase;
+      },
+      get round() {
+        return room.round;
+      },
+      set round(n: number) {
+        room.round = n;
+      },
+      players: () => [...room.players.values()],
+      setPhase: (phase, ms) => room.setPhase(phase, ms),
+      left: () => (room.endsAt ? Math.max(0, room.endsAt - Date.now()) : 0),
+      broadcast: (msg) => room.broadcast(msg),
+      toHosts: (msg) => room.toHosts(msg),
+      send: (ws, msg) => room.send(ws, msg),
+      broadcastState: () => room.broadcastState(),
+    };
   }
 
   async fetch(req: Request): Promise<Response> {
@@ -134,17 +91,19 @@ export class Room implements DurableObject {
 
     if (url.pathname === "/init") {
       if (await this.load()) return new Response("taken", { status: 409 });
-      const { code, set } = await req.json<{ code: string; set: QuestionSet }>();
-      this.meta = { code, set, hostKey: crypto.randomUUID(), created: Date.now() };
+      const { code, set, game, opts } = await req.json<{ code: string; set: QuestionSet; game?: LiveGame; opts?: LiveOptions }>();
+      this.meta = { code, set, game: game ?? "ark", opts: opts ?? {}, hostKey: crypto.randomUUID(), created: Date.now() };
+      this.game = null;
       await this.state.storage.put("meta", this.meta);
       await this.state.storage.setAlarm(Date.now() + ROOM_IDLE_MS);
+      await this.load();
       return Response.json({ code, hostKey: this.meta.hostKey });
     }
 
     if (url.pathname === "/info") {
       const meta = await this.load();
       if (!meta) return Response.json({ ok: false }, { status: 404 });
-      return Response.json({ ok: true, title: meta.set.title, phase: this.phase, players: this.players.size });
+      return Response.json({ ok: true, title: meta.set.title, game: meta.game ?? "ark", phase: this.phase, players: this.players.size });
     }
 
     const pair = new WebSocketPair();
@@ -187,12 +146,16 @@ export class Room implements DurableObject {
     ws.close(4000, code);
   }
 
+  private welcome(meta: Meta, role: "host" | "player", p?: Player): ServerMsg {
+    return { t: "welcome", role, code: meta.code, id: p?.id, token: p?.token, set: meta.set, game: meta.game ?? "ark", opts: meta.opts ?? {} };
+  }
+
   private connectHost(ws: WebSocket, meta: Meta, key: string) {
     if (key !== meta.hostKey) return this.refuse(ws, "badkey");
     this.hosts.add(ws);
-    this.send(ws, { t: "welcome", role: "host", code: meta.code, set: meta.set });
+    this.send(ws, this.welcome(meta, "host"));
     this.send(ws, this.stateMsg());
-    if (this.phase === "sail") this.send(ws, this.sailMsg());
+    this.game!.connected(ws);
     ws.addEventListener("message", (e) => {
       const msg = this.parse(e.data);
       if (msg) this.onHostMsg(msg);
@@ -219,11 +182,11 @@ export class Room implements DurableObject {
     }
     const me = p;
     me.ws = ws;
-    this.send(ws, { t: "welcome", role: "player", code: meta.code, id: me.id, token: me.token, set: meta.set });
+    this.send(ws, this.welcome(meta, "player", me));
     this.send(ws, this.stateMsg());
     this.stateSoon();
     this.watchIdle();
-    if (this.phase === "sail") this.send(ws, this.sailMsg());
+    this.game!.connected(ws);
     ws.addEventListener("message", (e) => {
       const msg = this.parse(e.data);
       if (msg && this.players.get(me.id) === me) this.onPlayerMsg(me, msg);
@@ -247,12 +210,12 @@ export class Room implements DurableObject {
     return candidate;
   }
 
-  private addPlayer(name: string, bot: boolean): P {
+  private addPlayer(name: string, bot: boolean): Player {
     const used = new Set([...this.players.values()].map((p) => p.color));
     let color = 0;
     while (used.has(color) && color < COLORS.length) color++;
     if (color === COLORS.length) color = this.players.size % COLORS.length;
-    const p: P = {
+    const p: Player = {
       id: String(this.nextPlayer++),
       name,
       color,
@@ -261,26 +224,15 @@ export class Room implements DurableObject {
       bot,
       skill: 0.3 + Math.random() * 0.45,
       score: 0,
-      animals: 0,
-      counts: {},
       correct: 0,
       totalCorrect: 0,
-      x: 0,
-      y: 0,
-      r: 0,
-      speed: speedFactor(0) * SPEED_UNIT,
-      lastPos: 0,
-      tx: null,
-      ty: null,
-      think: 0,
-      target: null,
     };
     this.players.set(p.id, p);
-    if (this.phase === "sail") this.placeLate(p);
+    this.game!.added(p);
     return p;
   }
 
-  private removePlayer(p: P) {
+  private removePlayer(p: Player) {
     if (this.players.get(p.id) !== p) return;
     stopTimer(p.goneTimer);
     this.players.delete(p.id);
@@ -303,23 +255,9 @@ export class Room implements DurableObject {
     }
   }
 
-  private onPlayerMsg(p: P, msg: ClientMsg) {
-    switch (msg.t) {
-      case "quiz": {
-        if (this.phase !== "quiz") return;
-        const c = Math.max(0, Math.min(200, Math.floor(Number(msg.c) || 0)));
-        if (c <= p.correct) return;
-        p.correct = c;
-        this.toHosts({ t: "prog", id: p.id, c });
-        return;
-      }
-      case "pos":
-        if (this.phase === "sail" && Date.now() >= this.sailStart) this.movePlayer(p, msg.x, msg.y, msg.r);
-        return;
-      case "leave":
-        this.removePlayer(p);
-        return;
-    }
+  private onPlayerMsg(p: Player, msg: ClientMsg) {
+    if (msg.t === "leave") this.removePlayer(p);
+    else this.game!.playerMsg(p, msg);
   }
 
   private onHostMsg(msg: ClientMsg) {
@@ -356,69 +294,22 @@ export class Room implements DurableObject {
     this.phase = phase;
     this.endsAt = ms ? Date.now() + ms : 0;
     stopTimer(this.phaseTimer);
-    if (ms) this.phaseTimer = setTimeout(() => this.advance(), ms);
+    if (ms) this.phaseTimer = setTimeout(() => this.game?.advance(), ms);
     this.broadcastState();
   }
 
   private resetStats() {
-    for (const p of this.players.values()) {
-      p.score = p.animals = p.correct = p.totalCorrect = 0;
-      p.counts = {};
-    }
+    for (const p of this.players.values()) p.score = p.correct = p.totalCorrect = 0;
+    this.game!.reset();
   }
 
   private startGame() {
     this.resetStats();
-    this.round = 1;
-    this.setPhase("intro", INTRO_MS);
-  }
-
-  private advance() {
-    switch (this.phase) {
-      case "intro":
-        for (const p of this.players.values()) p.correct = 0;
-        this.setPhase("quiz", QUIZ_SECONDS * 1000 + QUIZ_GRACE_MS);
-        this.playBotQuiz();
-        return;
-      case "quiz":
-        this.botTimers.forEach(stopTimer);
-        this.botTimers = [];
-        for (const p of this.players.values()) p.totalCorrect += p.correct;
-        this.setPhase("speeds", SPEEDS_MS);
-        return;
-      case "speeds":
-        this.startSail();
-        return;
-      case "sail":
-        this.stopSail();
-        if (this.round < ROUNDS) this.setPhase("standings", STANDINGS_MS);
-        else this.setPhase("end", 0);
-        return;
-      case "standings":
-        this.round++;
-        this.setPhase("intro", INTRO_MS - 1000);
-        return;
-    }
-  }
-
-  /** Bots "answer" during the quiz so the host screen shows them making progress. */
-  private playBotQuiz() {
-    for (const p of this.players.values()) {
-      if (!p.bot) continue;
-      const target = simulateBotCorrect(p.skill);
-      for (let k = 1; k <= target; k++) {
-        const at = ((k - 0.5 + Math.random() * 0.5) / target) * QUIZ_SECONDS * 1000 * 0.95;
-        this.botTimers.push(
-          setTimeout(() => {
-            p.correct = k;
-            this.toHosts({ t: "prog", id: p.id, c: k });
-          }, at),
-        );
-      }
-    }
+    this.game!.start();
   }
 
   private backToLobby() {
+    this.game!.stop();
     for (const p of [...this.players.values()]) if (!p.bot && !p.ws) this.players.delete(p.id);
     this.resetStats();
     this.round = 0;
@@ -428,8 +319,7 @@ export class Room implements DurableObject {
   private closeRoom() {
     stopTimer(this.phaseTimer);
     stopTimer(this.stateTimer);
-    stopLoop(this.loop);
-    this.botTimers.forEach(stopTimer);
+    this.game?.stop();
     const bye = JSON.stringify({ t: "closed" } satisfies ServerMsg);
     for (const ws of [...this.hosts, ...[...this.players.values()].map((p) => p.ws)]) {
       if (!ws) continue;
@@ -444,206 +334,35 @@ export class Room implements DurableObject {
     this.players.clear();
     this.phase = "lobby";
     this.meta = null;
+    this.game = null;
     void this.state.storage.deleteAlarm().then(() => this.state.storage.deleteAll());
-  }
-
-  // ---- Sailing
-
-  private startSail() {
-    const list = [...this.players.values()];
-    this.world = worldSize(list.length);
-    const { w, h } = this.world;
-    this.spots = [];
-    this.respawns = [];
-    this.picks = [];
-    this.spawned = [];
-    this.sailStart = Date.now() + SAIL_COUNTDOWN_MS;
-    const starts = scatterStarts(list.length, w, h, ARK_H);
-    list.forEach((p, i) => {
-      [p.x, p.y] = starts[i];
-      p.r = Math.random() * Math.PI * 2;
-      p.speed = speedFactor(p.correct) * SPEED_UNIT;
-      p.lastPos = this.sailStart;
-      p.tx = p.ty = null;
-      p.target = null;
-      p.think = Math.random() * 0.3;
-    });
-    for (let i = 0; i < wantedSpots(list.length); i++) this.spawn(false);
-    this.setPhase("sail", SAIL_COUNTDOWN_MS + SAIL_SECONDS * 1000);
-    this.broadcast(this.sailMsg());
-    this.tickCount = 0;
-    stopLoop(this.loop);
-    this.loop = setInterval(() => this.step(), TICK_MS);
-  }
-
-  /** Somebody joined while sailing: put them anywhere, at minimum speed. */
-  private placeLate(p: P) {
-    [[p.x, p.y]] = scatterStarts(1, this.world.w, this.world.h, ARK_H);
-    p.speed = speedFactor(0) * SPEED_UNIT;
-    p.lastPos = Date.now();
-  }
-
-  private stopSail() {
-    stopLoop(this.loop);
-    this.loop = undefined;
-    this.flushTick();
-  }
-
-  private spawn(announce: boolean) {
-    const { w, h } = this.world;
-    const m = ISLAND_R + 20;
-    for (let attempt = 0; attempt < 30; attempt++) {
-      const x = m + Math.random() * (w - 2 * m);
-      const y = m + Math.random() * (h - 2 * m);
-      const clear =
-        this.spots.every((s) => seaDist(s.x, s.y, x, y, w, h) > ISLAND_R * 2.6) &&
-        [...this.players.values()].every((p) => seaDist(p.x, p.y, x, y, w, h) > ARK_W * 2);
-      if (clear || attempt === 29) {
-        const spot: Spot = { i: this.nextSpot++, a: randomAnimal().id, x: Math.round(x), y: Math.round(y), born: Date.now() };
-        this.spots.push(spot);
-        if (announce) this.spawned.push([spot.i, spot.a, spot.x, spot.y]);
-        return;
-      }
-    }
-  }
-
-  private movePlayer(p: P, x: number, y: number, r: number) {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-    const now = Date.now();
-    const dt = Math.min(600, Math.max(0, now - p.lastPos));
-    p.lastPos = now;
-    const max = (p.speed * dt) / 1000 * 1.3 + 24;
-    // The sea loops: measure the move the short way round, through the edge.
-    const { w, h } = this.world;
-    const dx = wrapDelta(x - p.x, w);
-    const dy = wrapDelta(y - p.y, h);
-    const d = Math.hypot(dx, dy);
-    const k = d > max ? max / d : 1;
-    p.x = wrapCoord(p.x + dx * k, w);
-    p.y = wrapCoord(p.y + dy * k, h);
-    if (Number.isFinite(r)) p.r = r;
-    this.checkPicks(p, now);
-  }
-
-  private checkPicks(p: P, now: number) {
-    const reach = PICK_DIST + (p.bot ? 0 : 8);
-    for (let k = this.spots.length - 1; k >= 0; k--) {
-      const s = this.spots[k];
-      if (now - s.born < 250 || seaDist(s.x, s.y, p.x, p.y, this.world.w, this.world.h) > reach) continue;
-      this.spots.splice(k, 1);
-      const got = pickPoints(animalById(s.a)?.points ?? 0, p.counts[s.a] ?? 0);
-      p.score += got.points;
-      p.animals++;
-      p.counts[s.a] = (p.counts[s.a] ?? 0) + 1;
-      this.picks.push([s.i, p.id, got.points]);
-      this.respawns.push(now + 600 + Math.random() * 1200);
-      this.respawns.sort((a, b) => a - b);
-    }
-  }
-
-  private rethink(p: P) {
-    p.think = 0.35 + Math.random() * 0.4;
-    if (p.target && this.spots.includes(p.target) && Math.random() < 0.75) return;
-    let best: Spot | null = null;
-    let bestValue = -1;
-    for (const s of this.spots) {
-      const d = seaDist(s.x, s.y, p.x, p.y, this.world.w, this.world.h);
-      const pairBonus = (p.counts[s.a] ?? 0) % 2 ? 2 : 1;
-      const value = ((animalById(s.a)?.points ?? 1) * pairBonus + 4) / (d + SPEED_UNIT * 0.25) * (0.6 + Math.random() * 0.8);
-      if (value > bestValue) {
-        bestValue = value;
-        best = s;
-      }
-    }
-    p.target = best;
-    if (best) {
-      p.tx = best.x;
-      p.ty = best.y;
-    }
-  }
-
-  private moveBot(p: P, dt: number) {
-    if (p.tx === null || p.ty === null) return;
-    const { w, h } = this.world;
-    const dx = wrapDelta(p.tx - p.x, w);
-    const dy = wrapDelta(p.ty - p.y, h);
-    const len = Math.hypot(dx, dy);
-    if (len < 2) return;
-    const step = Math.min(p.speed * dt, len);
-    p.x = wrapCoord(p.x + (dx / len) * step, w);
-    p.y = wrapCoord(p.y + (dy / len) * step, h);
-    let diff = Math.atan2(dy, dx) + Math.PI / 2 - p.r;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    p.r += diff * Math.min(1, dt * 10);
-  }
-
-  private step() {
-    const now = Date.now();
-    if (now < this.sailStart) return;
-    const dt = TICK_MS / 1000;
-    for (const p of this.players.values()) {
-      if (!p.bot) continue;
-      p.think -= dt;
-      if (p.think <= 0 || (p.target && !this.spots.includes(p.target))) this.rethink(p);
-      this.moveBot(p, dt);
-      this.checkPicks(p, now);
-    }
-    while (this.respawns.length && this.respawns[0] <= now) {
-      this.respawns.shift();
-      this.spawn(true);
-    }
-    if (++this.tickCount % 2 === 0) this.flushTick();
-  }
-
-  private flushTick() {
-    this.broadcast({ t: "tick", b: this.boats(), p: this.picks, s: this.spawned });
-    this.picks = [];
-    this.spawned = [];
-  }
-
-  private boats(): BoatTuple[] {
-    return [...this.players.values()].map((p) => [p.id, round1(p.x), round1(p.y), Math.round(p.r * 100) / 100]);
-  }
-
-  private sailMsg(): ServerMsg {
-    const now = Date.now();
-    return {
-      t: "sail",
-      w: this.world.w,
-      h: this.world.h,
-      startIn: Math.max(0, this.sailStart - now),
-      left: Math.max(0, this.endsAt - now),
-      spots: this.spots.map((s) => [s.i, s.a, s.x, s.y]),
-      boats: this.boats(),
-      speeds: [...this.players.values()].map((p) => [p.id, p.speed]),
-    };
   }
 
   // ---- Sending
 
   private stateMsg(): RoomState {
     const over = this.phase === "end";
+    const game = this.game!;
     return {
       t: "state",
+      game: this.meta?.game ?? "ark",
       phase: this.phase,
       round: this.round,
-      rounds: ROUNDS,
+      rounds: game.rounds(),
       left: this.endsAt ? Math.max(0, this.endsAt - Date.now()) : 0,
-      players: [...this.players.values()].map(
-        (p): PlayerInfo => ({
-          id: p.id,
-          name: p.name,
-          color: p.color,
-          score: p.score,
-          animals: p.animals,
-          correct: p.correct,
-          totalCorrect: p.totalCorrect,
-          on: p.bot || !!p.ws,
-          bot: p.bot,
-          counts: over ? p.counts : undefined,
-        }),
-      ),
+      players: [...this.players.values()].map((p): PlayerInfo => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        score: p.score,
+        animals: 0,
+        correct: p.correct,
+        totalCorrect: p.totalCorrect,
+        on: p.bot || !!p.ws,
+        bot: p.bot,
+        ...game.info(p, over),
+      })),
+      ...game.state(),
     };
   }
 

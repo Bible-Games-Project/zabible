@@ -1687,6 +1687,22 @@ h3 {
   width: min(520px, 100%);
   margin: 0 auto;
 }
+.live-end-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100%;
+}
+.live-end-row .sol-podium {
+  margin: 0;
+  flex: 1 1 420px;
+  max-width: 560px;
+}
+.live-end-row .results-card {
+  margin: 0;
+}
 .live-end .live-me-ark {
   height: 66px;
 }

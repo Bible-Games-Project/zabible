@@ -14,7 +14,7 @@ export type Route =
   | { name: "results"; set: QuestionSet; game: GameDef; result: GameResult }
   | { name: "album" }
   | { name: "join"; code?: string; error?: string }
-  | { name: "hostCreate"; set: QuestionSet }
+  | { name: "hostCreate"; set: QuestionSet; game: GameDef }
   | { name: "live"; session: LiveSession };
 
 type Navigate = (route: Route) => void;

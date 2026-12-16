@@ -1,14 +1,14 @@
 import type { QuestionSet } from "../data/types";
-import type { ClientMsg, ServerMsg } from "./protocol";
+import type { ClientMsg, LiveGame, LiveOptions, ServerMsg } from "./protocol";
 
 /** Room server (see server/). Override with VITE_ROOMS_URL to test against `wrangler dev`. */
 export const ROOMS_URL: string = (import.meta.env.VITE_ROOMS_URL as string | undefined) || "https://zabible-rooms.biblegamesproject.workers.dev";
 
-export async function createRoom(set: QuestionSet): Promise<{ code: string; hostKey: string }> {
+export async function createRoom(set: QuestionSet, game: LiveGame, opts: LiveOptions): Promise<{ code: string; hostKey: string }> {
   const res = await fetch(`${ROOMS_URL}/rooms`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ set }),
+    body: JSON.stringify({ set, game, opts }),
   });
   if (!res.ok) throw new Error(`createRoom ${res.status}`);
   return res.json();

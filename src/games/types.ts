@@ -1,4 +1,5 @@
 import type { QuestionSet } from "../data/types";
+import type { LiveGame, LiveOptions } from "../net/protocol";
 
 export interface GameResult {
   score: number;
@@ -34,8 +35,9 @@ export interface GameDef {
   /** Card background color in the game picker. */
   color: string;
   ready: boolean;
-  /** Can be played in a live room (host + join code). */
-  live?: boolean;
+  /** Can be played in a live room (host + join code): which room game, and the card's choices for it. */
+  live?: LiveGame;
+  liveOptions?: () => LiveOptions;
   /** Extra settings shown on the game's card in the picker (saved for next time). */
   options?: () => HTMLElement;
   /** Mounts the game into root. Returns a cleanup function. */

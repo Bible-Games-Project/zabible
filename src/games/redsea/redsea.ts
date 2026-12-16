@@ -12,7 +12,7 @@ import { ICON_JUMP, runRace, type Race } from "./runPhase";
 import { createRunners, giveBonuses, gridOrder, lineUp, metres, raceOrder, simulateQuizTime, simulateRunnerCorrect, type Runner } from "./runners";
 
 /** Where everybody is between two runs. */
-function progressPanel(runners: Runner[], title: string, limit: number, track: number): HTMLElement {
+export function progressPanel(runners: Runner[], title: string, limit: number, track: number, hint = true): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
@@ -31,12 +31,12 @@ function progressPanel(runners: Runner[], title: string, limit: number, track: n
         ),
       ),
     ),
-    h("p", { class: "panel-hint" }, t.tapToContinue),
+    hint ? h("p", { class: "panel-hint" }, t.tapToContinue) : null,
   );
 }
 
 /** After the first quiz: who starts in front (most right answers, then the quickest). */
-function gridPanel(runners: Runner[], limit: number): HTMLElement {
+export function gridPanel(runners: Runner[], limit: number, hint = true): HTMLElement {
   return h(
     "div",
     { class: "ark-panel card pop-in" },
@@ -55,7 +55,7 @@ function gridPanel(runners: Runner[], limit: number): HTMLElement {
         ),
       ),
     ),
-    h("p", { class: "panel-hint" }, t.tapToContinue),
+    hint ? h("p", { class: "panel-hint" }, t.tapToContinue) : null,
   );
 }
 
@@ -63,7 +63,7 @@ function gridPanel(runners: Runner[], limit: number): HTMLElement {
 const bonusChip = (icon: string, n: number, kind: string) => h("span", { class: `bonus-chip ${kind}${n ? "" : " none"}` }, svg(icon), `×${n}`);
 
 /** After the later quizzes: the bonuses everybody has for the next run, and how to use them. */
-function bonusPanel(runners: Runner[], limit: number): HTMLElement {
+export function bonusPanel(runners: Runner[], limit: number, hint = true): HTMLElement {
   const order = runners.slice().sort((a, b) => Number(b.isMe) - Number(a.isMe) || b.roundCorrect - a.roundCorrect);
   return h(
     "div",
@@ -83,7 +83,7 @@ function bonusPanel(runners: Runner[], limit: number): HTMLElement {
       ),
     ),
     h("p", { class: "bonus-how" }, t.redseaBonusHow),
-    h("p", { class: "panel-hint" }, t.tapToContinue),
+    hint ? h("p", { class: "panel-hint" }, t.tapToContinue) : null,
   );
 }
 

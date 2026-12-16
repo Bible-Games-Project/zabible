@@ -1,4 +1,5 @@
 import type { QuestionSet } from "../data/types";
+import type { GameDef } from "../games/types";
 import { t } from "../i18n";
 import { createRoom, lastName, rememberName, saveSession } from "../net/rooms";
 import { h } from "../ui/dom";
@@ -54,26 +55,33 @@ export function joinScreen(code = "", error = ""): HTMLElement {
   );
   queueMicrotask(() => (code ? nameInput : codeInput).focus());
 
-  return h("main", { class: "screen join" }, topBar(t.joinTitle, () => go({ name: "home" })), h("section", { class: "content narrow" }, form));
+  return h(
+    "main",
+    { class: "screen join" },
+    topBar(t.joinTitle, () => go({ name: "home" })),
+    h("section", { class: "content narrow" }, form),
+  );
 }
 
 /** Creates a room for a set, then opens the host screen. */
-export function hostCreateScreen(set: QuestionSet): HTMLElement {
+export function hostCreateScreen(set: QuestionSet, game: GameDef): HTMLElement {
   const body = h("div", { class: "card join-card pop-in" }, h("p", { class: "muted" }, t.creatingRoom));
   const attempt = async () => {
     body.replaceChildren(h("p", { class: "muted" }, t.creatingRoom));
     try {
-      const { code, hostKey } = await createRoom(set);
+      const { code, hostKey } = await createRoom(set, game.live ?? "ark", game.liveOptions?.() ?? {});
       const session = { role: "host" as const, code, hostKey };
       saveSession(session);
       go({ name: "live", session });
     } catch {
-      body.replaceChildren(
-        h("p", { class: "form-error" }, t.errCreateRoom),
-        h("button", { class: "btn primary", onclick: attempt }, t.retry),
-      );
+      body.replaceChildren(h("p", { class: "form-error" }, t.errCreateRoom), h("button", { class: "btn primary", onclick: attempt }, t.retry));
     }
   };
   void attempt();
-  return h("main", { class: "screen join" }, topBar(t.hostRoom, () => go({ name: "pickGame", set })), h("section", { class: "content narrow" }, body));
+  return h(
+    "main",
+    { class: "screen join" },
+    topBar(t.hostRoom, () => go({ name: "pickGame", set })),
+    h("section", { class: "content narrow" }, body),
+  );
 }

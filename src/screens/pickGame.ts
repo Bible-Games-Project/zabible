@@ -26,7 +26,13 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
             { class: `game-card card${game.ready ? "" : " soon"}` },
             h(
               "button",
-              { class: "game-cover", style: `background:${game.color}`, disabled: !game.ready, "aria-label": game.title, onclick: () => go({ name: "play", set, game }) },
+              {
+                class: "game-cover",
+                style: `background:${game.color}`,
+                disabled: !game.ready,
+                "aria-label": game.title,
+                onclick: () => go({ name: "play", set, game }),
+              },
               h("img", { src: game.cover, alt: "" }),
             ),
             h(
@@ -40,7 +46,9 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
                     "div",
                     { class: "game-actions" },
                     h("button", { class: "btn primary", onclick: () => go({ name: "play", set, game }) }, t.playSolo),
-                    game.live && !isSoloMode() ? h("button", { class: "btn secondary", onclick: () => go({ name: "hostCreate", set }) }, t.hostRoom) : null,
+                    game.live && !isSoloMode()
+                      ? h("button", { class: "btn secondary", onclick: () => go({ name: "hostCreate", set, game }) }, t.hostRoom)
+                      : null,
                   )
                 : h("span", { class: "badge" }, t.comingSoon),
             ),
@@ -54,7 +62,13 @@ export function pickGameScreen(set: QuestionSet): HTMLElement {
 /** How many computer rivals the solo games bring (1 to 99, saved for next time). */
 function rivalsPicker(): HTMLElement {
   const value = h("b", { class: "rivals-value" }, String(soloRivals()));
-  const range = h("input", { type: "range", min: "1", max: String(MAX_SOLO_RIVALS), value: String(soloRivals()), "aria-label": t.soloRivals }) as HTMLInputElement;
+  const range = h("input", {
+    type: "range",
+    min: "1",
+    max: String(MAX_SOLO_RIVALS),
+    value: String(soloRivals()),
+    "aria-label": t.soloRivals,
+  }) as HTMLInputElement;
   const set = (n: number) => {
     setSoloRivals(n);
     range.value = String(soloRivals());

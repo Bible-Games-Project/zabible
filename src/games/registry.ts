@@ -1,4 +1,6 @@
+import { redSeaOptions, solomonOptions } from "../data/storage";
 import { t } from "../i18n";
+import { METRES_PER_MINUTE, UNITS_PER_METRE } from "./redsea/rules";
 import { ARK_IMG } from "./ark/animals";
 import { startArk } from "./ark/ark";
 import { startRedSea } from "./redsea/redsea";
@@ -27,9 +29,28 @@ function game(id: GameId, rest: Omit<GameDef, "id" | "title" | "tagline">): Game
 }
 
 export const GAMES: GameDef[] = [
-  game("ark", { cover: ARK_IMG, color: "#5bc0f8", ready: true, live: true, start: startArk }),
-  game("redsea", { cover: MOSES_IMG, color: "#f6c177", ready: true, start: startRedSea, options: redSeaOptionsPanel }),
-  game("solomon", { cover: SOLOMON_IMG, color: "#c7a6f2", ready: true, start: startSolomon, options: solomonOptionsPanel }),
+  game("ark", { cover: ARK_IMG, color: "#5bc0f8", ready: true, live: "ark", start: startArk }),
+  game("redsea", {
+    cover: MOSES_IMG,
+    color: "#f6c177",
+    ready: true,
+    live: "redsea",
+    liveOptions: () => {
+      const o = redSeaOptions();
+      return { track: (o.unit === "min" ? o.minutes * METRES_PER_MINUTE : o.metres) * UNITS_PER_METRE, endOnFirst: o.end === "first" };
+    },
+    start: startRedSea,
+    options: redSeaOptionsPanel,
+  }),
+  game("solomon", {
+    cover: SOLOMON_IMG,
+    color: "#c7a6f2",
+    ready: true,
+    live: "solomon",
+    liveOptions: () => ({ ...solomonOptions() }),
+    start: startSolomon,
+    options: solomonOptionsPanel,
+  }),
   game("jericho", { cover: img("animals/horse.webp"), color: "#f7b955", ready: false }),
   game("david", { cover: img("animals/sheep.webp"), color: "#7ed491", ready: false }),
 ];

@@ -101,6 +101,18 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `src/net/protocol.ts`, the client connection in `src/net/rooms.ts`, screens in
   `src/games/ark/live/`. Server URL: https://zabible-rooms.biblegamesproject.workers.dev
   (overridable with `VITE_ROOMS_URL`). The sandbox cannot reach that domain.
+- Every game plays in rooms. The room (`server/src/room.ts`) handles people, phases and
+  timers; each game's rules are a `GameLogic` (`server/src/game.ts`): `ark.ts`,
+  `redsea.ts`, `solomon.ts`. The room is created with `{set, game, opts}` (opts come from
+  the game card, `GameDef.liveOptions`; `GameDef.live` names the room game). On the client,
+  `src/screens/liveRoom.ts` connects and, on the welcome, hands the connection to that
+  game's screens (`src/games/ark/live/`, `src/games/redsea/live.ts`,
+  `src/games/solomon/live.ts`); shared lobby/end/quiz-progress pieces are in
+  `src/screens/liveShell.ts`. Solomon is fully run by the room. Red Sea: every phone
+  simulates its own runner with `src/games/redsea/sim.ts` over the shared seeded course
+  and sends it (`packRun`); the room runs the bots with the same sim, clamps moves, hands
+  out places and relays everybody (`rtick`); the host's screen is a spectator `runRace`.
+  Server code may only import DOM-free modules (`*/rules.ts`, `redsea/sim.ts`, protocol).
 - Deploy the room server (NOT done by the console; do it after changing `server/` or
   shared files it imports): `cd server && CLOUDFLARE_ACCOUNT_ID=bf129c5e79b2496cd5f888ebed71f88f
   bunx wrangler deploy` (uses the `CLOUDFLARE_API_TOKEN` env var, an account token with

@@ -6,11 +6,94 @@ import { t } from "../../i18n";
 import { confirmDialog, h, svg } from "../../ui/dom";
 import { ANSWER_ICONS, ICON_BACK } from "../../ui/icons";
 import { sfx } from "../../ui/sfx";
-import { playerChip, topAndMe } from "../ark/panels";
+import { playerChip, topAndMe, type PanelPlayer } from "../ark/panels";
 import { COLORS, rivalNames } from "../ark/rules";
 import { redseaSprite } from "../redsea/runners";
 import type { GameContext } from "../types";
 import { READ_SECONDS, answerPoints, botAnswer } from "./rules";
+
+/** A row of the scoreboard: place before this question (for the arrows) and points it won. */
+export interface BoardEntry extends PanelPlayer {
+  score: number;
+  gained: number;
+  before: number;
+}
+
+/** Between questions: the top ones and you (already in order), with what each won now and how the places moved. */
+export function scoreboardView(order: BoardEntry[], after: number, total: number, limit: number, hint: boolean): HTMLElement {
+  return h(
+    "div",
+    { class: "ark-panel card pop-in" },
+    h("h2", null, t.solomonScoreboard),
+    h("p", { class: "sol-after" }, t.solomonQuestionOf(after, total)),
+    h(
+      "div",
+      { class: "panel-rows" },
+      topAndMe(order, limit).map(({ p, i }) =>
+        h(
+          "div",
+          { class: `panel-row${p.isMe ? " me" : ""}` },
+          h("span", { class: `place place-${i + 1}` }, String(i + 1)),
+          playerChip(p),
+          h(
+            "span",
+            { class: "panel-sub" },
+            p.gained ? h("span", { class: "sol-gain small" }, `+${p.gained}`) : null,
+            after > 1 && i < p.before
+              ? h("span", { class: "sol-move up" }, "▲")
+              : after > 1 && i > p.before
+                ? h("span", { class: "sol-move down" }, "▼")
+                : null,
+          ),
+          h("span", { class: "panel-score" }, String(p.score)),
+        ),
+      ),
+    ),
+    hint ? h("p", { class: "panel-hint" }, t.tapToContinue) : null,
+  );
+}
+
+export interface PodiumEntry {
+  name: string;
+  isMe: boolean;
+  score: number;
+  css: string;
+  /** Picture of them cheering. */
+  cheer: string;
+}
+
+/** The best three (of `order`, already in order) on the podium. */
+export function podiumView(order: PodiumEntry[], hint: boolean): HTMLElement {
+  const step = (p: PodiumEntry | undefined, place: number) =>
+    p
+      ? h(
+          "div",
+          { class: `sol-step sol-p${place}${p.isMe ? " me" : ""}` },
+          h("img", { src: p.cheer, alt: "" }),
+          h("b", { class: "sol-step-name" }, p.isMe ? t.you : p.name),
+          h("span", { class: "sol-step-score" }, String(p.score)),
+          h("div", { class: "sol-block", style: `--pc:${p.css}` }, String(place)),
+        )
+      : null;
+  return h(
+    "div",
+    { class: "sol-podium" },
+    h("h2", null, t.solomonPodium),
+    h("div", { class: "sol-steps" }, step(order[1], 2), step(order[0], 1), step(order[2], 3)),
+    hint ? h("p", { class: "panel-hint" }, t.tapToContinue) : null,
+  );
+}
+
+/** The podium's sounds as the steps rise: third, second, first. */
+export function playPodium(clock: Clock, count: number, alive: () => boolean) {
+  for (const [i, at] of [
+    [2, 0.4],
+    [1, 1.3],
+    [0, 2.3],
+  ]) {
+    void clock.wait(at).then(() => alive() && i < count && sfx.reveal(2 - i));
+  }
+}
 
 export const SOLOMON_IMG = `${import.meta.env.BASE_URL}img/solomon.webp`;
 
@@ -283,71 +366,15 @@ export function startSolomon(root: HTMLElement, ctx: GameContext): () => void {
   /** The answer buttons of the question on screen (kept for the keyboard and tests). */
   let chooseFn = (_i: number) => {};
 
-  /** Between questions: the top 5 and you, with what each won now and how the places moved. */
-  function scoreboard(after: number): HTMLElement {
-    const order = standings(people);
-    return h(
-      "div",
-      { class: "ark-panel card pop-in" },
-      h("h2", null, t.solomonScoreboard),
-      h("p", { class: "sol-after" }, t.solomonQuestionOf(after, total)),
-      h(
-        "div",
-        { class: "panel-rows" },
-        topAndMe(order, 5).map(({ p, i }) =>
-          h(
-            "div",
-            { class: `panel-row${p.isMe ? " me" : ""}` },
-            h("span", { class: `place place-${i + 1}` }, String(i + 1)),
-            playerChip(p),
-            h(
-              "span",
-              { class: "panel-sub" },
-              p.gained ? h("span", { class: "sol-gain small" }, `+${p.gained}`) : null,
-              after > 1 && i < p.before
-                ? h("span", { class: "sol-move up" }, "▲")
-                : after > 1 && i > p.before
-                  ? h("span", { class: "sol-move down" }, "▼")
-                  : null,
-            ),
-            h("span", { class: "panel-score" }, String(p.score)),
-          ),
-        ),
-      ),
-      h("p", { class: "panel-hint" }, t.tapToContinue),
-    );
-  }
-
   /** The end: the best three on the podium, third, then second, then first. */
   async function podium() {
-    const order = standings(people);
-    const step = (p: Contestant | undefined, place: number) =>
-      p
-        ? h(
-            "div",
-            { class: `sol-step sol-p${place}${p.isMe ? " me" : ""}` },
-            h("img", { src: p.cheer.src, alt: "" }),
-            h("b", { class: "sol-step-name" }, p.isMe ? t.you : p.name),
-            h("span", { class: "sol-step-score" }, String(p.score)),
-            h("div", { class: "sol-block", style: `--pc:${p.css}` }, String(place)),
-          )
-        : null;
     stage.replaceChildren(
-      h(
-        "div",
-        { class: "sol-podium" },
-        h("h2", null, t.solomonPodium),
-        h("div", { class: "sol-steps" }, step(order[1], 2), step(order[0], 1), step(order[2], 3)),
-        h("p", { class: "panel-hint" }, t.tapToContinue),
+      podiumView(
+        standings(people).map((p) => ({ ...p, cheer: p.cheer.src })),
+        true,
       ),
     );
-    for (const [i, at] of [
-      [2, 0.4],
-      [1, 1.3],
-      [0, 2.3],
-    ]) {
-      void clock.wait(at).then(() => alive && order[i] && sfx.reveal(2 - i));
-    }
+    playPodium(clock, people.length, () => alive);
     await clock.waitOrTap(9, stage);
   }
 
@@ -357,7 +384,7 @@ export function startSolomon(root: HTMLElement, ctx: GameContext): () => void {
     for (let n = 1; n <= total && alive; n++) {
       await ask(n, deck.next());
       if (!alive) return;
-      if (n < total) await showPanel(scoreboard(n), 4);
+      if (n < total) await showPanel(scoreboardView(standings(people), n, total, 5, true), 4);
     }
     if (!alive) return;
     await podium();

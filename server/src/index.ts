@@ -1,5 +1,6 @@
 import type { Question, QuestionSet } from "../../src/data/types";
 import { isLang } from "../../src/i18n/langs";
+import { LIVE_GAMES, type LiveGame, type LiveOptions } from "../../src/net/protocol";
 import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet, type AiProviders, type WorkersAi } from "./ai";
 import { Library } from "./library";
 import { Room } from "./room";
@@ -42,8 +43,7 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 const clip = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -68,6 +68,20 @@ function cleanSet(raw: unknown): QuestionSet | null {
     description: clip(r.description, 300),
     questions,
     updatedAt: Date.now(),
+  };
+}
+
+const liveGame = (g: unknown): LiveGame => (LIVE_GAMES.includes(g as LiveGame) ? (g as LiveGame) : "ark");
+
+/** Only the game choices a room understands, within sane limits. */
+function liveOptions(raw: unknown): LiveOptions {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const num = (v: unknown, min: number, max: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : undefined);
+  return {
+    questions: num(o.questions, 0, 300),
+    seconds: num(o.seconds, 5, 120),
+    track: num(o.track, 1000, 100000),
+    endOnFirst: typeof o.endOnFirst === "boolean" ? o.endOnFirst : undefined,
   };
 }
 
@@ -152,7 +166,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
     if (url.pathname === "/rooms" && req.method === "POST") {
-      let body: { set?: unknown };
+      let body: { set?: unknown; game?: unknown; opts?: unknown };
       try {
         body = await req.json();
       } catch {
@@ -163,7 +177,10 @@ export default {
       for (let attempt = 0; attempt < 10; attempt++) {
         const code = String(100000 + Math.floor(Math.random() * 900000));
         const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
-        const res = await stub.fetch("https://room/init", { method: "POST", body: JSON.stringify({ code, set }) });
+        const res = await stub.fetch("https://room/init", {
+          method: "POST",
+          body: JSON.stringify({ code, set, game: liveGame(body.game), opts: liveOptions(body.opts) }),
+        });
         if (res.status === 409) continue;
         if (!res.ok) return json({ error: "room init failed" }, 500);
         return json(await res.json());

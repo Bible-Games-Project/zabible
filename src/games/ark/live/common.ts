@@ -39,11 +39,4 @@ export function rankingRows(players: LivePlayer[], limit: number): HTMLElement[]
     );
 }
 
-/** Small "Reconnecting…" pill shown while the connection is down. */
-export function statusPill(): { el: HTMLElement; set: (lost: boolean) => void } {
-  const el = h("div", { class: "live-status hidden" }, t.reconnecting);
-  return { el, set: (lost) => el.classList.toggle("hidden", !lost) };
-}
-
-/** "123 456" reads better than "123456". */
-export const prettyCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
+export { prettyCode, statusPill } from "../../../screens/liveShell";
