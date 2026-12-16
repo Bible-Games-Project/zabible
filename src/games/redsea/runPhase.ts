@@ -57,8 +57,6 @@ const SAND_DARK = "rgba(196,150,80,0.35)";
 const SKIN = "#f5aa63";
 const SHOE = "#6e4931";
 const SOLE = "#9a6a45";
-/** Squashed by a boulder: share of the stun when you swap from in front of the rock to past it (while invisible). */
-const SQUASH_SWAP = 0.4;
 const CONFETTI = ["#ef4d5a", "#3d8bff", "#ffd23f", "#2fb760", "#9b59f6", "#ff8a1f", "#ffffff"];
 /** What each obstacle looks like (water jets and quicksand are drawn in code). */
 const SPRITE: Partial<Record<Obstacle["kind"], string>> = {
@@ -393,9 +391,13 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       r.jump = Math.max(0, r.jump - dt);
       if (r.stun > 0) {
         r.stun -= dt;
-        if (r.squashTo !== null && (r.stun <= r.stunMax * (1 - SQUASH_SWAP) || r.stun <= 0)) {
-          r.y = r.squashTo;
-          r.squashTo = null;
+        // squashed: pulled into the rock's row, so it rolls right over you and you lie flat under it
+        if (r.squashTo !== null) {
+          r.y += (r.squashTo - r.y) * (1 - Math.exp(-25 * dt));
+          if (r.stun <= 0) {
+            r.y = r.squashTo;
+            r.squashTo = null;
+          }
         }
         if (r.stun <= 0) {
           r.stun = 0;
@@ -512,8 +514,8 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           r.y = o.y;
           break;
         case "squash":
-          // the rock rolls over you: you fade out and fade in again lying flat just past it
-          r.squashTo = Math.max(r.y, o.y + o.r + 16);
+          // the rock rolls over you where you are: you lie flat in its row (drawn just under it)
+          r.squashTo = o.y + 0.5;
           break;
       }
       if (r.isMe) {
@@ -911,15 +913,6 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
       drawSprite(redseaSprite("octopus"), x, y + 10 * s + Math.sin(now * 3 + o.y) * 3 * s, 64 * s * puff, p.dir, p.dir * 0.12);
     }
 
-    /** Squashed: fades out where the rock caught you, then back in just past it. */
-    function squashFade(r: Runner) {
-      if (r.hit !== "squash" || r.stun <= 0) return 1;
-      const u = 1 - r.stun / r.stunMax;
-      if (u < 0.12) return 1;
-      if (u < SQUASH_SWAP) return 1 - (u - 0.12) / (SQUASH_SWAP - 0.12);
-      return Math.min(1, (u - SQUASH_SWAP) / 0.25);
-    }
-
     /** A runner hit by something: how it shows depends on what hit them. */
     function drawHitRunner(r: Runner, x: number, y: number, now: number) {
       const u = r.stunMax > 0 ? 1 - r.stun / r.stunMax : 1;
@@ -936,11 +929,12 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           break;
         }
         case "squash": {
-          // flat as a pancake, then pops back up
-          const back = Math.max(0, (u - 0.7) / 0.3);
+          // pressed flat as the rock rolls on top of you, lies there like a pancake, then pops back up
+          const press = Math.min(1, (r.stunMax - r.stun) / 0.12);
+          const flat = press * (1 - Math.max(0, (u - 0.75) / 0.25));
           ctx.save();
           ctx.translate(x, y);
-          ctx.scale(1.4 - back * 0.4, 0.35 + back * 0.65);
+          ctx.scale(1 + flat * 0.45, 1 - flat * 0.7);
           drawRunner(r, 0, 0, now, 1);
           ctx.restore();
           break;
@@ -1099,9 +1093,6 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
             const x = sx(r.x);
             const y = sy(r.y);
             const hidden = r.hit === "eaten" && r.stun > 0;
-            const fade = squashFade(r);
-            if (fade <= 0) return;
-            ctx.globalAlpha = fade;
             const air = r.jump > 0 ? Math.sin((1 - r.jump / JUMP_TIME) * Math.PI) * 34 * s : 0;
             if (r.isMe && !hidden) {
               ctx.fillStyle = "rgba(255,255,255,0.55)";
@@ -1122,9 +1113,7 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
               tags.push({
                 me: r.isMe,
                 draw: () => {
-                  ctx.globalAlpha = fade;
                   nameTag(r, x, y - air);
-                  ctx.globalAlpha = 1;
                 },
               });
           },

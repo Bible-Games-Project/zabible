@@ -189,7 +189,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   bonuses instead (`bonusesFor`: every 2 right = turbo/jump, kept up to `MAX_BONUS`), shown
   as big buttons (jump bottom-left = Q, turbo bottom-right = E — the maintainer chose Q/E) and in a panel saying how
   to use them. Every obstacle has its OWN penalty (`HIT_OF`/`HITS` in rules.ts, drawn in
-  `drawHitRunner`): crab pinch, boulder squash (you lie flat, fade out and fade back in just PAST the rock via `squashTo`, as if it rolled over you — the maintainer wanted it past the rock but NOT teleported), fish slap, water jet washes you back, turtle
+  `drawHitRunner`): crab pinch, boulder squash (you are pulled into the rock's row via `squashTo` and lie flat UNDER it while it rolls over you, then get up right there — the maintainer rejected both jumping past the rock and fading out), fish slap, water jet washes you back, turtle
   (sits still, opens its mouth as the warning, snaps) eats you and spits you out behind it,
   jellyfish reverses left/right, octopus (in the wall) squirts ink over your screen,
   quicksand pulls you in and sinks you, seaweed only slows. Keep them different when adding
