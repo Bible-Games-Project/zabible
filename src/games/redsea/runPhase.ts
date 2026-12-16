@@ -11,6 +11,7 @@ import {
   PATH_W,
   REVERSED_TIME,
   RUNNER_R,
+  BRAKE,
   RUN_SPEED,
   SAFE,
   SAND_PULL,
@@ -444,7 +445,7 @@ export function runRace(root: HTMLElement, clock: Clock, runners: Runner[], cour
           }
         }
       }
-      if (r.stun <= 0) r.y += RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1) * slow * (brake ? 0.15 : 1) * dt;
+      if (r.stun <= 0) r.y += RUN_SPEED * (r.turbo > 0 ? TURBO_BOOST : 1) * slow * (brake ? BRAKE : 1) * dt;
       r.x = Math.max(RUNNER_R + 4, Math.min(PATH_W - RUNNER_R - 4, r.x + r.vx * dt));
       // a turtle with its mouth shut is a rock you have to go round
       if (r.jump <= 0 && !(r.hit === "eaten" && r.stun > 0))

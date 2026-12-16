@@ -243,8 +243,13 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   through `drawLoopingSea` (sailDraw.ts), which draws every copy of the sea touching the view;
   the camera never clamps and zoom never shows more than one whole sea. The host's whole-sea
   view is clipped to the world rect. Changing server logic means redeploying the Worker.
-- Art style for people (Moses cover, `redsea/moses-cheer.webp`, Solomon cover): flat cartoon
-  with the mascot's face — big round white eyes, black pupils with a shine dot, no eyebrows,
-  small smile. The maintainer found the earlier detailed faces "too AI". Animals keep their
-  current style. To make a new person, use OpenAI image edits (via bun) with the mascot
-  (`public/img/zabible.webp`) and an existing person as reference images.
+- Art style for people (Moses cover, `redsea/moses-cheer.webp`, Solomon cover): chibi mascot
+  look — big round head (~40% of the height), stubby body, mitten hands, flat colours with no
+  gradients, texture or outlines, and the mascot's face (big glossy eyes with a shine dot, no
+  eyebrows, a small beak-shaped nose, almost no mouth). The maintainer rejected two more
+  detailed versions as "too AI". Animals keep their current style. To make a new person, use
+  OpenAI image edits (via bun) with the mascot (`public/img/zabible.webp`), `animals/lion.webp`
+  and `animals/sheep.webp` as references, plus an existing person for a matching pose.
+- Red Sea difficulty (Dec 2026): the maintainer found it too easy. Rows are closer, many rows
+  have a second obstacle just behind, warnings are shorter, sidestep is slower, holding ↓
+  still creeps forward (`BRAKE`), and hits cost more. Tune in `rules.ts`.

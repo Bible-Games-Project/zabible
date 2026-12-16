@@ -23,8 +23,10 @@ export const RUNNER_R = 16;
  * start), the later ones earn bonuses (turbo and jump).
  */
 export const RUN_SPEED = 190;
+/** Holding back (↓): you still creep forward this fast, so you cannot just stand and wait. */
+export const BRAKE = 0.35;
 /** Sideways speed (dodging). */
-export const SIDE_SPEED = 300;
+export const SIDE_SPEED = 255;
 /** Turbo: seconds and how much faster. Jump: seconds in the air, over anything. */
 export const TURBO_TIME = 2.5;
 export const TURBO_BOOST = 1.8;
@@ -32,14 +34,14 @@ export const JUMP_TIME = 0.8;
 /** Most bonuses of each kind you can keep for later. */
 export const MAX_BONUS = 5;
 /** Safe time after a hit, so one obstacle cannot hit twice in a row. */
-export const SAFE = 1.4;
+export const SAFE = 0.9;
 /** Seaweed: running speed while on it. Quicksand: speed on it, and how hard it pulls you in. */
 export const WEED_SLOW = 0.45;
 export const SAND_SLOW = 0.6;
 export const SAND_PULL = 140;
 /** A jellyfish sting turns your controls round, octopus ink hides the way: for this long. */
-export const REVERSED_TIME = 3;
-export const INK_TIME = 3;
+export const REVERSED_TIME = 4;
+export const INK_TIME = 4;
 
 /** Every 2 right answers earn a bonus, taking turns: turbo, jump, turbo… */
 export function bonusesFor(correct: number): { turbo: number; jump: number } {
@@ -88,27 +90,27 @@ export const HIT_OF: Partial<Record<ObstacleKind, HitKind>> = {
 };
 /** Seconds you cannot run, and how far you are pushed back. */
 export const HITS: Record<HitKind, { stop: number; back: number }> = {
-  pinch: { stop: 0.8, back: 0 }, // hopping on one foot
-  squash: { stop: 1.4, back: 0 }, // flat as a pancake
-  slap: { stop: 0.5, back: 40 }, // spun round and shoved sideways
-  wash: { stop: 0.6, back: 300 }, // the jet carries you back down the path
-  eaten: { stop: 1.6, back: 0 }, // swallowed, then spat out behind the turtle
-  sting: { stop: 0.4, back: 0 }, // and left/right swapped for a while
-  ink: { stop: 0.35, back: 0 }, // and the screen covered in ink
-  sink: { stop: 1.3, back: 0 }, // sinks, then climbs out
+  pinch: { stop: 1.1, back: 60 }, // hopping on one foot
+  squash: { stop: 1.8, back: 0 }, // flat as a pancake
+  slap: { stop: 0.8, back: 90 }, // spun round and shoved sideways
+  wash: { stop: 0.7, back: 380 }, // the jet carries you back down the path
+  eaten: { stop: 1.9, back: 0 }, // swallowed, then spat out behind the turtle
+  sting: { stop: 0.6, back: 0 }, // and left/right swapped for a while
+  ink: { stop: 0.5, back: 0 }, // and the screen covered in ink
+  sink: { stop: 1.6, back: 0 }, // sinks, then climbs out
 };
 /** How far behind the turtle you land when it spits you out. */
-export const SPIT_BACK = 120;
+export const SPIT_BACK = 160;
 
 /** Jets (water from the walls, octopus ink): seconds of warning, shooting out, holding, going back. */
-export const SPLASH_WARN = 0.75;
+export const SPLASH_WARN = 0.55;
 const SPLASH_OUT = 0.22;
-const SPLASH_HOLD = 0.65;
+const SPLASH_HOLD = 0.8;
 const SPLASH_BACK = 0.3;
 /** Half the thickness of a jet, along the path. */
 export const SPLASH_HALF = 22;
 /** Turtle: seconds opening its mouth (the warning), the snap, then chewing. */
-export const TURTLE_OPEN = 1.1;
+export const TURTLE_OPEN = 0.8;
 const TURTLE_SNAP = 0.14;
 
 export interface Obstacle {
@@ -166,86 +168,41 @@ const MIX: [ObstacleKind, number, number][] = [
   ["fish", 0.48, 2],
 ];
 
-/** Rows of obstacles along the path: gentle at first, busier and more varied further on. */
+/**
+ * Rows of obstacles along the path: gentle at first, busier and more varied further on. Rows
+ * come close together and, more and more often, a second obstacle of another kind stands just
+ * behind the first, so dodging one can put you in the way of the next.
+ */
 export function buildCourse(seed: number, track: number): Obstacle[] {
   const rnd = rng(seed);
   const out: Obstacle[] = [];
   const spot = (m: number) => m + rnd() * (PATH_W - 2 * m);
-  let y = 480;
-  while (y < track - 300) {
-    const k = y / track;
-    const kinds = MIX.filter(([, from]) => k >= from);
+  const pick = (k: number, skip?: ObstacleKind): ObstacleKind => {
+    const kinds = MIX.filter(([kd, from]) => k >= from && kd !== skip && !(skip && (kd === "weed" || kd === "sand")));
     let roll = rnd() * kinds.reduce((s, [, , w]) => s + w, 0);
-    let kind = kinds[0][0];
-    for (const [kd, , w] of kinds)
-      if ((roll -= w) < 0) {
-        kind = kd;
-        break;
-      }
-    const base = {
-      y,
-      phase: rnd(),
-      rest: 0,
-      x: 0,
-      from: 0,
-      to: PATH_W,
-      period: 1,
-    };
+    for (const [kd, , w] of kinds) if ((roll -= w) < 0) return kd;
+    return kinds[0][0];
+  };
+  const place = (kind: ObstacleKind, y: number, k: number) => {
+    const base = { y, phase: rnd(), rest: 0, x: 0, from: 0, to: PATH_W, period: 1 };
     switch (kind) {
       case "fish":
-        out.push({
-          ...base,
-          kind,
-          r: 26,
-          period: 1.1 + rnd() * 0.4,
-          rest: 0.8 + rnd() * 1.6,
-          from: -40,
-          to: PATH_W + 40,
-        });
+        out.push({ ...base, kind, r: 26, period: 1 + rnd() * 0.4, rest: 0.5 + rnd() * 1.1, from: -40, to: PATH_W + 40 });
         break;
       case "boulder":
-        out.push({
-          ...base,
-          kind,
-          r: 30,
-          period: 2.2 + rnd() * 1.4,
-          from: 34,
-          to: PATH_W - 34,
-        });
+        out.push({ ...base, kind, r: 30, period: 1.7 + rnd() * 1.1, from: 34, to: PATH_W - 34 });
         break;
       case "splash":
       case "octopus":
-        out.push({
-          ...base,
-          kind,
-          r: SPLASH_HALF,
-          period: 2.4 + rnd() * 1.4,
-          x: rnd() < 0.5 ? 1 : -1,
-          reach: PATH_W * (0.42 + rnd() * 0.22),
-        });
+        out.push({ ...base, kind, r: SPLASH_HALF, period: 1.7 + rnd() * 1.2, x: rnd() < 0.5 ? 1 : -1, reach: PATH_W * (0.5 + rnd() * 0.25) });
         break;
       case "turtle":
-        out.push({
-          ...base,
-          kind,
-          r: 34,
-          period: 1.6 + rnd() * 1.6,
-          x: spot(64),
-        });
+        out.push({ ...base, kind, r: 34, period: 1.1 + rnd() * 1.2, x: spot(64) });
         break;
       case "jelly": {
         // one or two, drifting about where they lie
-        const n = k > 0.3 && rnd() < 0.5 ? 2 : 1;
-        for (let i = 0; i < n; i++)
-          out.push({
-            ...base,
-            kind,
-            r: 18,
-            period: 2 + rnd() * 2,
-            phase: rnd(),
-            x: spot(50),
-            y: y + i * 50,
-          });
+        const n = k > 0.2 && rnd() < 0.6 ? 2 : 1;
+        for (let i = 0; i < n; i++) out.push({ ...base, kind, r: 18, period: 1.6 + rnd() * 1.6, phase: rnd(), x: spot(50), y: y + i * 50 });
         break;
       }
       case "sand":
@@ -253,25 +210,25 @@ export function buildCourse(seed: number, track: number): Obstacle[] {
         break;
       case "crab": {
         // one or two crabs sharing a row, walking at different paces
-        const n = k > 0.2 && rnd() < 0.5 ? 2 : 1;
-        for (let i = 0; i < n; i++)
-          out.push({
-            ...base,
-            kind,
-            r: 20,
-            period: 2.6 + rnd() * 2.2,
-            phase: rnd(),
-            from: 26,
-            to: PATH_W - 26,
-          });
+        const n = k > 0.12 && rnd() < 0.6 ? 2 : 1;
+        for (let i = 0; i < n; i++) out.push({ ...base, kind, r: 20, period: 1.9 + rnd() * 1.7, phase: rnd(), from: 26, to: PATH_W - 26 });
         break;
       }
       default:
         out.push({ ...base, kind: "weed", r: 46, x: spot(60) });
     }
+  };
+  let y = 480;
+  while (y < track - 300) {
+    const k = y / track;
+    const kind = pick(k);
+    place(kind, y, k);
+    // a second obstacle right behind, more and more often
+    const double = k > 0.08 && y + 120 < track - 300 && rnd() < 0.2 + k * 0.45;
+    if (double) place(pick(k, kind), y + 100 + rnd() * 30, k);
     // further on, some rows get a patch of seaweed as well
-    if (k > 0.35 && kind !== "weed" && kind !== "sand" && rnd() < 0.25) out.push({ ...base, y: y + 75, kind: "weed", r: 42, x: spot(60) });
-    y += 230 + rnd() * 140 - k * 70;
+    else if (k > 0.3 && kind !== "weed" && kind !== "sand" && rnd() < 0.3) place("weed", y + 75, k);
+    y += (double ? 120 : 0) + 190 + rnd() * 110 - k * 60;
   }
   return out.sort((a, b) => a.y - b.y);
 }
@@ -320,7 +277,7 @@ export function obstacleAt(o: Obstacle, t: number): ObstaclePos {
       // drifts in a slow little loop and pulses
       const a = t * ((Math.PI * 2) / o.period) + o.phase * 6.28;
       return {
-        x: o.x + Math.sin(a) * 26,
+        x: o.x + Math.sin(a) * 40,
         dir: Math.cos(a) > 0 ? 1 : -1,
         lift: (Math.sin(a * 3) + 1) / 2,
       };
@@ -369,5 +326,5 @@ export function hits(o: Obstacle, pos: ObstaclePos, x: number, y: number): boole
   if (o.kind === "turtle") return !!pos.bite && Math.abs(pos.x - x) < o.r * 1.3 && dy > -o.r * 0.6 && dy < o.r * 2.2;
   if (o.kind === "sand") return Math.hypot(pos.x - x, dy * 1.3) < o.r * 0.35;
   if (o.kind === "weed") return false;
-  return Math.hypot(pos.x - x, dy * 0.8) < o.r + RUNNER_R * 0.85;
+  return Math.hypot(pos.x - x, dy * 0.8) < o.r + RUNNER_R;
 }
