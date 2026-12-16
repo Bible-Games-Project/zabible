@@ -56,7 +56,7 @@ export function homeScreen(): HTMLElement {
       "div",
       { class: "home-hero" },
       // The ZaBible mascot (a living Bible) belongs to the whole app; each game has its own art.
-      h("img", { src: `${import.meta.env.BASE_URL}img/zabible.webp`, alt: "", class: "home-mascot" }),
+      h("img", { src: `${import.meta.env.BASE_URL}img/zabible.svg`, alt: "", class: "home-mascot" }),
       h("h1", { class: "logo" }, t.appName),
       h("p", { class: "home-tagline" }, t.tagline),
     ),

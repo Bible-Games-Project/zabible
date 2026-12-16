@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 575" width="640" height="575">
+  <!-- ZaBible mascot: an orange Bible with the mascot face. Vector redraw of the maintainer's design. -->
+  <defs>
+    <clipPath id="zb-body"><rect x="89" y="65" width="459" height="445" rx="80"/></clipPath>
+  </defs>
+  <!-- sparkle -->
+  <g fill="#fcdf20">
+    <rect x="504" y="8" width="46" height="78" rx="12" transform="rotate(20 527 47)"/>
+    <rect x="545" y="66" width="82" height="40" rx="12" transform="rotate(-37 586 86)"/>
+  </g>
+  <!-- book: back cover, spine, pages, bookmark -->
+  <rect x="89" y="65" width="459" height="445" rx="80" fill="#ff8a3d"/>
+  <path clip-path="url(#zb-body)" d="M137,121 C112,124 96,135 86,152 L86,515 L137,515 Z" fill="#dd641d"/>
+  <rect x="143" y="90" width="300" height="30" rx="13" fill="#fdeed6"/>
+  <path d="M427,90 L474,90 Q490,100 496,118 V181 L467,163 L438,181 V118 Q433,102 427,90 Z" fill="#fce01f" stroke="#fce01f" stroke-width="2" stroke-linejoin="round"/>
+  <!-- hands -->
+  <g fill="#fbeed2">
+    <ellipse cx="60" cy="312" rx="57" ry="37" transform="rotate(42 60 312)"/>
+    <ellipse cx="585" cy="312" rx="55" ry="37" transform="rotate(-42 585 312)"/>
+  </g>
+  <!-- eyes -->
+  <g fill="#fdfdfd">
+    <path d="M176,266 C176,232 202,209 235,209 C268,209 294,234 294,268 C294,298 278,318 252,318 L218,318 C192,318 176,296 176,266 Z"/>
+    <path d="M368,266 C368,232 394,209 425,209 C458,209 482,234 482,268 C482,298 466,318 440,318 L408,318 C382,318 368,296 368,266 Z"/>
+  </g>
+  <g fill="#2f2f2f">
+    <ellipse cx="253" cy="268" rx="32" ry="39"/>
+    <ellipse cx="409" cy="267" rx="32" ry="39"/>
+  </g>
+  <g fill="#fdfdfd">
+    <circle cx="238" cy="249" r="12"/>
+    <circle cx="394" cy="249" r="12"/>
+  </g>
+  <!-- beak -->
+  <path d="M331,303 C352,303 368,310 368,321 C368,332 350,350 338,357 C334,359 328,359 324,357 C312,350 294,332 294,321 C294,310 310,303 331,303 Z" fill="#c44016"/>
+  <!-- cross -->
+  <path d="M317,376 H347 V406 H386 V430 H347 V478 H317 V430 H278 V406 H317 Z" fill="#6b2608" stroke="#6b2608" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M317,376 H347 V406 H386 V430 H347 V478 H317 V430 H278 V406 H317 Z" fill="#fce021" stroke="#fce021" stroke-width="6" stroke-linejoin="round"/>
+  <!-- feet -->
+  <g fill="#fbeed2">
+    <ellipse cx="177" cy="521" rx="50" ry="37"/>
+    <ellipse cx="471" cy="522" rx="50" ry="37"/>
+  </g>
+</svg>

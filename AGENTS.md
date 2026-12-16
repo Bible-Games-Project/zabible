@@ -162,8 +162,11 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   top-down, but the maintainer found top-down boats next to front-view animals inconsistent:
   now `drawArks` (sailDraw.ts) draws them side-on, half under water like the animals, flipping
   left/right with the heading and depth-sorted by y.
-- The app mascot is the ZaBible living Bible (`public/img/zabible.webp`, 640px so it stays
-  sharp on 3x phones; a 376px version looked blurry). It is the orange of the game's buttons (`--primary` #ff8a3d, `--primary-d` for the shaded side;
+- The app mascot is the ZaBible living Bible. Its master is now the hand-made vector
+  `public/img/zabible.svg` (Home shows the SVG); the maintainer found the old cut-out bitmap
+  fuzzy (soft edges, white specks). `zabible.webp` (640px), `favicon.png` and
+  `apple-touch-icon.png` (mascot on #3cabfc) are rendered from the SVG with sharp — edit the SVG
+  and re-render them, never the bitmaps. It is the orange of the game's buttons (`--primary` #ff8a3d, `--primary-d` for the shaded side;
   the maintainer asked for that), from the maintainer's flat-colour drawing (Dec 2026); we darkened the beak to red-orange
   and gave the yellow cross a dark outline so both read on the orange (the maintainer asked for
   that on the earlier version). The drawing came back from the chat as a JPEG on black, so it
