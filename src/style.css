@@ -3063,3 +3063,18 @@ h3 {
   border-radius: 18px;
   box-shadow: 0 4px 0 rgba(35, 48, 74, 0.15);
 }
+
+/* ---------- Draw the Word: pen kinds (round, square, line, rectangle, circle, fill) ---------- */
+.pen-kinds {
+  justify-content: space-between;
+}
+.pen-kinds .pen-tool {
+  flex: 0 1 42px;
+  min-width: 0;
+}
+.pen-size.square span {
+  border-radius: 3px;
+}
+.pen-sizes .pen-size:not(.on) span {
+  opacity: 0.85;
+}

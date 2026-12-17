@@ -1,9 +1,11 @@
 /**
  * Draw the Word: rules shared by the phones and the room server (no DOM here).
  *
- * A drawing is a list of strokes; a stroke is [colour, size, x0, y0, x1, y1, …] with the
+ * A drawing is a list of strokes; a stroke is [colour, style, x0, y0, x1, y1, …] with the
  * points on a W × H board (whole numbers), so it is small to send and looks the same at
- * any size.
+ * any size. The style is size + SIZES.length × tool (tool 0 = the round pen, so older
+ * drawings still read the same). Line, rectangle and ellipse keep two points (the corners);
+ * a fill keeps one (it paints the area around it, like a paint bucket).
  */
 
 export type Stroke = number[];
@@ -18,6 +20,18 @@ export const PENS = ["#23304a", "#ef4d5a", "#ff8a3d", "#ffc928", "#33c26a", "#1e
 export const ERASER = PENS.length - 1;
 /** Pen widths in drawing units. */
 export const SIZES = [6, 14, 30, 60];
+
+/** Tools, in the order of the buttons. */
+export const TOOLS = ["pen", "square", "line", "rect", "ellipse", "fill"] as const;
+export type Tool = (typeof TOOLS)[number];
+export const toolIndex = (tool: Tool) => TOOLS.indexOf(tool);
+export const styleOf = (size: number, tool: Tool) => size + SIZES.length * toolIndex(tool);
+export const strokeSize = (s: Stroke) => s[1] % SIZES.length;
+export const strokeTool = (s: Stroke): Tool => TOOLS[Math.floor(s[1] / SIZES.length)] ?? "pen";
+/** How many points a stroke of this tool keeps (0: as many as drawn). */
+export const toolPoints = (tool: Tool) => (tool === "fill" ? 1 : tool === "line" || tool === "rect" || tool === "ellipse" ? 2 : 0);
+/** Fills cost the phones some work to paint: a drawing has at most this many. */
+export const MAX_FILLS = 60;
 
 /** Limits so one drawing stays a reasonable message. */
 export const MAX_STROKES = 600;
@@ -46,19 +60,24 @@ export function cleanDrawing(raw: unknown): Drawing | null {
   if (!Array.isArray(raw)) return null;
   const out: Drawing = [];
   let numbers = 0;
+  let fills = 0;
   for (const s of raw.slice(0, MAX_STROKES)) {
     if (!Array.isArray(s) || s.length < 4) continue;
     const color = Math.floor(Number(s[0]));
-    const size = Math.floor(Number(s[1]));
-    if (!(color >= 0 && color < PENS.length) || !(size >= 0 && size < SIZES.length)) continue;
-    const stroke: Stroke = [color, size];
+    const style = Math.floor(Number(s[1]));
+    if (!(color >= 0 && color < PENS.length) || !(style >= 0 && style < SIZES.length * TOOLS.length)) continue;
+    const stroke: Stroke = [color, style];
+    const tool = strokeTool(stroke);
+    const keep = toolPoints(tool);
+    if (tool === "fill" && ++fills > MAX_FILLS) continue;
     for (let i = 2; i + 1 < s.length; i += 2) {
       const x = Number(s[i]);
       const y = Number(s[i + 1]);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       stroke.push(Math.max(0, Math.min(W, Math.round(x))), Math.max(0, Math.min(H, Math.round(y))));
     }
-    if (stroke.length < 4) continue;
+    if (stroke.length < 4 || (keep && stroke.length < 2 + keep * 2)) continue;
+    if (keep) stroke.length = 2 + keep * 2;
     numbers += stroke.length;
     if (numbers > MAX_NUMBERS) break;
     out.push(stroke);

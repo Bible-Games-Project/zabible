@@ -285,7 +285,11 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   shows every drawing with its artist and a Cancel button (`dvoid`: the artist loses those
   points) for drawings with letters or numbers; `next` skips the gallery. Drawings are vector
   strokes (`src/games/draw/rules.ts`, `cleanDrawing` validates them on the server; room
-  messages may be up to 160 kB). Scenes are the i18n `drawScenes` list (`[text, reference]`,
+  messages may be up to 160 kB). Tools (Dec 2026, asked by the maintainer): round pen, square pen,
+  line, rectangle, circle and paint-bucket fill; a stroke's second number is
+  size + SIZES.length × tool (old drawings are tool 0), shapes keep 2 points, a fill 1 point
+  and is a pixel flood fill when painted (`floodFill` in `canvas.ts`, max `MAX_FILLS`).
+  Changing the stroke format means redeploying the Worker (it validates strokes). Scenes are the i18n `drawScenes` list (`[text, reference]`,
   same count and order in every language) of the host's language, sent in the room opts.
   No bots: `GameLogic.minPlayers`/`noBots` (the lobby disables Start below 2 players).
   Except in test mode: the host sends `opts.test` (`isTestMode()`), then the lobby offers
