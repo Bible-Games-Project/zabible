@@ -3674,3 +3674,289 @@ h3 {
   border-radius: 10px;
   padding: 2px 8px;
 }
+
+/* ---------- Lobby fun: meadow, walkers, reactions, shared tap bar ---------- */
+.lf-lobby {
+  padding-bottom: calc(176px + var(--safe-bottom));
+}
+.lf-lobby > .card {
+  position: relative;
+  z-index: 1;
+}
+.lf-side {
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+.lf-meter-card {
+  padding: 14px 16px;
+}
+.lf-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+}
+.lf-meter-title {
+  font-size: 1.1rem;
+}
+.lf-meter-hint {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.lf-meter-bar {
+  height: 22px;
+  border-radius: 999px;
+  background: #e8eef6;
+  overflow: hidden;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.08);
+}
+.lf-meter-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffd166, #f78c6b, #ef476f);
+  transition: width 0.25s ease-out;
+}
+.lf-meter.full .lf-meter-title {
+  color: var(--primary);
+  animation: pop 0.4s;
+}
+.lf-meter.full .lf-meter-fill {
+  width: 100% !important;
+}
+.lf-fact {
+  padding: 14px 16px;
+  min-height: 120px;
+}
+.lf-fact-in {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: lf-fade 0.6s;
+}
+.lf-fact-label {
+  font-weight: 700;
+  color: var(--primary);
+}
+.lf-fact-text {
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lf-fact-ref {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+@keyframes lf-fade {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.lf-need.ready {
+  background: #dcf7e8;
+  color: #17804a;
+}
+.lf-need:not(.ready) {
+  background: #fff1d6;
+  color: #9a5b00;
+}
+.lf-music {
+  position: fixed;
+  right: 14px;
+  bottom: calc(14px + var(--safe-bottom));
+  z-index: 3;
+  font-size: 1.3rem;
+}
+.lf-music.muted {
+  opacity: 0.7;
+}
+
+/* the meadow along the bottom of the big screen */
+.lf-scene {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(150px + var(--safe-bottom));
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.lf-hills {
+  position: absolute;
+  inset: 40px -10% 0;
+  border-radius: 50% 50% 0 0 / 60px 60px 0 0;
+  background: linear-gradient(#8fd694, #5fb86a);
+  box-shadow: 0 -18px 0 -4px #b5e8b0;
+}
+.lf-walker {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.4s;
+}
+.lf-walker.off {
+  opacity: 0.4;
+}
+.lf-walker.leaving {
+  opacity: 0;
+}
+.lf-body img {
+  display: block;
+  height: var(--size, 64px);
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.18));
+}
+.lf-walker.walking .lf-body {
+  animation: lf-step 0.42s ease-in-out infinite;
+}
+.lf-walker.entering .lf-body {
+  animation: lf-hop 0.35s ease-in-out infinite;
+}
+.lf-walker.jump .lf-body {
+  animation: lf-jump 0.6s ease-out;
+}
+@keyframes lf-step {
+  0%, 100% { translate: 0 0; rotate: -3deg; }
+  50% { translate: 0 -4px; rotate: 3deg; }
+}
+@keyframes lf-hop {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -12px; }
+}
+@keyframes lf-jump {
+  0% { translate: 0 0; scale: 1 1; }
+  15% { translate: 0 0; scale: 1.15 0.85; }
+  45% { translate: 0 -60px; scale: 0.95 1.08; }
+  80% { translate: 0 0; scale: 1.1 0.9; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+.lf-name {
+  margin-top: 2px;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--pc);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.lf-react {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% 0;
+  font-size: 2rem;
+  pointer-events: none;
+  animation: lf-float 1.8s ease-out forwards;
+}
+@keyframes lf-float {
+  0% { opacity: 0; transform: translateY(10px) scale(0.5); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  100% { opacity: 0; transform: translateY(-90px) scale(1); }
+}
+
+/* confetti */
+.lf-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  overflow: hidden;
+}
+.lf-confetti i {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  animation: lf-fall var(--d, 2s) ease-in forwards;
+}
+@keyframes lf-fall {
+  to { transform: translate(var(--w, 0), 110vh) rotate(720deg); }
+}
+
+/* the phone */
+.lf-me-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.lf-me {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.lf-me.jump .live-me-ark {
+  animation: lf-jump 0.6s ease-out;
+}
+.lf-me-hint {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.lf-reacts {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.lf-react-btn {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: none;
+  background: #f1f5fb;
+  font-size: 1.5rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s;
+}
+.lf-react-btn:active {
+  transform: scale(0.88);
+}
+.lf-react-btn .lf-react {
+  font-size: 1.6rem;
+  animation-duration: 1.5s;
+}
+.lf-tapgame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #f7f9fd;
+}
+.lf-tap {
+  font-size: 1.4rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lf-tap.hit {
+  animation: lf-hit 0.15s;
+}
+@keyframes lf-hit {
+  50% { transform: scale(0.94); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf-walker .lf-body,
+  .lf-confetti i {
+    animation: none !important;
+  }
+}

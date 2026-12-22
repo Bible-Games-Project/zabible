@@ -144,6 +144,7 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, conn:
       playerLobby(
         session.code,
         players().map((p) => ({ ...p, img: p.sprite.src })),
+        conn,
       ),
     );
   }

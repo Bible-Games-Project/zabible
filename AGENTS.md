@@ -311,3 +311,13 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `public/img/party/<id>.webp` are flat SVGs drawn by hand and rendered in Chromium (no image
   API had credit then). Need 3 players; bots only in test mode. Adding i18n blocks to 13
   files was done with a small bun script inserting before `drawScenes:`.
+- **Lobby fun** (every live room's waiting room, `src/screens/lobbyFun.ts`, used by
+  `hostLobby`/`playerLobby` in liveShell.ts): the big screen has a meadow where the
+  players walk (they walk in with a sound), a rotating "Did you know?" fact
+  (`t.lobbyFacts`), a shared tap bar, a "N more to start / ready" line and looping music
+  `public/audio/lobby.mp3` (ElevenLabs music, toggle saved in `zabible.lobbyMusic`). Phones
+  can tap their character (it jumps on the big screen), send one of `LOBBY_REACTIONS` and
+  tap the bar. Protocol: client `{t:"fx"}`, server `{t:"fx"}` to hosts and `{t:"meter"}`
+  to all (`lobbyFx` in room.ts, lobby phase only, rate-limited). The lobby is re-rendered
+  on every state, so its parts live per connection (WeakMap) and are re-inserted, and
+  messages reach them through `conn.listen()` without touching each game's `onMessage`.

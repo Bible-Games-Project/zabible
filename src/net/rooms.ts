@@ -23,6 +23,8 @@ export type ConnStatus = "connecting" | "open" | "lost";
 export class RoomConnection {
   onMessage: (msg: ServerMsg) => void = () => {};
   onStatus: (status: ConnStatus) => void = () => {};
+  /** Extra listeners (the lobby's fun), told before onMessage. */
+  private listeners = new Set<(msg: ServerMsg) => void>();
   private ws: WebSocket | null = null;
   private done = false;
   private tries = 0;
@@ -54,6 +56,7 @@ export class RoomConnection {
         return;
       }
       if (msg.t === "error" || msg.t === "kicked" || msg.t === "closed") this.done = true;
+      for (const fn of this.listeners) fn(msg);
       this.onMessage(msg);
     };
     ws.onclose = () => {
@@ -66,6 +69,12 @@ export class RoomConnection {
       }
       this.retry = window.setTimeout(() => this.open(), Math.min(4000, 300 * 2 ** this.tries));
     };
+  }
+
+  /** Hears every message too; returns how to stop. */
+  listen(fn: (msg: ServerMsg) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
   }
 
   send(msg: ClientMsg) {

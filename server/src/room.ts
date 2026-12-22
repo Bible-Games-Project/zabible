@@ -1,6 +1,6 @@
 import type { QuestionSet } from "../../src/data/types";
 import { BOT_NAMES, COLORS, MAX_PLAYERS } from "../../src/games/ark/rules";
-import type { ClientMsg, LiveGame, LiveOptions, Phase, PlayerInfo, RoomState, ServerMsg } from "../../src/net/protocol";
+import { LOBBY_REACTIONS, lobbyTapsGoal, type ClientMsg, type LiveGame, type LiveOptions, type Phase, type PlayerInfo, type RoomState, type ServerMsg } from "../../src/net/protocol";
 import { ArkGame } from "./ark";
 import { BluffGame } from "./bluff";
 import { DrawGame } from "./draw";
@@ -66,6 +66,10 @@ export class Room implements DurableObject {
   private phaseTimer: ReturnType<typeof setTimeout> | undefined;
   private stateTimer: ReturnType<typeof setTimeout> | undefined;
   private nextPlayer = 1;
+  /** Lobby fun: the shared tap bar, when each player last sent a jump or reaction (to keep it to a few a second). */
+  private taps = 0;
+  private tapsTimer: ReturnType<typeof setTimeout> | undefined;
+  private fxAt = new Map<string, number>();
 
   constructor(private state: DurableObjectState) {}
 
@@ -172,6 +176,7 @@ export class Room implements DurableObject {
     this.hosts.add(ws);
     this.send(ws, this.welcome(meta, "host"));
     this.send(ws, this.stateMsg());
+    if (this.phase === "lobby" && this.taps) this.send(ws, this.meterMsg());
     this.game!.connected(ws);
     ws.addEventListener("message", (e) => {
       const msg = this.parse(e.data);
@@ -201,6 +206,7 @@ export class Room implements DurableObject {
     me.ws = ws;
     this.send(ws, this.welcome(meta, "player", me));
     this.send(ws, this.stateMsg());
+    if (this.phase === "lobby" && this.taps) this.send(ws, this.meterMsg());
     this.stateSoon();
     this.watchIdle();
     this.game!.connected(ws, me);
@@ -275,7 +281,43 @@ export class Room implements DurableObject {
 
   private onPlayerMsg(p: Player, msg: ClientMsg) {
     if (msg.t === "leave") this.removePlayer(p);
+    else if (msg.t === "fx") this.lobbyFx(p, msg);
     else this.game!.playerMsg(p, msg);
+  }
+
+  // ---- Lobby fun (while waiting for the host to start)
+
+  private lobbyFx(p: Player, msg: Extract<ClientMsg, { t: "fx" }>) {
+    if (this.phase !== "lobby") return;
+    const now = Date.now();
+    const key = `${p.id} ${msg.k}`;
+    if (now - (this.fxAt.get(key) ?? 0) < 180) return;
+    this.fxAt.set(key, now);
+    if (msg.k === "jump") this.toHosts({ t: "fx", id: p.id, k: "jump" });
+    else if (msg.k === "react") {
+      const e = Number(msg.e);
+      if (Number.isInteger(e) && e >= 0 && e < LOBBY_REACTIONS.length) this.toHosts({ t: "fx", id: p.id, k: "react", e });
+    } else if (msg.k === "tap") {
+      const n = Math.max(0, Math.min(12, Math.round(Number(msg.n) || 0)));
+      if (!n) return;
+      this.taps += n;
+      // many phones tapping at once: one message for all of them every so often
+      this.tapsTimer ??= setTimeout(() => this.sendMeter(), 250);
+    }
+  }
+
+  private meterMsg(full?: boolean): ServerMsg {
+    const people = [...this.players.values()].filter((x) => !x.bot).length;
+    return { t: "meter", v: this.taps, of: lobbyTapsGoal(people), ...(full ? { full } : {}) };
+  }
+
+  private sendMeter() {
+    this.tapsTimer = undefined;
+    if (this.phase !== "lobby") return;
+    const msg = this.meterMsg();
+    const full = msg.t === "meter" && msg.v >= msg.of;
+    if (full) this.taps = 0;
+    this.broadcast(full ? { ...msg, v: msg.of, full: true } : msg);
   }
 
   private onHostMsg(msg: ClientMsg) {
@@ -324,6 +366,8 @@ export class Room implements DurableObject {
   }
 
   private startGame() {
+    this.taps = 0;
+    this.fxAt.clear();
     this.resetStats();
     this.game!.start();
   }

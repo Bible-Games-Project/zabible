@@ -365,7 +365,7 @@ export function startParty(root: HTMLElement, session: LiveSession, conn: RoomCo
 
   function showLobby(s: RoomState) {
     const list = party.people(s);
-    stage.replaceChildren(host ? hostLobby(session.code, list, conn, test ? { bots: true, min: 1 } : { bots: false, min: 3 }) : playerLobby(session.code, list));
+    stage.replaceChildren(host ? hostLobby(session.code, list, conn, test ? { bots: true, min: 1 } : { bots: false, min: 3 }) : playerLobby(session.code, list, conn));
   }
 
   function showEnd(s: RoomState) {

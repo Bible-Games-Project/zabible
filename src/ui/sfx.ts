@@ -46,4 +46,16 @@ export const sfx = {
   },
   tick: () => tone(1200, 0, 0.04, "square", 0.04),
   end: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.35, "triangle", 0.14)),
+  /** Somebody walks into the lobby. */
+  join: () => {
+    tone(784, 0, 0.12, "sine", 0.1);
+    tone(1175, 0.08, 0.2, "sine", 0.1);
+  },
+  /** A character jumps. */
+  boing: () => {
+    tone(330, 0, 0.09, "sine", 0.07);
+    tone(495, 0.05, 0.12, "sine", 0.06);
+  },
+  /** A reaction pops up. */
+  pop: () => tone(880 + Math.random() * 300, 0, 0.07, "sine", 0.06),
 };

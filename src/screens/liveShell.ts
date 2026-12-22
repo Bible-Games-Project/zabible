@@ -7,6 +7,7 @@ import type { ServerMsg } from "../net/protocol";
 import { RoomConnection, clearSession, type LiveSession } from "../net/rooms";
 import { confirmDialog, h, svg } from "../ui/dom";
 import { ICON_BACK, ICON_BOLT, ICON_TRASH } from "../ui/icons";
+import { hostFun, playerFun } from "./lobbyFun";
 
 /** "123 456" reads better than "123456". */
 export const prettyCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
@@ -92,9 +93,11 @@ export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnecti
   const min = opts.min ?? 1;
   const joinLink = `${publicBase()}#join=${code}`;
   const site = new URL(publicBase()).host;
+  const fun = hostFun(conn, people);
+  const missing = Math.max(0, min - people.length);
   return h(
     "div",
-    { class: "host-lobby" },
+    { class: "host-lobby lf-lobby" },
     h(
       "div",
       { class: "host-join card pop-in" },
@@ -121,7 +124,7 @@ export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnecti
           ),
         ),
       ),
-      people.length < min && min > 1 ? h("p", { class: "muted host-need" }, t.needPlayers(min)) : null,
+      people.length || min > 1 ? h("p", { class: `host-need lf-need${missing ? "" : " ready"}` }, missing ? t.lobbyNeed(missing) : t.lobbyReady) : null,
       h(
         "div",
         { class: "row end" },
@@ -131,20 +134,26 @@ export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnecti
         h("button", { class: "btn primary big", disabled: people.length < min, onclick: () => conn.send({ t: "start" }) }, t.startGame),
       ),
     ),
+    h("div", { class: "lf-side" }, h("div", { class: "card lf-meter-card pop-in" }, fun.meter.el), fun.fact),
+    fun.scene,
+    fun.musicBtn,
   );
 }
 
 /** A player's lobby: you're in, wait for the host. */
-export function playerLobby(code: string, people: RoomPerson[]): HTMLElement {
+export function playerLobby(code: string, people: RoomPerson[], conn: RoomConnection): HTMLElement {
   const me = people.find((p) => p.isMe);
+  const fun = playerFun(conn);
   return h(
     "div",
     { class: "live-lobby card pop-in" },
     h("span", { class: "live-code-small" }, prettyCode(code)),
-    me ? h("img", { class: "live-me-ark", src: me.img, alt: "" }) : null,
+    me ? fun.sprite(me) : null,
     h("h2", null, t.youreIn),
     me ? h("p", { class: "live-me-name", style: `--pc:${me.css}` }, me.name) : null,
     h("p", { class: "muted" }, t.waitForHost),
+    fun.reactions(),
+    fun.tapGame(),
     h("p", { class: "live-count" }, t.playersInRoom(people.length)),
     h(
       "div",

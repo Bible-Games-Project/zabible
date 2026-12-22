@@ -242,6 +242,10 @@ export type ServerMsg =
     }
   /** Red Sea: ~10 times per second while running. */
   | { t: "rtick"; r: RunnerTuple[] }
+  /** Lobby fun, to hosts: somebody's character jumps or reacts. */
+  | { t: "fx"; id: string; k: "jump" | "react"; e?: number }
+  /** Lobby fun, to everybody: the shared tap bar (full: it just filled up). */
+  | { t: "meter"; v: number; of: number; full?: boolean }
   /** Live quiz progress, sent to hosts. */
   | { t: "prog"; id: string; c: number }
   /** Sail phase setup (also sent to whoever connects during it). */
@@ -297,6 +301,8 @@ export type ClientMsg =
   | { t: "pick"; n: number; a: number; at?: number }
   /** Party games: the player I vote for. */
   | { t: "vote"; n: number; id: string }
+  /** Lobby fun: my character jumps, a reaction (index into LOBBY_REACTIONS), or n taps for the shared bar. */
+  | { t: "fx"; k: "jump" | "react" | "tap"; e?: number; n?: number }
   | { t: "leave" }
   // host
   | { t: "start" }
@@ -309,3 +315,9 @@ export type ClientMsg =
   /** Party games: hide something a player wrote (a clue by player id, an answer by index), or show it again. */
   | { t: "hide"; id: string; on: boolean }
   | { t: "close" };
+
+/** Lobby reactions the phones can send (the same everywhere: not translated). */
+export const LOBBY_REACTIONS = ["👋", "😂", "😍", "🙏", "🔥", "🎉"];
+
+/** Taps the whole room needs to fill the lobby bar. */
+export const lobbyTapsGoal = (people: number) => Math.max(40, 25 * people);
