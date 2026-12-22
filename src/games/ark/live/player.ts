@@ -145,6 +145,7 @@ export function startLivePlayer(root: HTMLElement, session: PlayerSession, conn:
         session.code,
         players().map((p) => ({ ...p, img: p.sprite.src })),
         conn,
+        "ark",
       ),
     );
   }

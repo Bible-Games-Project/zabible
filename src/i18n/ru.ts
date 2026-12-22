@@ -661,10 +661,16 @@ export const ru: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "Нажми на своего персонажа!",
   lobbyReact: "Отправь реакцию",
-  lobbyTapTitle: "Заполните шкалу вместе!",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "Заведите животных в ковчег!", done: "Все на борту! 🌈", ref: "Бытие 7:15" },
+    redsea: { title: "Дуйте как ветер, чтобы расступилось море!", done: "Море расступилось! 🌊", ref: "Исход 14:21" },
+    solomon: { title: "Постройте храм Соломона!", done: "Храм построен! ✨", ref: "3 Царств 6:14" },
+    draw: { title: "Раскрасьте разноцветную одежду Иосифа!", done: "Какая красивая одежда! 🌈", ref: "Бытие 37:3" },
+    party: { title: "Трубите в трубы, как у Иерихона!", done: "Стены рухнули! 🎉", ref: "Иисус Навин 6:20" },
+  },
   lobbyTapHint: "Все жмите на экран телефона как можно быстрее!",
   lobbyTapButton: "Жми!",
-  lobbyTapDone: "Получилось! 🎉",
   lobbyNeed: (n: number) => `${plural(n, "Нужен", "Нужно", "Нужно")} ещё ${n} ${plural(n, "игрок", "игрока", "игроков")}, чтобы начать!`,
   lobbyReady: "Готово! Нажми «Начать», когда все соберутся.",
   didYouKnow: "А ты знаешь?",

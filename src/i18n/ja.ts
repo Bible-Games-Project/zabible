@@ -650,10 +650,16 @@ export const ja: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "自分のキャラをタップしてね！",
   lobbyReact: "リアクションを送る",
-  lobbyTapTitle: "みんなでバーをいっぱいにしよう！",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "動物たちを箱舟に乗せよう！", done: "みんな乗ったよ！🌈", ref: "創世記 7:15" },
+    redsea: { title: "風みたいに吹いて、海を分けよう！", done: "海が分かれた！🌊", ref: "出エジプト記 14:21" },
+    solomon: { title: "ソロモンの神殿を建てよう！", done: "神殿が完成！✨", ref: "列王記 第一 6:14" },
+    draw: { title: "ヨセフの晴れ着に色をぬろう！", done: "すてきな晴れ着！🌈", ref: "創世記 37:3" },
+    party: { title: "エリコのようにラッパを吹こう！", done: "城壁がくずれた！🎉", ref: "ヨシュア記 6:20" },
+  },
   lobbyTapHint: "みんな、スマホをできるだけ速くタップしてね！",
   lobbyTapButton: "タップ！",
-  lobbyTapDone: "やったね！🎉",
   lobbyNeed: (n: number) => `あと${n}人でスタートできるよ！`,
   lobbyReady: "準備OK！みんながそろったら「スタート」をおしてね。",
   didYouKnow: "知ってた？",

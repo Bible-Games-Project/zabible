@@ -191,7 +191,7 @@ function startDrawLive(root: HTMLElement, session: LiveSession, conn: RoomConnec
   function showLobby(s: RoomState) {
     const list = people(s);
     stage.replaceChildren(
-      host ? hostLobby(session.code, list, conn, test ? { bots: true, min: 1 } : { bots: false, min: 2 }) : playerLobby(session.code, list, conn),
+      host ? hostLobby(session.code, list, conn, test ? { bots: true, min: 1, theme: "draw" } : { bots: false, min: 2, theme: "draw" }) : playerLobby(session.code, list, conn, "draw"),
     );
   }
 

@@ -7,8 +7,9 @@ import { sfx } from "../ui/sfx";
 import type { RoomPerson } from "./liveShell";
 
 // What makes the wait in a room's lobby fun: on the big screen the players walk about a
-// meadow, jump and react when their phones say so, a Bible fact changes every few seconds,
-// there is music, and everybody fills a bar together by tapping their phones. Every lobby
+// meadow (sail, in the ark game), jump and react when their phones say so, a Bible fact
+// changes every few seconds, there is music, and everybody fills a bar together by tapping
+// their phones, for a Bible reason that fits the game (`LobbyTheme`). Every lobby
 // render calls these again (on every state), so what lives longer than one render (the
 // walkers, the music, the bar) is kept per connection.
 
@@ -18,6 +19,21 @@ const musicOn = () => {
   const v = localStorage.getItem(MUSIC_KEY);
   return v ? v === "1" : !isMuted();
 };
+
+/** Which game the room plays: the shared bar's story, and the scene (the ark game sails). */
+export type LobbyTheme = "ark" | "redsea" | "solomon" | "draw" | "party";
+
+/** The bar's look per game: what moves along it (one per few taps), where it gets to, its colours. */
+const BAR: Record<LobbyTheme, { tips: string[]; goal: string }> = {
+  ark: { tips: ["🐘", "🦒", "🦁", "🐑", "🐒", "🐢", "🐫", "🦓", "🐄", "🐇"], goal: "🚢" },
+  redsea: { tips: ["💨"], goal: "🌊" },
+  solomon: { tips: ["🧱"], goal: "🏛️" },
+  draw: { tips: ["🖌️"], goal: "🧥" },
+  party: { tips: ["🎺"], goal: "🏰" },
+};
+
+/** The race's runners come without legs too (`runner-body-*`): the lobby draws the legs, walking. */
+const bodyOf = (img: string) => (/\/runner-[a-z]+\.webp$/.test(img) ? img.replace(/\/runner-([a-z]+)\.webp$/, "/runner-body-$1.webp") : null);
 
 /** Confetti over the whole screen. */
 function confetti(n = 70) {
@@ -34,27 +50,35 @@ function confetti(n = 70) {
   setTimeout(() => box.remove(), 3600);
 }
 
-/** The shared tap bar's text and fill. */
-function meterView(title: string, hint: string | null) {
+/** The shared tap bar: its story, the fill, and something moving along it to the goal. */
+function meterView(theme: LobbyTheme, hint: string | null) {
+  const text = t.lobbyBar[theme];
+  const look = BAR[theme];
   const fill = h("div", { class: "lf-meter-fill" });
-  const label = h("b", { class: "lf-meter-title" }, title);
+  const tip = h("span", { class: "lf-meter-tip" }, look.tips[0]);
+  const label = h("b", { class: "lf-meter-title" }, text.title);
   const el = h(
     "div",
-    { class: "lf-meter" },
+    { class: `lf-meter ${theme}` },
     label,
+    h("span", { class: "lf-meter-ref" }, text.ref),
     hint ? h("span", { class: "lf-meter-hint" }, hint) : null,
-    h("div", { class: "lf-meter-bar" }, fill),
+    h("div", { class: "lf-meter-row" }, h("div", { class: "lf-meter-bar" }, fill, tip), h("span", { class: "lf-meter-goal" }, look.goal)),
   );
   return {
     el,
     set(v: number, of: number) {
-      fill.style.width = `${Math.min(100, (v / Math.max(1, of)) * 100)}%`;
+      const pct = Math.min(100, (v / Math.max(1, of)) * 100);
+      fill.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+      tip.style.left = `${pct}%`;
+      const next = look.tips[Math.floor(v / 4) % look.tips.length];
+      if (tip.textContent !== next) tip.textContent = next;
     },
     done() {
-      label.textContent = t.lobbyTapDone;
+      label.textContent = text.done;
       el.classList.add("full");
       setTimeout(() => {
-        label.textContent = title;
+        label.textContent = text.title;
         el.classList.remove("full");
       }, 2600);
     },
@@ -65,7 +89,8 @@ function meterView(title: string, hint: string | null) {
 
 interface Walker {
   el: HTMLElement;
-  img: HTMLImageElement;
+  /** Turned to face where it goes. */
+  fig: HTMLElement;
   x: number;
   dir: number;
   speed: number;
@@ -77,9 +102,9 @@ interface Walker {
 }
 
 class HostFun {
-  readonly scene = h("div", { class: "lf-scene" }, h("div", { class: "lf-hills" }));
+  readonly scene: HTMLElement;
   readonly fact = h("div", { class: "lf-fact card" });
-  readonly meter = meterView(t.lobbyTapTitle, t.lobbyTapHint);
+  readonly meter: ReturnType<typeof meterView>;
   readonly musicBtn: HTMLButtonElement;
   private walkers = new Map<string, Walker>();
   private first = true;
@@ -91,7 +116,9 @@ class HostFun {
   private soundAt = 0;
   private of = 1;
 
-  constructor(conn: RoomConnection) {
+  constructor(conn: RoomConnection, theme: LobbyTheme) {
+    this.scene = h("div", { class: `lf-scene${theme === "ark" ? " sea" : ""}` }, h("div", { class: "lf-hills" }));
+    this.meter = meterView(theme, t.lobbyTapHint);
     conn.listen((msg) => this.onMsg(msg));
     this.musicBtn = h("button", { class: "btn icon-btn small light lf-music", onclick: () => this.toggleMusic() }) as HTMLButtonElement;
     this.paintMusic();
@@ -130,18 +157,22 @@ class HostFun {
   }
 
   private add(p: RoomPerson, entering: boolean) {
-    const img = h("img", { src: p.img, alt: "" }) as HTMLImageElement;
+    const body = bodyOf(p.img);
+    // a runner without legs, and two legs that walk; anything else (an ark) as it is
+    const fig = body
+      ? h("div", { class: "lf-fig legs" }, h("i", { class: "lf-leg a" }), h("i", { class: "lf-leg b" }), h("img", { src: body, alt: "" }))
+      : h("div", { class: "lf-fig" }, h("img", { src: p.img, alt: "" }));
     const lane = Math.random();
     const el = h(
       "div",
       { class: `lf-walker${entering ? " entering" : ""}${p.on ? "" : " off"}`, style: `--pc:${p.css};bottom:${8 + lane * 34}px;z-index:${100 - Math.round(lane * 50)}` },
-      h("div", { class: "lf-body" }, img),
+      h("div", { class: "lf-body" }, fig),
       h("span", { class: "lf-name" }, p.name),
     );
     const fromLeft = Math.random() < 0.5;
     const w: Walker = {
       el,
-      img,
+      fig,
       x: entering ? (fromLeft ? -0.04 : 1.04) : 0.06 + Math.random() * 0.88,
       dir: entering && !fromLeft ? -1 : Math.random() < 0.5 ? -1 : 1,
       speed: entering ? 0.16 : 0.03 + Math.random() * 0.04,
@@ -157,7 +188,7 @@ class HostFun {
 
   private place(w: Walker) {
     w.el.style.left = `${w.x * 100}%`;
-    w.img.style.scale = w.dir < 0 ? "-1 1" : "1 1";
+    w.fig.style.scale = w.dir < 0 ? "-1 1" : "1 1";
   }
 
   private frame(now: number) {
@@ -292,9 +323,9 @@ class HostFun {
 const hosts = new WeakMap<RoomConnection, HostFun>();
 
 /** The big screen's lobby fun for this room (the same parts on every render). */
-export function hostFun(conn: RoomConnection, people: RoomPerson[]): HostFun {
+export function hostFun(conn: RoomConnection, people: RoomPerson[], theme: LobbyTheme): HostFun {
   let fun = hosts.get(conn);
-  if (!fun) hosts.set(conn, (fun = new HostFun(conn)));
+  if (!fun) hosts.set(conn, (fun = new HostFun(conn, theme)));
   fun.sync(people);
   return fun;
 }
@@ -310,7 +341,10 @@ class PlayerFun {
   private jumpAt = 0;
   private reactAt = 0;
 
-  constructor(private conn: RoomConnection) {
+  constructor(
+    private conn: RoomConnection,
+    private theme: LobbyTheme,
+  ) {
     conn.listen((msg) => {
       if (msg.t !== "meter") return;
       this.v = msg.v;
@@ -380,7 +414,7 @@ class PlayerFun {
 
   /** The shared bar and the big Tap! button. */
   tapGame(): HTMLElement {
-    this.meter = meterView(t.lobbyTapTitle, null);
+    this.meter = meterView(this.theme, null);
     this.meter.set(this.v + this.pending, this.of);
     const btn = h(
       "button",
@@ -396,7 +430,7 @@ class PlayerFun {
           this.flushTimer ||= window.setTimeout(() => this.flush(), 250);
         },
       },
-      t.lobbyTapButton,
+      `${BAR[this.theme].tips[0]} ${t.lobbyTapButton}`,
     );
     return h("div", { class: "lf-tapgame" }, this.meter.el, btn);
   }
@@ -415,8 +449,8 @@ class PlayerFun {
 const players = new WeakMap<RoomConnection, PlayerFun>();
 
 /** A phone's lobby fun for this room. */
-export function playerFun(conn: RoomConnection): PlayerFun {
+export function playerFun(conn: RoomConnection, theme: LobbyTheme): PlayerFun {
   let fun = players.get(conn);
-  if (!fun) players.set(conn, (fun = new PlayerFun(conn)));
+  if (!fun) players.set(conn, (fun = new PlayerFun(conn, theme)));
   return fun;
 }

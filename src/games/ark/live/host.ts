@@ -133,6 +133,7 @@ export function startLiveHost(root: HTMLElement, session: HostSession, conn: Roo
         session.code,
         players().map((p) => ({ ...p, img: p.sprite.src })),
         conn,
+        { theme: "ark" },
       ),
     );
   }

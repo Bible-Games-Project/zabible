@@ -150,7 +150,7 @@ function startSolomonLive(root: HTMLElement, session: LiveSession, conn: RoomCon
 
   function showLobby(s: RoomState) {
     const list = people(s);
-    stage.replaceChildren(host ? hostLobby(session.code, list, conn) : playerLobby(session.code, list, conn));
+    stage.replaceChildren(host ? hostLobby(session.code, list, conn, { theme: "solomon" }) : playerLobby(session.code, list, conn, "solomon"));
   }
 
   /** The question on screen: alone (read), with the answers and the time (ask), or with who chose what (reveal). */

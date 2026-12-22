@@ -650,10 +650,16 @@ export const zh: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "点一点你的角色！",
   lobbyReact: "发个表情",
-  lobbyTapTitle: "大家一起把进度条填满！",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "把动物们都赶进方舟！", done: "全部上船啦！🌈", ref: "创世记 7:15" },
+    redsea: { title: "像大风一样吹，把海分开！", done: "海水分开啦！🌊", ref: "出埃及记 14:21" },
+    solomon: { title: "一起建造所罗门的圣殿！", done: "圣殿建成啦！✨", ref: "列王纪上 6:14" },
+    draw: { title: "给约瑟的彩衣涂上颜色！", done: "好漂亮的彩衣！🌈", ref: "创世记 37:3" },
+    party: { title: "像在耶利哥一样吹响号角！", done: "城墙倒塌啦！🎉", ref: "约书亚记 6:20" },
+  },
   lobbyTapHint: "大家在手机上一起狂点，越快越好！",
   lobbyTapButton: "点！",
-  lobbyTapDone: "成功啦！🎉",
   lobbyNeed: (n: number) => `还差 ${n} 位玩家就能开始！`,
   lobbyReady: "准备好了！大家都到齐后，点「开始」。",
   didYouKnow: "你知道吗？",

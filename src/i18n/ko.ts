@@ -650,10 +650,16 @@ export const ko: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "내 캐릭터를 눌러 봐요!",
   lobbyReact: "반응 보내기",
-  lobbyTapTitle: "다 같이 막대를 채워요!",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "동물들을 방주에 태워요!", done: "모두 탔어요! 🌈", ref: "창세기 7:15" },
+    redsea: { title: "바람처럼 불어서 바다를 갈라요!", done: "바다가 갈라졌어요! 🌊", ref: "출애굽기 14:21" },
+    solomon: { title: "솔로몬의 성전을 지어요!", done: "성전 완성! ✨", ref: "열왕기상 6:14" },
+    draw: { title: "요셉의 채색옷을 칠해요!", done: "정말 예쁜 옷이에요! 🌈", ref: "창세기 37:3" },
+    party: { title: "여리고에서처럼 나팔을 불어요!", done: "성벽이 무너졌어요! 🎉", ref: "여호수아 6:20" },
+  },
   lobbyTapHint: "모두 휴대폰을 최대한 빨리 눌러요!",
   lobbyTapButton: "눌러요!",
-  lobbyTapDone: "해냈어요! 🎉",
   lobbyNeed: (n: number) => `${n}명만 더 오면 시작할 수 있어요!`,
   lobbyReady: "준비 완료! 모두 들어오면 ‘시작’을 눌러요.",
   didYouKnow: "알고 있었나요?",

@@ -183,7 +183,7 @@ function startRedSeaLive(root: HTMLElement, session: LiveSession, conn: RoomConn
 
   function showLobby(s: RoomState) {
     const people = toPeople(s.players, meId);
-    stage.replaceChildren(host ? hostLobby(session.code, people, conn) : playerLobby(session.code, people, conn));
+    stage.replaceChildren(host ? hostLobby(session.code, people, conn, { theme: "redsea" }) : playerLobby(session.code, people, conn, "redsea"));
   }
 
   function showHostQuiz(s: RoomState) {

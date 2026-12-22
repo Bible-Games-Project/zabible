@@ -7,7 +7,7 @@ import type { ServerMsg } from "../net/protocol";
 import { RoomConnection, clearSession, type LiveSession } from "../net/rooms";
 import { confirmDialog, h, svg } from "../ui/dom";
 import { ICON_BACK, ICON_BOLT, ICON_TRASH } from "../ui/icons";
-import { hostFun, playerFun } from "./lobbyFun";
+import { hostFun, playerFun, type LobbyTheme } from "./lobbyFun";
 
 /** "123 456" reads better than "123456". */
 export const prettyCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
@@ -89,11 +89,11 @@ export function exitMessage(msg: ServerMsg, host: boolean): string | undefined {
 }
 
 /** The host's lobby: the code and QR to join, who is in, bots (unless the game has none), start (with at least `min` people). */
-export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnection, opts: { bots?: boolean; min?: number } = {}): HTMLElement {
+export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnection, opts: { bots?: boolean; min?: number; theme?: LobbyTheme } = {}): HTMLElement {
   const min = opts.min ?? 1;
   const joinLink = `${publicBase()}#join=${code}`;
   const site = new URL(publicBase()).host;
-  const fun = hostFun(conn, people);
+  const fun = hostFun(conn, people, opts.theme ?? "party");
   const missing = Math.max(0, min - people.length);
   return h(
     "div",
@@ -141,9 +141,9 @@ export function hostLobby(code: string, people: RoomPerson[], conn: RoomConnecti
 }
 
 /** A player's lobby: you're in, wait for the host. */
-export function playerLobby(code: string, people: RoomPerson[], conn: RoomConnection): HTMLElement {
+export function playerLobby(code: string, people: RoomPerson[], conn: RoomConnection, theme: LobbyTheme = "party"): HTMLElement {
   const me = people.find((p) => p.isMe);
-  const fun = playerFun(conn);
+  const fun = playerFun(conn, theme);
   return h(
     "div",
     { class: "live-lobby card pop-in" },

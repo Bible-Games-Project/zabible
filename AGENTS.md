@@ -321,3 +321,7 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   to all (`lobbyFx` in room.ts, lobby phase only, rate-limited). The lobby is re-rendered
   on every state, so its parts live per connection (WeakMap) and are re-inserted, and
   messages reach them through `conn.listen()` without touching each game's `onMessage`.
+  Each game passes a `LobbyTheme` (ark, redsea, solomon, draw, party): it picks the bar's
+  Bible story (`t.lobbyBar`: Noah's animals, the wind parting the sea, Solomon's temple,
+  Joseph's coat, Jericho's trumpets) and, for the ark, a sea instead of the meadow.
+  Runners walk with CSS legs drawn under `runner-body-*` (the sprite without legs).

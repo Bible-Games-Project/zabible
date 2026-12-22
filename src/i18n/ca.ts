@@ -651,10 +651,16 @@ export const ca: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "Toca el teu personatge!",
   lobbyReact: "Envia una reacció",
-  lobbyTapTitle: "Ompliu la barra entre tots!",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "Pugeu els animals a l'arca!", done: "Tothom a bord! 🌈", ref: "Gènesi 7:15" },
+    redsea: { title: "Bufeu com el vent per obrir el mar!", done: "El mar s'ha obert! 🌊", ref: "Èxode 14:21" },
+    solomon: { title: "Construïu el temple de Salomó!", done: "Temple acabat! ✨", ref: "1 Reis 6:14" },
+    draw: { title: "Pinteu la túnica de Josep!", done: "Quina túnica més bonica! 🌈", ref: "Gènesi 37:3" },
+    party: { title: "Toqueu les trompetes, com a Jericó!", done: "Les muralles han caigut! 🎉", ref: "Josuè 6:20" },
+  },
   lobbyTapHint: "Toqueu tots el mòbil, tan ràpid com pugueu!",
   lobbyTapButton: "Toca!",
-  lobbyTapDone: "Ho heu aconseguit! 🎉",
   lobbyNeed: (n: number) => (n === 1 ? "Falta 1 jugador per començar!" : `Falten ${n} jugadors per començar!`),
   lobbyReady: "A punt! Toca «Començar» quan hi sigueu tots.",
   didYouKnow: "Sabies que…?",

@@ -662,10 +662,16 @@ export const pl: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "Dotknij swojej postaci!",
   lobbyReact: "Wyślij reakcję",
-  lobbyTapTitle: "Napełnijcie pasek razem!",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "Wprowadźcie zwierzęta do arki!", done: "Wszyscy na pokładzie! 🌈", ref: "Księga Rodzaju 7:15" },
+    redsea: { title: "Dmuchajcie jak wiatr, żeby rozstąpiło się morze!", done: "Morze się rozstąpiło! 🌊", ref: "Księga Wyjścia 14:21" },
+    solomon: { title: "Zbudujcie świątynię Salomona!", done: "Świątynia gotowa! ✨", ref: "1 Księga Królewska 6:14" },
+    draw: { title: "Pokolorujcie szatę Józefa!", done: "Jaka piękna szata! 🌈", ref: "Księga Rodzaju 37:3" },
+    party: { title: "Zadmijcie w trąby, jak pod Jerychem!", done: "Mury runęły! 🎉", ref: "Księga Jozuego 6:20" },
+  },
   lobbyTapHint: "Stukajcie wszyscy w telefony, jak najszybciej się da!",
   lobbyTapButton: "Stukaj!",
-  lobbyTapDone: "Udało się! 🎉",
   lobbyNeed: (n: number) => `Brakuje jeszcze ${n} ${plural(n, "gracza", "graczy", "graczy")}, żeby zacząć!`,
   lobbyReady: "Gotowe! Dotknij „Start”, gdy wszyscy dołączą.",
   didYouKnow: "Czy wiesz, że…?",

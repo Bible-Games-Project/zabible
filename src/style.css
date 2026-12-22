@@ -3707,26 +3707,72 @@ h3 {
   font-size: 0.9rem;
   color: var(--ink-soft);
 }
+.lf-meter-ref {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: -4px;
+}
+.lf-meter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.lf-meter-goal {
+  font-size: 1.8rem;
+  line-height: 1;
+}
 .lf-meter-bar {
+  position: relative;
+  flex: 1;
   height: 22px;
   border-radius: 999px;
   background: #e8eef6;
-  overflow: hidden;
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.08);
 }
 .lf-meter-fill {
-  height: 100%;
-  width: 0;
+  position: absolute;
+  inset: 0;
   border-radius: 999px;
+  clip-path: inset(0 100% 0 0);
   background: linear-gradient(90deg, #ffd166, #f78c6b, #ef476f);
-  transition: width 0.25s ease-out;
+  transition: clip-path 0.25s ease-out;
+}
+.lf-meter.ark .lf-meter-fill {
+  background: repeating-linear-gradient(90deg, #a86b35 0 18px, #8d5a2b 18px 20px);
+}
+.lf-meter.redsea .lf-meter-fill {
+  background: linear-gradient(90deg, #b9ecff, #4fb3f6, #1e6fd0);
+}
+.lf-meter.solomon .lf-meter-fill {
+  background: repeating-linear-gradient(90deg, #f3cf6b 0 22px, #d9a93a 22px 24px);
+}
+.lf-meter.draw .lf-meter-fill {
+  background: linear-gradient(90deg, #ef476f, #f78c6b, #ffd166, #06d6a0, #118ab2, #8e7dff);
+}
+.lf-meter-tip {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: -50% -55%;
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: left 0.25s ease-out;
+  filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.2));
 }
 .lf-meter.full .lf-meter-title {
   color: var(--primary);
   animation: pop 0.4s;
 }
 .lf-meter.full .lf-meter-fill {
-  width: 100% !important;
+  clip-path: inset(0 0 0 0) !important;
+}
+.lf-meter.full .lf-meter-tip {
+  left: 100% !important;
+}
+.lf-meter.full .lf-meter-goal {
+  animation: lf-jump 0.6s ease-out 2;
 }
 .lf-fact {
   padding: 14px 16px;
@@ -3782,7 +3828,9 @@ h3 {
   height: calc(150px + var(--safe-bottom));
   pointer-events: none;
   z-index: 0;
-  overflow: hidden;
+  /* clipped at the sides only: reactions float up out of it */
+  overflow-x: clip;
+  overflow-y: visible;
 }
 .lf-hills {
   position: absolute;
@@ -3805,27 +3853,107 @@ h3 {
 .lf-walker.leaving {
   opacity: 0;
 }
-.lf-body img {
+.lf-fig img {
   display: block;
   height: var(--size, 64px);
   filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.18));
 }
-.lf-walker.walking .lf-body {
-  animation: lf-step 0.42s ease-in-out infinite;
+/* a runner: the body without legs (92×160 sprite pixels, 1em = one of them) and two legs */
+.lf-fig.legs {
+  position: relative;
+  font-size: calc(var(--size, 64px) / 160);
+  width: 92em;
+  height: 160em;
 }
-.lf-walker.entering .lf-body {
-  animation: lf-hop 0.35s ease-in-out infinite;
+.lf-fig.legs img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lf-leg {
+  position: absolute;
+  top: 118em;
+  width: 10em;
+  height: 34em;
+  border-radius: 5em;
+  background: #f5aa63;
+  transform-origin: 50% 4em;
+}
+.lf-leg.a {
+  left: 33em;
+}
+.lf-leg.b {
+  left: 49em;
+}
+.lf-leg::after {
+  content: "";
+  position: absolute;
+  left: -1em;
+  bottom: -3em;
+  width: 16em;
+  height: 10em;
+  border-radius: 5em;
+  background: #6e4931;
+}
+.lf-walker.walking .lf-body {
+  animation: lf-step 0.5s ease-in-out infinite;
+}
+.lf-walker.walking .lf-leg {
+  animation: lf-leg 0.5s ease-in-out infinite;
+}
+.lf-walker.walking .lf-leg.b {
+  animation-delay: -0.25s;
+}
+.lf-walker.entering .lf-body,
+.lf-walker.entering .lf-leg {
+  animation-duration: 0.32s;
+}
+.lf-walker.entering .lf-leg.b {
+  animation-delay: -0.16s;
+}
+@keyframes lf-leg {
+  0%, 100% { rotate: 24deg; translate: 0 0; }
+  25% { translate: 0 -5em; }
+  50% { rotate: -24deg; translate: 0 0; }
+}
+/* the ark game: arks rocking on the sea */
+.lf-scene.sea .lf-hills {
+  inset: 56px 0 0;
+  border-radius: 0;
+  background: linear-gradient(#5bb8f5, #1e6fd0);
+  box-shadow: none;
+}
+.lf-scene.sea .lf-hills::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: -40px;
+  right: -40px;
+  height: 14px;
+  background: radial-gradient(ellipse 22px 14px at 20px 14px, #5bb8f5 96%, transparent 100%) repeat-x;
+  background-size: 40px 14px;
+  animation: lf-waves 2.4s linear infinite;
+}
+@keyframes lf-waves {
+  to { translate: 40px 0; }
+}
+.lf-scene.sea .lf-body {
+  animation: lf-rock 2.6s ease-in-out infinite;
+}
+.lf-scene.sea .lf-walker.jump .lf-body {
+  animation: lf-jump 0.6s ease-out;
+}
+@keyframes lf-rock {
+  0%, 100% { rotate: -4deg; translate: 0 0; }
+  50% { rotate: 4deg; translate: 0 -4px; }
 }
 .lf-walker.jump .lf-body {
   animation: lf-jump 0.6s ease-out;
 }
 @keyframes lf-step {
-  0%, 100% { translate: 0 0; rotate: -3deg; }
-  50% { translate: 0 -4px; rotate: 3deg; }
-}
-@keyframes lf-hop {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -12px; }
+  0%, 50%, 100% { translate: 0 0; }
+  25%, 75% { translate: 0 -3px; }
 }
 @keyframes lf-jump {
   0% { translate: 0 0; scale: 1 1; }
@@ -3956,6 +4084,7 @@ h3 {
 }
 @media (prefers-reduced-motion: reduce) {
   .lf-walker .lf-body,
+  .lf-leg,
   .lf-confetti i {
     animation: none !important;
   }

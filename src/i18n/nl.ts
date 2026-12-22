@@ -650,10 +650,16 @@ export const nl: Strings = {
   // Lobby fun (while everybody waits for the host to start)
   lobbyTapMe: "Tik op je personage!",
   lobbyReact: "Stuur een reactie",
-  lobbyTapTitle: "Vul samen de balk!",
+  /** The shared tap bar in the lobby, per game: title, when it is full, and the Bible passage. */
+  lobbyBar: {
+    ark: { title: "Breng de dieren in de ark!", done: "Iedereen aan boord! 🌈", ref: "Genesis 7:15" },
+    redsea: { title: "Blaas als de wind om de zee te splijten!", done: "De zee is gespleten! 🌊", ref: "Exodus 14:21" },
+    solomon: { title: "Bouw de tempel van Salomo!", done: "De tempel is klaar! ✨", ref: "1 Koningen 6:14" },
+    draw: { title: "Kleur de mantel van Jozef!", done: "Wat een mooie mantel! 🌈", ref: "Genesis 37:3" },
+    party: { title: "Blaas op de bazuinen, zoals bij Jericho!", done: "De muren zijn ingestort! 🎉", ref: "Jozua 6:20" },
+  },
   lobbyTapHint: "Tik allemaal op je telefoon, zo snel als je kunt!",
   lobbyTapButton: "Tik!",
-  lobbyTapDone: "Het is gelukt! 🎉",
   lobbyNeed: (n: number) => (n === 1 ? "Nog 1 speler nodig om te beginnen!" : `Nog ${n} spelers nodig om te beginnen!`),
   lobbyReady: "Alles klaar! Tik op “Starten” zodra iedereen er is.",
   didYouKnow: "Wist je dat…?",
