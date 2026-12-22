@@ -165,3 +165,20 @@ export function drawOptions(): DrawOptions {
 export function setDrawOptions(o: Partial<DrawOptions>) {
   write(KEY_DRAW, { ...drawOptions(), ...o });
 }
+
+/** A party game's choices on its page (rounds, seconds), saved per game. */
+export interface PartyOptions {
+  rounds: number;
+  seconds: number;
+}
+
+export function partyOptions(game: string, fallback: PartyOptions): PartyOptions {
+  const o = { ...fallback, ...read<Partial<PartyOptions>>(`zabible.${game}.options`, {}) };
+  if (!(o.rounds >= 1 && o.rounds <= 30)) o.rounds = fallback.rounds;
+  if (!(o.seconds >= 10 && o.seconds <= 300)) o.seconds = fallback.seconds;
+  return o;
+}
+
+export function setPartyOptions(game: string, fallback: PartyOptions, o: Partial<PartyOptions>) {
+  write(`zabible.${game}.options`, { ...partyOptions(game, fallback), ...o });
+}

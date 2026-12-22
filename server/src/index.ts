@@ -1,6 +1,6 @@
 import type { Question, QuestionSet } from "../../src/data/types";
 import { isLang } from "../../src/i18n/langs";
-import { LIVE_GAMES, type LiveGame, type LiveOptions } from "../../src/net/protocol";
+import { LIVE_GAMES, PARTY_LIVE, type LiveGame, type LiveOptions } from "../../src/net/protocol";
 import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet, type AiProviders, type WorkersAi } from "./ai";
 import { Library } from "./library";
 import { Room } from "./room";
@@ -80,8 +80,11 @@ function liveOptions(raw: unknown): LiveOptions {
   return {
     questions: num(o.questions, 0, 300),
     seconds: num(o.seconds, 5, 300),
-    rounds: num(o.rounds, 1, 10),
+    rounds: num(o.rounds, 1, 30),
     scenes: scenes(o.scenes),
+    words: texts(o.words, 40, 4),
+    facts: facts(o.facts),
+    prompts: texts(o.prompts, 140, 3),
     track: num(o.track, 1000, 100000),
     endOnFirst: typeof o.endOnFirst === "boolean" ? o.endOnFirst : undefined,
     test: o.test === true ? true : undefined,
@@ -99,6 +102,35 @@ function scenes(raw: unknown): [string, string][] | undefined {
   }
   return out.length >= 4 ? out : undefined;
 }
+
+/** The Intruder's characters, Most Likely To's questions: short texts. */
+function texts(raw: unknown, max: number, least: number): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw.slice(0, 300).map((x) => clip(x, max)).filter(Boolean);
+  return out.length >= least ? out : undefined;
+}
+
+/** Truth or Tale's facts: [beginning, true ending, reference]. */
+function facts(raw: unknown): [string, string, string][] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: [string, string, string][] = [];
+  for (const f of raw.slice(0, 300)) {
+    if (!Array.isArray(f)) continue;
+    const start = clip(f[0], 160);
+    const end = clip(f[1], 80);
+    if (start && end) out.push([start, end, clip(f[2], 40)]);
+  }
+  return out.length >= 1 ? out : undefined;
+}
+
+/** What each party game needs in its options to be played. */
+const PARTY_CONTENT: Partial<Record<LiveGame, (o: LiveOptions) => unknown>> = {
+  draw: (o) => o.scenes,
+  emoji: (o) => o.scenes,
+  intruder: (o) => o.words,
+  bluff: (o) => o.facts,
+  likely: (o) => o.prompts,
+};
 
 const library = (env: Env) => env.LIBRARY.get(env.LIBRARY.idFromName("main"));
 
@@ -189,11 +221,10 @@ export default {
       }
       const game = liveGame(body.game);
       const opts = liveOptions(body.opts);
-      // Draw the Word plays with its scenes, not with questions
-      const set =
-        game === "draw"
-          ? opts.scenes
-            ? { id: "draw", title: clip((body.set as { title?: unknown })?.title, 120) || "ZaBible", description: "", questions: [], updatedAt: Date.now() }
+      // party games play with the content in their options, not with questions
+      const set = PARTY_LIVE.includes(game)
+        ? PARTY_CONTENT[game]?.(opts)
+          ? { id: game, title: clip((body.set as { title?: unknown })?.title, 120) || "ZaBible", description: "", questions: [], updatedAt: Date.now() }
             : null
           : cleanSet(body.set);
       if (!set) return json({ error: "bad set" }, 400);

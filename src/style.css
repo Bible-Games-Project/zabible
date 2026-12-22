@@ -3078,3 +3078,538 @@ h3 {
 .pen-sizes .pen-size:not(.on) span {
   opacity: 0.85;
 }
+
+/* ---------- Party games: The Intruder, Truth or Tale, Most Likely To, Bible Emojis ---------- */
+.party-intruder {
+  background: linear-gradient(180deg, #6c5ce7 0%, #2d1e6b 100%);
+}
+.party-bluff {
+  background: linear-gradient(180deg, #2ec4b6 0%, #127369 100%);
+}
+.party-likely {
+  background: linear-gradient(180deg, #ff7b9c 0%, #c2386a 100%);
+}
+.party-emoji {
+  background: linear-gradient(180deg, #4dabff 0%, #2361c9 100%);
+}
+.pt-phase {
+  overflow: auto;
+}
+.pt-hint {
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.pt-nope {
+  align-self: center;
+  background: #fff;
+  color: var(--danger);
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 6px 16px;
+}
+.pt-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.pt-foot .sol-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.pt-mine {
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.pt-form {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.pt-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 3px solid #fff;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+}
+.pt-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+.pt-role {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.pt-role.small {
+  flex-direction: row;
+  padding: 6px 12px;
+}
+.pt-role.intruder {
+  background: #2b2440;
+  color: #fff;
+}
+.pt-role.intruder .draw-scene-label {
+  color: #ffd166;
+  font-size: 1.25rem;
+}
+.pt-role.small.intruder .draw-scene-label {
+  font-size: 1rem;
+}
+.pt-role.intruder .draw-rule {
+  color: #2b2440;
+}
+.pt-role .draw-scene-text {
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+}
+.pt-role.small .draw-scene-text {
+  font-size: 1.2rem;
+}
+.pt-role-emoji {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.pt-role.small .pt-role-emoji {
+  font-size: 1.4rem;
+}
+.phase-banner .pt-role-emoji {
+  display: block;
+  font-size: 4rem;
+  margin-bottom: 8px;
+}
+.phase-banner .quiz-time {
+  margin-top: 16px;
+}
+
+/* vote for a player */
+.pt-votes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.pt-vote {
+  font: inherit;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  text-align: left;
+  background: #fff;
+  color: var(--ink);
+  border: none;
+  border-left: 8px solid var(--pc);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s, opacity 0.2s;
+}
+.pt-vote img {
+  grid-row: span 2;
+  height: 38px;
+}
+.pt-vote-name {
+  font-weight: 800;
+  color: var(--pc);
+}
+.pt-vote-clue {
+  font-weight: 600;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+.pt-vote:active:not(:disabled) {
+  transform: translateY(4px);
+}
+.pt-vote.is-picked {
+  outline: 4px solid #ffd166;
+  transform: scale(1.03);
+}
+.pt-vote.is-dim {
+  opacity: 0.35;
+}
+.pt-vote:disabled {
+  cursor: default;
+}
+
+/* host: the clues */
+.pt-host .draw-void-hint {
+  margin-top: -6px;
+}
+.pt-clues {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.pt-clue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 8px solid var(--pc);
+  animation: pop 0.35s both;
+}
+.pt-clue-text {
+  font-size: clamp(1.3rem, 2.6vw, 1.8rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.pt-clue.off .pt-clue-text,
+.pt-option.off .pt-option-text {
+  color: var(--ink-soft);
+  font-style: italic;
+  font-size: 1rem;
+}
+.pt-hide {
+  align-self: flex-end;
+}
+.pt-chip-label {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* host: the intruder revealed */
+.pt-reveal .host-title {
+  font-size: clamp(1.6rem, 4.5vw, 2.4rem);
+}
+.pt-intruders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.pt-intruder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 22px;
+  min-width: 220px;
+  border-top: 8px solid var(--danger);
+}
+.pt-intruder.caught {
+  border-top-color: #2fb760;
+}
+.pt-intruder b {
+  font-size: 1.5rem;
+}
+.pt-intruder.caught b {
+  color: #1f9a4f;
+}
+.pt-intruder.escaped b {
+  color: var(--danger);
+}
+.pt-good {
+  color: #1f9a4f;
+  font-weight: 800;
+}
+.pt-tallies {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  width: min(720px, 100%);
+  margin: 0 auto;
+}
+.pt-tally {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 10px;
+}
+.pt-tally.intruder {
+  background: #fde8ea;
+}
+.pt-tally-clue {
+  flex: 1;
+  color: var(--ink-soft);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pt-tally-n {
+  font-weight: 800;
+}
+
+/* Truth or Tale: the fact, the answers */
+.pt-q {
+  flex-direction: column;
+  align-items: center;
+}
+.pt-q.big .draw-scene-text {
+  font-size: clamp(1.4rem, 3.4vw, 2.2rem);
+}
+.pt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pt-list .answer {
+  min-height: 64px;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+}
+.pt-list .answer-icon {
+  flex: none;
+}
+.pt-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(900px, 100%);
+  margin: 0 auto;
+}
+.pt-options.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pt-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  animation: pop 0.35s both;
+}
+.pt-option.truth {
+  outline: 5px solid #2fb760;
+  background: #e3f8ea;
+}
+.pt-option.dim {
+  opacity: 0.5;
+}
+.pt-option-n {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.2rem;
+  background: var(--ink);
+  color: #fff;
+}
+.pt-option.truth .pt-option-n {
+  background: #2fb760;
+}
+.pt-option-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pt-option-text {
+  flex: 1;
+  font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.pt-option-who,
+.pt-option-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.pt-option-picks .player-chip {
+  min-width: 0;
+}
+.pt-true {
+  color: #1f9a4f;
+  font-weight: 900;
+}
+
+/* Most Likely To: the votes */
+.pt-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+}
+.pt-bar-row {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  animation: pop 0.4s both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+.pt-bar-row.top .player-chip b {
+  font-size: 1.3rem;
+}
+.pt-bar {
+  height: 22px;
+  border-radius: 999px;
+  background: #eef2f8;
+  overflow: hidden;
+}
+.pt-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pc);
+  transform-origin: left;
+  animation: pt-grow 0.8s ease-out both;
+}
+@keyframes pt-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.pt-bar-n {
+  font-size: 1.3rem;
+  text-align: right;
+}
+
+/* Bible Emojis */
+.pt-story {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.pt-story.big {
+  font-size: clamp(2.6rem, 9vw, 4.6rem);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15);
+}
+.pt-host .pt-story.big {
+  font-size: clamp(3rem, 7vw, 5.5rem);
+}
+.pt-story-emoji {
+  animation: pop 0.35s both;
+  animation-delay: calc(var(--k) * 0.12s);
+}
+.pt-strip {
+  position: relative;
+  min-height: 72px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-radius: 18px;
+  padding: 10px 46px 10px 12px;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+  text-align: center;
+}
+.pt-strip .pt-story-emoji {
+  animation: none;
+}
+.pt-strip-n {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.pt-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+.pt-actions .btn {
+  flex: 1;
+}
+.pt-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 18px;
+  padding: 8px;
+  min-height: 0;
+}
+.pt-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.pt-tab {
+  flex: 1;
+  font-size: 1.4rem;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.pt-tab.on {
+  background: #e2ecfa;
+}
+.pt-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 2px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.pt-key {
+  font-size: 1.8rem;
+  line-height: 1;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pt-key:active {
+  background: #e2ecfa;
+  transform: scale(1.15);
+}
+.pt-by {
+  display: flex;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 4px 14px;
+  align-self: center;
+}
+
+/* phones: how it went */
+.pt-result.right {
+  border-top: 10px solid #2fb760;
+}
+.pt-result.wrong {
+  border-top: 10px solid var(--danger);
+}
+.pt-result-title {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+.pt-result.right .pt-result-title {
+  color: #1f9a4f;
+}
+.pt-result .sol-gain {
+  color: #1f9a4f;
+  font-weight: 900;
+  font-size: 1.6rem;
+}
+.pt-result .pt-story {
+  font-size: 2.2rem;
+}

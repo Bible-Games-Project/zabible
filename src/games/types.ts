@@ -42,6 +42,9 @@ export interface GameDef {
   liveOptions?: () => LiveOptions;
   /** Extra settings shown on the game's card in the picker (saved for next time). */
   options?: () => HTMLElement;
+  /** Party games: how it's played (steps), and who it needs. */
+  how?: () => string[];
+  needs?: () => string;
   /** Mounts the game into root. Returns a cleanup function. */
   start?: (root: HTMLElement, ctx: GameContext) => () => void;
 }

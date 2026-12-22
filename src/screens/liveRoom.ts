@@ -1,6 +1,10 @@
 import { startLiveHost as arkHost } from "../games/ark/live/host";
 import { startLivePlayer as arkPlayer } from "../games/ark/live/player";
 import { startDrawHost, startDrawPlayer } from "../games/draw/live";
+import { startBluffLive } from "../games/party/bluff";
+import { startEmojiLive } from "../games/party/emoji";
+import { startIntruderLive } from "../games/party/intruder";
+import { startLikelyLive } from "../games/party/likely";
 import { startRedSeaHost, startRedSeaPlayer } from "../games/redsea/live";
 import { startSolomonHost, startSolomonPlayer } from "../games/solomon/live";
 import { t } from "../i18n";
@@ -24,6 +28,10 @@ const SCREENS: Record<LiveGame, { host: LiveStart<Host>; player: LiveStart<Playe
   redsea: { host: startRedSeaHost, player: startRedSeaPlayer },
   solomon: { host: startSolomonHost, player: startSolomonPlayer },
   draw: { host: startDrawHost, player: startDrawPlayer },
+  intruder: { host: startIntruderLive, player: startIntruderLive },
+  bluff: { host: startBluffLive, player: startBluffLive },
+  likely: { host: startLikelyLive, player: startLikelyLive },
+  emoji: { host: startEmojiLive, player: startEmojiLive },
 };
 
 /**

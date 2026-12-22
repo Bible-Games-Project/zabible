@@ -294,3 +294,20 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   No bots: `GameLogic.minPlayers`/`noBots` (the lobby disables Start below 2 players).
   Except in test mode: the host sends `opts.test` (`isTestMode()`), then the lobby offers
   bots and starts with 1 player; bots draw random doodles (`botDrawing()`) and guess at once.
+- Four more party games (Dec 2026): The Intruder (`intruder`, social deduction: everyone
+  but 1–2 intruders gets a Bible character, all write a clue, vote, a caught intruder may
+  guess the character), Truth or Tale (`bluff`: players invent endings to a true Bible fact,
+  then pick the true one; the true ending is stripped from the opts phones get, in
+  `room.ts` welcome), Most Likely To (`likely`: vote for a player per prompt, points for
+  voting with the majority) and Bible Emojis (`emoji`: tell a `drawScenes` scene with up to
+  10 emojis, the others pick it from 4). They share one frame so a new one is small:
+  server `server/src/party.ts` (`PartyGame`: intro, rounds, timed steps, board, `next`,
+  `hide` = host hides a bad text), client `src/games/party/kit.ts` (`startParty`: lobby,
+  intro, scoreboard, podium, per-round `party.mine()` state, `secret` messages for what only
+  one phone may see) and shared constants in `src/games/party/rules.ts`. Content (characters,
+  facts, prompts) is i18n `t.party.*`, sent in the room opts and sanitized by `PARTY_CONTENT`
+  in `server/src/index.ts`; `/rooms` refuses a party game without it. Options per game:
+  `partyOptions()` in storage.ts + `partyOptionsPanel` (options.ts). Covers
+  `public/img/party/<id>.webp` are flat SVGs drawn by hand and rendered in Chromium (no image
+  API had credit then). Need 3 players; bots only in test mode. Adding i18n blocks to 13
+  files was done with a small bun script inserting before `drawScenes:`.

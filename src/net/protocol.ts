@@ -7,8 +7,10 @@ import type { QuestionSet } from "../data/types";
 import type { Drawing } from "../games/draw/rules";
 
 /** The games a room can play. */
-export type LiveGame = "ark" | "redsea" | "solomon" | "draw";
-export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon", "draw"];
+export type LiveGame = "ark" | "redsea" | "solomon" | "draw" | "intruder" | "bluff" | "likely" | "emoji";
+export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon", "draw", "intruder", "bluff", "likely", "emoji"];
+/** Party games: no question set, they play with the content in their options. */
+export const PARTY_LIVE: LiveGame[] = ["draw", "intruder", "bluff", "likely", "emoji"];
 
 export type Phase =
   | "lobby"
@@ -30,7 +32,13 @@ export type Phase =
   | "run"
   // Draw the Word: drawing, choosing which scene a drawing is (then reveal, board)
   | "draw"
-  | "guess";
+  | "guess"
+  // party games: writing a clue or a made-up ending, voting, telling a story with emojis, a story on show
+  | "clue"
+  | "write"
+  | "vote"
+  | "compose"
+  | "show";
 
 /** The choices made on the game card when the room was created. */
 export interface LiveOptions {
@@ -43,6 +51,12 @@ export interface LiveOptions {
   /** Draw the Word: rounds, seconds to draw (in `seconds`), and the scenes ([text, reference]) in the host's language. */
   rounds?: number;
   scenes?: [string, string][];
+  /** The Intruder: Bible characters (in the host's language). */
+  words?: string[];
+  /** Truth or Tale: [beginning, true ending, reference]. Never sent to the phones (the room sends each beginning when it is played). */
+  facts?: [string, string, string][];
+  /** Most Likely To: the questions. */
+  prompts?: string[];
   /** Test mode (preview only): games without bots allow them, so one person can try them alone. */
   test?: boolean;
 }
@@ -84,9 +98,45 @@ export interface PlayerInfo {
   turbos?: number;
   /** Seconds to the last right answer of the first quiz (starting order). */
   qt?: number;
-  // Draw the Word
-  /** Finished drawing (while drawing), or chose a scene (while guessing). */
+  // Draw the Word and the party games
+  /** Finished drawing (while drawing), or chose a scene (while guessing); wrote, voted… in the party games. */
   done?: boolean;
+}
+
+/**
+ * The party games' round on screen (The Intruder, Truth or Tale, Most Likely To, Bible Emojis).
+ * Each phase fills in what it needs; ids are player ids.
+ */
+export interface PartyState {
+  /** Seconds the current phase lasts (for the time bars). */
+  seconds?: number;
+  /** Texts the host hid (player ids for clues, answer indexes for Truth or Tale). */
+  hidden?: string[];
+  /** The Intruder: [player id, clue] (while voting and after). */
+  clues?: [string, string][];
+  /** The Intruder and Most Likely To, once revealed: [voter, voted]. */
+  votes?: [string, string][];
+  /** The Intruder, once revealed: the intruders, the ones caught, the character, the intruders' guesses [id, word]. */
+  intr?: string[];
+  caught?: string[];
+  word?: number;
+  wg?: [string, number][];
+  /** Truth or Tale: the beginning and its reference. */
+  q?: [string, string];
+  /** Truth or Tale: the answers to choose from; once revealed, the true one, who wrote each, and the picks [id, answer]. */
+  opts?: string[];
+  truth?: number;
+  authors?: string[][];
+  picks?: [string, number][];
+  /** Most Likely To: the question (index into opts.prompts). */
+  p?: number;
+  /** Bible Emojis: story k (0-based) of `of`, its author, its emojis (indexes into EMOJIS), the scenes offered and, once revealed, the right one. */
+  k?: number;
+  of?: number;
+  author?: string;
+  seq?: number[];
+  o?: number[];
+  right?: number;
 }
 
 /** Draw the Word: one drawing of the round, once it is shown. Scenes are indexes into opts.scenes. */
@@ -143,6 +193,7 @@ export interface RoomState {
   /** Red Sea: the length of the race and how it ends. */
   rs?: { track: number; endOnFirst: boolean };
   dr?: DrawRound;
+  pt?: PartyState;
 }
 
 /** [spot id, animal id, x, y] */
@@ -211,6 +262,14 @@ export type ServerMsg =
   | { t: "dguess"; n: number; d: Drawing; o: number[]; pick?: number }
   /** Draw the Word, to hosts: every drawing of the round, by artist. */
   | { t: "dshow"; n: number; d: [string, Drawing][] }
+  /**
+   * Party games, to one phone. The Intruder: your character (w; -1 = you are the intruder), later the
+   * characters to guess from (o). Truth or Tale: the answers you wrote (own). Bible Emojis: the scene
+   * to tell (s) and your story so far (e, after a reconnection).
+   */
+  | { t: "secret"; n: number; w?: number; o?: number[]; own?: number[]; s?: number; e?: number[] }
+  /** Truth or Tale: what you wrote is the true ending: write something else. */
+  | { t: "nope"; n: number }
   | { t: "error"; code: "notfound" | "full" | "badkey" | "badname" }
   | { t: "kicked" }
   | { t: "closed" };
@@ -227,6 +286,14 @@ export type ClientMsg =
   | { t: "drw"; n: number; d: Drawing; done: boolean }
   /** Draw the Word: the scene I think the drawing is (index into the options), seconds after it appeared. */
   | { t: "dpick"; n: number; a: number; at: number }
+  /** Party games: a clue (The Intruder) or a made-up ending (Truth or Tale) in round n. */
+  | { t: "txt"; n: number; text: string }
+  /** Bible Emojis: my story (indexes into EMOJIS), and whether I'm finished. */
+  | { t: "emo"; n: number; e: number[]; done: boolean }
+  /** Party games: a choice (an answer, a character, a scene), seconds after it appeared. */
+  | { t: "pick"; n: number; a: number; at?: number }
+  /** Party games: the player I vote for. */
+  | { t: "vote"; n: number; id: string }
   | { t: "leave" }
   // host
   | { t: "start" }
@@ -236,4 +303,6 @@ export type ClientMsg =
   /** Draw the Word: cancel somebody's drawing (letters, numbers…), or go on without waiting. */
   | { t: "dvoid"; id: string; on: boolean }
   | { t: "next" }
+  /** Party games: hide something a player wrote (a clue by player id, an answer by index), or show it again. */
+  | { t: "hide"; id: string; on: boolean }
   | { t: "close" };

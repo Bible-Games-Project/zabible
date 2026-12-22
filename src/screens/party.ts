@@ -10,7 +10,7 @@ export const partySet = (game: GameDef): QuestionSet => ({ id: game.id, title: g
 
 /** A party game's page: how it's played, its choices, and the button that creates the room. */
 export function partyScreen(game: GameDef): HTMLElement {
-  const steps = game.id === "draw" ? t.drawHow : [];
+  const steps = game.how?.() ?? [];
   return h(
     "main",
     { class: "screen party" },
@@ -33,7 +33,7 @@ export function partyScreen(game: GameDef): HTMLElement {
             steps.map((s, i) => h("li", null, h("span", { class: "party-step-n" }, String(i + 1)), h("span", null, s))),
           ),
           game.options ? game.options() : null,
-          h("p", { class: "muted party-needs" }, t.drawNeeds),
+          h("p", { class: "muted party-needs" }, game.needs?.() ?? t.drawNeeds),
           h("button", { class: "btn primary big party-go", onclick: () => go({ name: "hostCreate", set: partySet(game), game }) }, t.hostRoom),
         ),
       ),
