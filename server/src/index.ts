@@ -83,6 +83,8 @@ function liveOptions(raw: unknown): LiveOptions {
     rounds: num(o.rounds, 1, 30),
     scenes: scenes(o.scenes),
     words: texts(o.words, 40, 4),
+    hints: Array.isArray(o.hints) ? o.hints.slice(0, 300).map((x) => clip(x, 200)) : undefined,
+    vague: texts(o.vague, 30, 1),
     facts: facts(o.facts),
     prompts: texts(o.prompts, 140, 3),
     track: num(o.track, 1000, 100000),

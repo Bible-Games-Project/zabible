@@ -3203,11 +3203,10 @@ h3 {
 }
 .pt-vote {
   font: inherit;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
   text-align: left;
   background: #fff;
   color: var(--ink);
@@ -3220,18 +3219,42 @@ h3 {
   touch-action: manipulation;
   transition: transform 0.08s, opacity 0.2s;
 }
+.pt-vote-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .pt-vote img {
-  grid-row: span 2;
-  height: 38px;
+  height: 30px;
 }
 .pt-vote-name {
   font-weight: 800;
   color: var(--pc);
 }
+/* the clue: what that player wrote, in a speech bubble */
 .pt-vote-clue {
-  font-weight: 600;
-  font-size: 1.05rem;
+  position: relative;
+  align-self: stretch;
+  font-weight: 800;
+  font-size: 1.25rem;
+  line-height: 1.2;
   overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--pc) 14%, #fff);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin-left: 6px;
+}
+.pt-vote-clue::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 14px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom-color: color-mix(in srgb, var(--pc) 14%, #fff);
+}
+.pt-votes.clues {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 }
 .pt-vote:active:not(:disabled) {
   transform: translateY(4px);
@@ -3612,4 +3635,42 @@ h3 {
 }
 .pt-result .pt-story {
   font-size: 2.2rem;
+}
+
+/* letter count in a text box, and a rule that lights up when broken */
+.pt-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.pt-field .pt-input {
+  padding-right: 58px;
+}
+.pt-count {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted, #8a84a3);
+  pointer-events: none;
+}
+.pt-count.full {
+  color: var(--danger);
+}
+.pt-input.shake {
+  animation: shake 0.25s;
+}
+.draw-rule.warn {
+  animation: rule-warn 1.2s;
+}
+@keyframes rule-warn {
+  0%, 60% { background: var(--danger); color: #fff; transform: scale(1.05); }
+  100% { transform: none; }
+}
+.draw-rule.small.warn {
+  border-radius: 10px;
+  padding: 2px 8px;
 }

@@ -252,6 +252,27 @@ export const pt: Strings = {
       "João Batista", "Pedro", "André", "João", "Mateus", "Tomé", "Judas", "Maria Madalena", "Marta", "Lázaro", "Zaqueu",
       "Nicodemos", "Pôncio Pilatos", "Rei Herodes", "Estêvão", "Paulo", "Barnabé", "Timóteo", "Lídia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "jardim, costela, primeiro homem, maçã", "jardim, serpente, primeira mulher, fruto", "irmão, ciúme, campo, sinal", "cordeiro, oferta, irmão, pastor",
+      "arca, dilúvio, arco-íris, pomba", "estrelas, promessa, tenda, nações", "riso, velhice, tenda, promessa", "altar, carneiro, poço, gêmeos",
+      "poço, camelos, gêmeos, véu", "escada, gêmeos, ensopado, luta", "ensopado, peludo, caçador, primogenitura", "poço, pastora, sete anos, amada",
+      "túnica, sonhos, Egito, irmãos", "cesto, sarça ardente, cajado, tábuas", "vara, sacerdote, irmão, bezerro", "tamborim, cântico, irmã, rio",
+      "Egito, pragas, coroa, carros", "trombetas, muralhas, batalha, sol", "cordão vermelho, espiões, muralha, telhado", "palmeira, juíza, profetisa, cântico",
+      "velo, tochas, cântaros, trombetas", "cabelo, força, leão, colunas", "trigo, sogra, fiel, campo", "nora, viúva, Belém, amarga",
+      "voz, templo, noite, ungir", "primeiro rei, alto, lança, ciúme", "funda, harpa, pastor, salmos", "gigante, armadura, pedra, filisteu",
+      "amigo, príncipe, flecha, fiel", "sabedoria, templo, bebê, riquezas", "fogo, corvos, carro, altar", "porção dobrada, manto, azeite, machado",
+      "peixe, Nínive, tempestade, planta", "leões, cova, sonhos, oração", "rainha, banquete, coragem, palácio", "paciência, sofrimento, amigos, feridas",
+      "brasa, serafins, visão, envia-me", "lágrimas, oleiro, cisterna, rolo", "muralhas, reconstruir, rei, taça", "velho, 969, avô, vida longa",
+      "anjo, manjedoura, mãe, Nazaré", "prima, velhice, bebê, saltou", "deserto, gafanhotos, mel, rio", "pescador, chaves, galo, rocha",
+      "pescador, irmão, rede, menino", "amado, águia, ilha, cartas", "publicano, evangelho, mesa, moedas", "dúvidas, feridas, gêmeo, tocar",
+      "prata, beijo, traição, bolsa", "jardim, túmulo, perfume, primeira", "cozinha, ocupada, irmã, convidados", "túmulo, quatro dias, amigo, Betânia",
+      "árvore, baixinho, impostos, casa", "noite, novo nascimento, fariseu, mirra", "bacia, governador, lavar-se, coroa", "estrela, magos, palácio, ciúme",
+      "pedras, diácono, céu, rosto", "cartas, Damasco, cego, navio", "encorajamento, viagens, campo, Chipre", "jovem, cartas, mãe, avó",
+      "púrpura, rio, comerciante, casa",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bíblia", "fé", "história", "Deus", "famoso", "antigo", "família", "oração", "corajoso", "viagem", "povo", "promessa", "caminho", "coração", "especial", "Israel"],
     // Truth or Tale
     bluffHow: [
       "Na tela grande aparece o começo de um fato bíblico verdadeiro (e surpreendente).",

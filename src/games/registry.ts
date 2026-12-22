@@ -74,6 +74,8 @@ export const PARTY_GAMES: GameDef[] = [
   }),
   partyGame("intruder", "#f28482", { rounds: R.INTRUDER_DEFAULT_ROUNDS, seconds: R.CLUE_DEFAULT_SECONDS }, R.INTRUDER_ROUND_STEPS, R.CLUE_SECOND_STEPS, () => ({
     words: t.party.intruderWords.slice(),
+    hints: t.party.intruderHints.slice(),
+    vague: t.party.intruderVague.slice(),
   })),
   partyGame("bluff", "#84dcc6", { rounds: R.BLUFF_DEFAULT_ROUNDS, seconds: R.WRITE_DEFAULT_SECONDS }, R.BLUFF_ROUND_STEPS, R.WRITE_SECOND_STEPS, () => ({
     facts: t.party.bluffFacts.map(([a, b, c]) => [a, b, c] as [string, string, string]),

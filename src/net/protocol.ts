@@ -53,6 +53,9 @@ export interface LiveOptions {
   scenes?: [string, string][];
   /** The Intruder: Bible characters (in the host's language). */
   words?: string[];
+  /** The Intruder, for the bots (test mode): clues per character ("a, b, c", same order as words) and vague words for an intruder bot. */
+  hints?: string[];
+  vague?: string[];
   /** Truth or Tale: [beginning, true ending, reference]. Never sent to the phones (the room sends each beginning when it is played). */
   facts?: [string, string, string][];
   /** Most Likely To: the questions. */

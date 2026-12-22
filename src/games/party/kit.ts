@@ -92,8 +92,13 @@ export interface Party {
   hidden(s: RoomState): Set<string>;
   /** Host: a button that hides (or shows again) a text. */
   hideButton(id: string, on: boolean): HTMLElement;
-  /** A text box with a Send button; Enter sends too. */
-  textForm(placeholder: string, max: number, send: (text: string) => void): { el: HTMLElement; input: HTMLInputElement };
+  /** A text box with a Send button and a letter count; Enter sends too. With `words`, a word more can't be typed (`tooMany` is told). */
+  textForm(
+    placeholder: string,
+    max: number,
+    send: (text: string) => void,
+    limit?: { words: number; tooMany: () => void },
+  ): { el: HTMLElement; input: HTMLInputElement };
   /** Answer buttons in the quiz colors. */
   answers(texts: (string | HTMLElement)[], choose: (i: number) => void): HTMLButtonElement[];
   /** Locks answer buttons on the chosen one. */
@@ -225,7 +230,7 @@ export function startParty(root: HTMLElement, session: LiveSession, conn: RoomCo
     hidden: (s) => new Set(s.pt?.hidden ?? []),
     hideButton: (id, on) =>
       h("button", { class: `btn small ${on ? "light" : "danger"} pt-hide`, onclick: () => conn.send({ t: "hide", id, on: !on }) }, on ? t.party.show : t.party.hide),
-    textForm(placeholder, max, send) {
+    textForm(placeholder, max, send, limit) {
       const input = h("input", {
         class: "pt-input",
         type: "text",
@@ -234,6 +239,27 @@ export function startParty(root: HTMLElement, session: LiveSession, conn: RoomCo
         autocomplete: "off",
         enterkeyhint: "send",
       }) as HTMLInputElement;
+      const counter = h("span", { class: "pt-count" }, `0/${max}`);
+      const shake = () => {
+        input.classList.remove("shake");
+        void input.offsetWidth;
+        input.classList.add("shake");
+      };
+      input.addEventListener("input", () => {
+        if (limit) {
+          // the space after the last word is fine; the first letter of one more word is not
+          const parts = input.value.split(/\s+/).filter(Boolean);
+          if (parts.length > limit.words) {
+            input.value = parts.slice(0, limit.words).join(" ") + " ";
+            shake();
+            limit.tooMany();
+          }
+        }
+        const n = [...input.value].length;
+        counter.textContent = `${n}/${max}`;
+        counter.classList.toggle("full", n >= max);
+        if (n >= max) shake();
+      });
       const go = () => {
         const text = input.value.replace(/\s+/g, " ").trim();
         if (!text) return input.focus();
@@ -245,7 +271,7 @@ export function startParty(root: HTMLElement, session: LiveSession, conn: RoomCo
           go();
         }
       });
-      const el = h("div", { class: "pt-form" }, input, h("button", { class: "btn primary", onclick: go }, t.party.send));
+      const el = h("div", { class: "pt-form" }, h("div", { class: "pt-field" }, input, counter), h("button", { class: "btn primary", onclick: go }, t.party.send));
       return { el, input };
     },
     answers: (texts, choose) =>

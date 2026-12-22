@@ -252,6 +252,27 @@ export const fr: Strings = {
       "Jean-Baptiste", "Pierre", "André", "Jean", "Matthieu", "Thomas", "Judas", "Marie-Madeleine", "Marthe", "Lazare", "Zachée",
       "Nicodème", "Ponce Pilate", "Hérode", "Étienne", "Paul", "Barnabas", "Timothée", "Lydie",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "jardin, côte, premier homme, pomme", "jardin, serpent, première femme, fruit", "frère, jalousie, champ, signe", "agneau, offrande, frère, berger",
+      "arche, déluge, arc-en-ciel, colombe", "étoiles, promesse, tente, nations", "rire, vieillesse, tente, promesse", "autel, bélier, puits, jumeaux",
+      "puits, chameaux, jumeaux, voile", "échelle, jumeaux, potage, lutte", "potage, velu, chasseur, droit d'aînesse", "puits, bergère, sept ans, bien-aimée",
+      "tunique, rêves, Égypte, frères", "panier, buisson ardent, bâton, tables", "bâton, prêtre, frère, veau d'or", "tambourin, cantique, sœur, fleuve",
+      "Égypte, plaies, couronne, chars", "trompettes, murailles, bataille, soleil", "cordon rouge, espions, muraille, toit", "palmier, juge, prophétesse, cantique",
+      "toison, torches, cruches, trompettes", "cheveux, force, lion, colonnes", "blé, belle-mère, fidèle, champ", "belle-fille, veuve, Bethléem, amère",
+      "voix, temple, nuit, onction", "premier roi, grand, lance, jalousie", "fronde, harpe, berger, psaumes", "géant, armure, caillou, Philistin",
+      "ami, prince, flèche, fidèle", "sagesse, temple, bébé, richesses", "feu, corbeaux, char, autel", "double part, manteau, huile, hache",
+      "poisson, Ninive, tempête, ricin", "lions, fosse, rêves, prière", "reine, festin, courage, palais", "patience, souffrance, amis, ulcères",
+      "charbon, séraphins, vision, envoie-moi", "larmes, potier, citerne, rouleau", "murailles, rebâtir, roi, coupe", "vieux, 969, grand-père, longue vie",
+      "ange, crèche, mère, Nazareth", "cousine, vieillesse, bébé, tressaillir", "désert, sauterelles, miel, fleuve", "pêcheur, clés, coq, rocher",
+      "pêcheur, frère, filet, garçon", "bien-aimé, aigle, île, lettres", "publicain, évangile, table, pièces", "doutes, plaies, jumeau, toucher",
+      "argent, baiser, trahison, bourse", "jardin, tombeau, parfum, première", "cuisine, affairée, sœur, invités", "tombeau, quatre jours, ami, Béthanie",
+      "arbre, petit, impôts, maison", "nuit, nouvelle naissance, pharisien, myrrhe", "bassin, gouverneur, mains lavées, couronne", "étoile, mages, palais, jalousie",
+      "lapidation, diacre, ciel, visage", "lettres, Damas, aveugle, bateau", "encouragement, voyages, champ, Chypre", "jeune, lettres, mère, grand-mère",
+      "pourpre, rivière, marchande, maison",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bible", "foi", "histoire", "Dieu", "célèbre", "ancien", "famille", "prière", "courageux", "voyage", "peuple", "promesse", "chemin", "cœur", "spécial", "Israël"],
     // Truth or Tale
     bluffHow: [
       "Le début d'un fait biblique vrai (et surprenant) s'affiche sur le grand écran.",

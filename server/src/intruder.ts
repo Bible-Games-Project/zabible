@@ -1,7 +1,7 @@
 import {
   CATCH_POINTS,
   CLUE_DEFAULT_SECONDS,
-  CLUE_MAX,
+  cleanClue,
   ESCAPE_POINTS,
   INTRUDER_DEFAULT_ROUNDS,
   VOTE_SECONDS,
@@ -9,7 +9,6 @@ import {
   WORD_GUESS_SECONDS,
   WORD_POINTS,
   caughtIntruders,
-  cleanText,
   intrudersFor,
 } from "../../src/games/party/rules";
 import type { ClientMsg, PartyState } from "../../src/net/protocol";
@@ -124,8 +123,16 @@ export class IntruderGame extends PartyGame<Fields> {
     this.used.add(this.word);
     const intruders = new Set(shuffle(people).slice(0, intrudersFor(people.length)));
     for (const p of people) p.intruder = intruders.has(p);
-    // bots write the name of some other character: a clue of sorts
-    for (const p of people) if (p.bot) p.clue = this.words[pickOne(this.words.map((_, i) => i).filter((i) => i !== this.word))] ?? "?";
+    // bots (test mode) give one of the character's clues; an intruder bot a vague word
+    const hints = (this.room.opts.hints?.[this.word] ?? "").split(",").map((x) => cleanClue(x)).filter(Boolean);
+    const vague = this.room.opts.vague ?? [];
+    const taken = new Set<string>();
+    for (const p of people) {
+      if (!p.bot) continue;
+      const pool = (p.intruder ? vague : hints).filter((x) => !taken.has(x));
+      p.clue = pool.length ? pickOne(pool) : "?";
+      taken.add(p.clue);
+    }
     this.step("clue", this.seconds, people.filter((p) => !p.bot));
     for (const p of people) if (p.ws) this.room.send(p.ws, this.secret(p));
   }
@@ -135,7 +142,7 @@ export class IntruderGame extends PartyGame<Fields> {
     if (!p.inRound || ("n" in msg && msg.n !== this.room.round)) return;
     const phase = this.room.phase;
     if (msg.t === "txt" && phase === "clue" && !p.done) {
-      const clue = cleanText(msg.text, CLUE_MAX);
+      const clue = cleanClue(msg.text);
       if (!clue) return;
       p.clue = clue;
       return this.finished(p);
@@ -166,7 +173,12 @@ export class IntruderGame extends PartyGame<Fields> {
 
   private startVote() {
     const people = this.playing();
-    for (const p of people) if (p.bot) p.vote = pickOne(people.filter((x) => x !== p)).id;
+    // a bot suspects an intruder now and then (more often when it is skilled)
+    for (const p of people) {
+      if (!p.bot) continue;
+      const suspects = people.filter((x) => x !== p && x.intruder && !p.intruder);
+      p.vote = (suspects.length && Math.random() < p.skill * 0.6 ? pickOne(suspects) : pickOne(people.filter((x) => x !== p))).id;
+    }
     this.step(
       "vote",
       VOTE_SECONDS,

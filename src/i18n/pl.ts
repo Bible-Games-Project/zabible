@@ -260,6 +260,27 @@ export const pl: Strings = {
       "Jan Chrzciciel", "Piotr", "Andrzej", "Jan", "Mateusz", "Tomasz", "Judasz", "Maria Magdalena", "Marta", "Łazarz", "Zacheusz",
       "Nikodem", "Poncjusz Piłat", "Król Herod", "Szczepan", "Paweł", "Barnaba", "Tymoteusz", "Lidia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "ogród, żebro, pierwszy człowiek, jabłko", "ogród, wąż, pierwsza kobieta, owoc", "brat, zazdrość, pole, znamię", "baranek, ofiara, brat, pasterz",
+      "arka, potop, tęcza, gołębica", "gwiazdy, obietnica, namiot, narody", "śmiech, starość, namiot, obietnica", "ołtarz, baran, studnia, bliźnięta",
+      "studnia, wielbłądy, bliźnięta, zasłona", "drabina, bliźnięta, soczewica, zmaganie", "soczewica, owłosiony, myśliwy, pierworództwo", "studnia, pasterka, siedem lat, ukochana",
+      "szata, sny, Egipt, bracia", "koszyk, płonący krzew, laska, tablice", "laska, kapłan, brat, złoty cielec", "bębenek, pieśń, siostra, rzeka",
+      "Egipt, plagi, korona, rydwany", "trąby, mury, bitwa, słońce", "czerwony sznur, zwiadowcy, mur, dach", "palma, sędzia, prorokini, pieśń",
+      "runo, pochodnie, dzbany, trąby", "włosy, siła, lew, kolumny", "pszenica, teściowa, wierna, pole", "synowa, wdowa, Betlejem, gorzka",
+      "głos, świątynia, noc, namaszczenie", "pierwszy król, wysoki, włócznia, zazdrość", "proca, harfa, pasterz, psalmy", "olbrzym, zbroja, kamień, Filistyn",
+      "przyjaciel, książę, strzała, wierny", "mądrość, świątynia, niemowlę, bogactwo", "ogień, kruki, rydwan, ołtarz", "podwójna część, płaszcz, oliwa, siekiera",
+      "ryba, Niniwa, burza, krzew", "lwy, jama, sny, modlitwa", "królowa, uczta, odwaga, pałac", "cierpliwość, cierpienie, przyjaciele, wrzody",
+      "węgiel, serafiny, wizja, poślij mnie", "łzy, garncarz, cysterna, zwój", "mury, odbudowa, król, puchar", "stary, 969, dziadek, długie życie",
+      "anioł, żłób, matka, Nazaret", "krewna, starość, niemowlę, poruszenie", "pustynia, szarańcza, miód, rzeka", "rybak, klucze, kogut, skała",
+      "rybak, brat, sieć, chłopiec", "umiłowany, orzeł, wyspa, listy", "celnik, ewangelia, stół, monety", "wątpliwości, rany, bliźniak, dotyk",
+      "srebrniki, pocałunek, zdrada, sakiewka", "ogród, grób, olejek, pierwsza", "kuchnia, zabiegana, siostra, goście", "grób, cztery dni, przyjaciel, Betania",
+      "drzewo, niski, podatki, dom", "noc, nowe narodzenie, faryzeusz, mirra", "misa, namiestnik, umycie rąk, korona", "gwiazda, mędrcy, pałac, zazdrość",
+      "kamienie, diakon, niebo, oblicze", "listy, Damaszek, ślepota, statek", "pocieszenie, podróże, pole, Cypr", "młody, listy, matka, babcia",
+      "purpura, rzeka, kupcowa, dom",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Biblia", "wiara", "historia", "Bóg", "słynny", "dawny", "rodzina", "modlitwa", "odważny", "podróż", "lud", "obietnica", "droga", "serce", "wyjątkowy", "Izrael"],
     // Truth or Tale
     bluffHow: [
       "Na dużym ekranie pojawia się początek prawdziwego (i zaskakującego) faktu z Biblii.",

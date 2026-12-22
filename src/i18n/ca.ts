@@ -252,6 +252,27 @@ export const ca: Strings = {
       "Joan Baptista", "Pere", "Andreu", "Joan", "Mateu", "Tomàs", "Judes", "Maria Magdalena", "Marta", "Llàtzer", "Zaqueu",
       "Nicodem", "Ponç Pilat", "Herodes", "Esteve", "Pau", "Bernabé", "Timoteu", "Lídia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "jardí, costella, primer home, poma", "jardí, serp, primera dona, fruit", "germà, gelosia, camp, senyal", "anyell, ofrena, germà, pastor",
+      "arca, diluvi, arc iris, colom", "estrelles, promesa, tenda, nacions", "riure, vellesa, tenda, promesa", "altar, marrà, pou, bessons",
+      "pou, camells, bessons, vel", "escala, bessons, guisat, lluita", "guisat, pelut, caçador, primogenitura", "pou, pastora, set anys, estimada",
+      "túnica, somnis, Egipte, germans", "cistell, esbarzer, vara, taules", "vara, sacerdot, germà, vedell d'or", "pandero, cant, germana, riu",
+      "Egipte, plagues, corona, carros", "trompetes, muralles, batalla, sol", "cordó vermell, espies, muralla, terrat", "palmera, jutgessa, profetessa, cant",
+      "velló, torxes, gerres, trompetes", "cabells, força, lleó, columnes", "blat, sogra, fidel, camp", "nora, vídua, Betlem, amarga",
+      "veu, temple, nit, ungir", "primer rei, alt, llança, gelosia", "fona, arpa, pastor, salms", "gegant, armadura, pedra, filisteu",
+      "amic, príncep, fletxa, fidel", "saviesa, temple, nadó, riqueses", "foc, corbs, carro, altar", "doble porció, mantell, oli, destral",
+      "peix, Nínive, tempesta, planta", "lleons, fossa, somnis, pregària", "reina, banquet, coratge, palau", "paciència, sofriment, amics, nafres",
+      "brasa, serafins, visió, envia'm", "llàgrimes, terrissaire, pou, rotlle", "muralles, reconstruir, rei, copa", "vell, 969, avi, llarga vida",
+      "àngel, menjadora, mare, Natzaret", "cosina, anciana, nadó, salt", "desert, llagostes, mel, riu", "pescador, claus, gall, roca",
+      "pescador, germà, xarxa, noi", "estimat, àguila, illa, cartes", "publicà, evangeli, taula, monedes", "dubtes, ferides, bessó, tocar",
+      "plata, petó, traïció, bossa", "jardí, sepulcre, perfum, primera", "cuina, atrafegada, germana, convidats", "sepulcre, quatre dies, amic, Betània",
+      "arbre, baixet, impostos, casa", "nit, nou naixement, fariseu, mirra", "gibrella, governador, rentar-se, corona", "estel, mags, palau, gelosia",
+      "pedres, diaca, cel, rostre", "cartes, camí, cec, vaixell", "encoratjament, viatges, camp, Xipre", "jove, cartes, mare, àvia",
+      "porpra, riu, comerciant, casa",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bíblia", "fe", "història", "Déu", "famós", "antic", "família", "pregària", "valent", "viatge", "poble", "promesa", "camí", "cor", "especial", "Israel"],
     // Truth or Tale
     bluffHow: [
       "A la pantalla gran apareix el començament d'un fet bíblic real (i sorprenent).",

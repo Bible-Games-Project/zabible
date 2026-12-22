@@ -252,6 +252,27 @@ export const nl: Strings = {
       "Johannes de Doper", "Petrus", "Andreas", "Johannes", "Matteüs", "Tomas", "Judas", "Maria Magdalena", "Marta", "Lazarus", "Zacheüs",
       "Nikodemus", "Pontius Pilatus", "Koning Herodes", "Stefanus", "Paulus", "Barnabas", "Timoteüs", "Lydia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "tuin, rib, eerste mens, appel", "tuin, slang, eerste vrouw, vrucht", "broer, jaloers, veld, teken", "lam, offer, broer, herder",
+      "ark, zondvloed, regenboog, duif", "sterren, belofte, tent, vele volken", "lachen, hoge leeftijd, tent, belofte", "altaar, ram, put, tweeling",
+      "put, kamelen, tweeling, sluier", "ladder, tweeling, linzensoep, worsteling", "linzensoep, harig, jager, eerstgeboorterecht", "put, herderin, zeven jaar, geliefd",
+      "mantel, dromen, Egypte, broers", "mandje, braamstruik, staf, stenen tafels", "staf, priester, broer, gouden kalf", "tamboerijn, lied, zus, rivier",
+      "Egypte, plagen, kroon, strijdwagens", "bazuinen, muren, strijd, zon", "rood koord, verspieders, muur, dak", "palmboom, richter, profetes, lied",
+      "vacht, fakkels, kruiken, bazuinen", "haar, kracht, leeuw, pilaren", "graan, schoonmoeder, trouw, veld", "schoondochter, weduwe, Bethlehem, bitter",
+      "stem, tempel, nacht, zalven", "eerste koning, lang, speer, jaloers", "slinger, harp, herder, psalmen", "reus, harnas, steen, Filistijn",
+      "vriend, prins, pijl, trouw", "wijsheid, tempel, baby, rijkdom", "vuur, raven, wagen, altaar", "dubbel deel, mantel, olie, bijl",
+      "vis, Nineve, storm, plant", "leeuwen, kuil, dromen, gebed", "koningin, feestmaal, moed, paleis", "geduld, lijden, vrienden, zweren",
+      "kool, serafs, visioen, zend mij", "tranen, pottenbakker, put, boekrol", "muren, herbouw, koning, beker", "oud, 969, grootvader, lang leven",
+      "engel, kribbe, moeder, Nazaret", "nicht, hoge leeftijd, baby, opspringen", "woestijn, sprinkhanen, honing, rivier", "visser, sleutels, haan, rots",
+      "visser, broer, net, jongen", "geliefd, adelaar, eiland, brieven", "tollenaar, evangelie, tafel, munten", "twijfel, wonden, tweeling, aanraken",
+      "zilverlingen, kus, verraad, geldbuidel", "tuin, graf, balsem, eerste", "keuken, druk, zus, gasten", "graf, vier dagen, vriend, Betanië",
+      "boom, klein, belasting, huis", "nacht, opnieuw geboren, farizeeër, mirre", "waskom, landvoogd, handen wassen, kroon", "ster, wijzen, paleis, jaloers",
+      "stenen, diaken, hemel, gezicht", "brieven, Damascus, blind, schip", "bemoediging, reizen, akker, Cyprus", "jong, brieven, moeder, grootmoeder",
+      "purper, rivier, koopvrouw, huis",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bijbel", "geloof", "verhaal", "God", "beroemd", "oud", "familie", "gebed", "dapper", "reis", "volk", "belofte", "onderweg", "hart", "bijzonder", "Israël"],
     // Truth or Tale
     bluffHow: [
       "Op het grote scherm verschijnt het begin van een waar (en verrassend) feit uit de Bijbel.",

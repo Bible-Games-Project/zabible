@@ -256,6 +256,27 @@ export const en = {
       "John the Baptist", "Peter", "Andrew", "John", "Matthew", "Thomas", "Judas", "Mary Magdalene", "Martha", "Lazarus", "Zacchaeus",
       "Nicodemus", "Pontius Pilate", "King Herod", "Stephen", "Paul", "Barnabas", "Timothy", "Lydia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "garden, rib, first man, apple", "garden, serpent, first woman, fruit", "brother, jealous, field, mark", "lamb, offering, brother, shepherd",
+      "ark, flood, rainbow, dove", "stars, promise, tent, many nations", "laughter, old age, tent, promise", "altar, ram, well, twins",
+      "well, camels, twins, veil", "ladder, twins, stew, wrestling", "stew, hairy, hunter, birthright", "well, shepherdess, seven years, beloved",
+      "coat, dreams, Egypt, brothers", "basket, burning bush, staff, tablets", "staff, priest, brother, golden calf", "tambourine, song, sister, river",
+      "Egypt, plagues, crown, chariots", "trumpets, walls, battle, sun", "red cord, spies, wall, roof", "palm tree, judge, prophetess, song",
+      "fleece, torches, jars, trumpets", "hair, strength, lion, pillars", "wheat, mother-in-law, loyal, field", "daughter-in-law, widow, Bethlehem, bitter",
+      "voice, temple, night, anointed", "first king, tall, spear, jealous", "sling, harp, shepherd, psalms", "giant, armor, stone, Philistine",
+      "friend, prince, arrow, loyal", "wisdom, temple, baby, riches", "fire, ravens, chariot, altar", "double portion, cloak, oil, axe",
+      "fish, Nineveh, storm, plant", "lions, den, dreams, prayer", "queen, banquet, courage, palace", "patience, suffering, friends, boils",
+      "coal, seraphim, vision, sent", "tears, potter, pit, scroll", "walls, rebuild, king, cup", "old, 969, grandfather, long life",
+      "angel, manger, mother, Nazareth", "cousin, old age, baby, leap", "desert, locusts, honey, river", "fisherman, keys, rooster, rock",
+      "fisherman, brother, net, boy", "beloved, eagle, island, letters", "tax collector, gospel, table, coins", "doubts, wounds, twin, touch",
+      "silver, kiss, betrayal, purse", "garden, tomb, perfume, first", "kitchen, busy, sister, guests", "tomb, four days, friend, Bethany",
+      "tree, short, tax, house", "night, born again, Pharisee, myrrh", "basin, governor, washing, crown", "star, wise men, palace, jealous",
+      "stones, deacon, heaven, face", "letters, road, blind, ship", "encouragement, journey, field, Cyprus", "young, letters, mother, grandmother",
+      "purple, river, merchant, house",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bible", "faith", "story", "God", "famous", "old", "family", "prayer", "brave", "journey", "people", "promise", "travel", "heart", "special", "Israel"],
     // Truth or Tale
     bluffHow: [
       "The start of a true (and surprising) Bible fact appears on the big screen.",

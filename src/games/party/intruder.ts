@@ -3,7 +3,7 @@ import type { RoomState } from "../../net/protocol";
 import { h } from "../../ui/dom";
 import { sfx } from "../../ui/sfx";
 import { gainedLine, resultCard, startParty, type Party, type PartyScreens } from "./kit";
-import { CLUE_MAX, VOTE_SECONDS, WORD_GUESS_SECONDS } from "./rules";
+import { CLUE_MAX, CLUE_WORDS, VOTE_SECONDS, WORD_GUESS_SECONDS } from "./rules";
 import type { LiveStart } from "../../screens/liveRoom";
 
 /** What this phone sent this round (so a new state keeps it locked). */
@@ -47,18 +47,33 @@ function clue(p: Party, s: RoomState) {
   const my = mine(p);
   const foot = h("div", { class: "pt-foot" });
   const lock = () => foot.replaceChildren(h("p", { class: "pt-mine" }, `“${my.clue ?? ""}”`), p.sentLine(s));
-  const form = p.textForm(t.party.intruderCluePlaceholder, CLUE_MAX, (text) => {
-    my.clue = text;
-    p.conn.send({ t: "txt", n: s.round, text });
-    sfx.tap();
-    lock();
-  });
+  const role = roleCard(p);
+  const form = p.textForm(
+    t.party.intruderCluePlaceholder,
+    CLUE_MAX,
+    (text) => {
+      my.clue = text;
+      p.conn.send({ t: "txt", n: s.round, text });
+      sfx.tap();
+      lock();
+    },
+    {
+      words: CLUE_WORDS,
+      // a third word: the rule lights up
+      tooMany: () => {
+        const rule = role.querySelector(".draw-rule");
+        rule?.classList.remove("warn");
+        void (rule as HTMLElement | null)?.offsetWidth;
+        rule?.classList.add("warn");
+      },
+    },
+  );
   p.stage.replaceChildren(
     h(
       "div",
       { class: "draw-phase pt-phase" },
       h("div", { class: "draw-top" }, h("span", { class: "quiz-round" }, t.roundOf(s.round, s.rounds)), p.timeBar(s.pt?.seconds ?? 45, p.left(s), () => !!my.clue)),
-      roleCard(p),
+      role,
       foot,
     ),
   );
@@ -68,6 +83,9 @@ function clue(p: Party, s: RoomState) {
     form.input.focus();
   }
 }
+
+/** A clue in quotes (not "—" or "(no clue)"). */
+const quoted = (clue: string) => (clue === "—" || clue === t.party.intruderNoClue ? clue : `“${clue}”`);
 
 /** The clues, by player (hidden ones as "—"). */
 function clueOf(s: RoomState, id: string) {
@@ -91,9 +109,8 @@ function vote(p: Party, s: RoomState) {
         style: `--pc:${who?.css ?? "#888"}`,
         onclick: () => choose(id),
       },
-      who ? h("img", { src: who.img, alt: "" }) : null,
-      h("span", { class: "pt-vote-name" }, who?.name ?? "?"),
-      h("span", { class: "pt-vote-clue" }, clueOf(s, id)),
+      h("span", { class: "pt-vote-who" }, who ? h("img", { src: who.img, alt: "" }) : null, h("span", { class: "pt-vote-name" }, who?.name ?? "?")),
+      h("span", { class: "pt-vote-clue" }, quoted(clueOf(s, id))),
     ) as HTMLButtonElement;
   });
   const mark = () => {
@@ -117,14 +134,14 @@ function vote(p: Party, s: RoomState) {
       h("div", { class: "draw-top" }, h("span", { class: "quiz-round" }, t.party.intruderVoteTitle), p.timeBar(VOTE_SECONDS, p.left(s), () => !!my.vote)),
       roleCard(p, true),
       h("p", { class: "pt-hint" }, t.party.intruderVoteHint),
-      h("div", { class: "pt-votes" }, buttons),
+      h("div", { class: "pt-votes clues" }, buttons),
       status,
     ),
   );
   if (my.vote || me.done) mark();
   // the host hid a clue: show it hidden
   p.onRefresh((x) => {
-    buttons.forEach((b, j) => (b.querySelector(".pt-vote-clue")!.textContent = clueOf(x, others[j])));
+    buttons.forEach((b, j) => (b.querySelector(".pt-vote-clue")!.textContent = quoted(clueOf(x, others[j]))));
     if (my.vote || x.players.find((q) => q.id === p.meId)?.done) status.lastElementChild?.lastElementChild?.replaceWith(p.count(x));
   });
 }
@@ -140,7 +157,7 @@ function hostClues(p: Party, s: RoomState) {
         "div",
         { class: `pt-clue card${off ? " off" : ""}${who?.done ? " done" : ""}`, style: `--pc:${who?.css ?? "#888"}` },
         p.chip(who),
-        h("b", { class: "pt-clue-text" }, off ? t.party.hidden : text || t.party.intruderNoClue),
+        h("b", { class: "pt-clue-text" }, off ? t.party.hidden : text ? `“${text}”` : t.party.intruderNoClue),
         text ? p.hideButton(id, off) : null,
       );
     });

@@ -252,6 +252,27 @@ export const de: Strings = {
       "Johannes der Täufer", "Petrus", "Andreas", "Johannes", "Matthäus", "Thomas", "Judas", "Maria Magdalena", "Marta", "Lazarus", "Zachäus",
       "Nikodemus", "Pontius Pilatus", "König Herodes", "Stephanus", "Paulus", "Barnabas", "Timotheus", "Lydia",
     ],
+    /** Clues the bots give, in the same order as intruderWords (comma-separated, one or two words each). */
+    intruderHints: [
+      "Garten, Rippe, erster Mensch, Apfel", "Garten, Schlange, erste Frau, Frucht", "Bruder, Neid, Feld, Zeichen", "Lamm, Opfer, Bruder, Hirte",
+      "Arche, Sintflut, Regenbogen, Taube", "Sterne, Verheißung, Zelt, viele Völker", "Lachen, hohes Alter, Zelt, Verheißung", "Altar, Widder, Brunnen, Zwillinge",
+      "Brunnen, Kamele, Zwillinge, Schleier", "Himmelsleiter, Zwillinge, Linsengericht, Ringkampf", "Linsengericht, behaart, Jäger, Erstgeburt", "Brunnen, Hirtin, sieben Jahre, geliebt",
+      "bunter Rock, Träume, Ägypten, Brüder", "Körbchen, Dornbusch, Stab, Gesetzestafeln", "Stab, Priester, Bruder, goldenes Kalb", "Pauke, Lied, Schwester, Fluss",
+      "Ägypten, Plagen, Krone, Streitwagen", "Posaunen, Mauern, Schlacht, Sonne", "rotes Seil, Kundschafter, Mauer, Dach", "Palme, Richterin, Prophetin, Lied",
+      "Vlies, Fackeln, Krüge, Posaunen", "Haare, Kraft, Löwe, Säulen", "Ähren, Schwiegermutter, treu, Feld", "Schwiegertochter, Witwe, Bethlehem, bitter",
+      "Stimme, Tempel, Nacht, salben", "erster König, groß, Speer, Neid", "Schleuder, Harfe, Hirte, Psalmen", "Riese, Rüstung, Stein, Philister",
+      "Freund, Prinz, Pfeil, treu", "Weisheit, Tempel, Baby, Reichtum", "Feuer, Raben, Wagen, Altar", "doppelter Anteil, Mantel, Öl, Axt",
+      "Fisch, Ninive, Sturm, Staude", "Löwen, Grube, Träume, Gebet", "Königin, Festmahl, Mut, Palast", "Geduld, Leiden, Freunde, Geschwüre",
+      "Kohle, Serafim, Vision, sende mich", "Tränen, Töpfer, Zisterne, Schriftrolle", "Mauern, Wiederaufbau, König, Becher", "uralt, 969, Großvater, langes Leben",
+      "Engel, Krippe, Mutter, Nazaret", "Verwandte, hohes Alter, Baby, hüpfen", "Wüste, Heuschrecken, Honig, Fluss", "Fischer, Schlüssel, Hahn, Fels",
+      "Fischer, Bruder, Netz, Junge", "Lieblingsjünger, Adler, Insel, Briefe", "Zöllner, Evangelium, Tisch, Münzen", "Zweifel, Wunden, Zwilling, berühren",
+      "Silberlinge, Kuss, Verrat, Geldbeutel", "Garten, Grab, Salböl, erste", "Küche, beschäftigt, Schwester, Gäste", "Grab, vier Tage, Freund, Betanien",
+      "Baum, klein, Zoll, Haus", "Nacht, neu geboren, Pharisäer, Myrrhe", "Waschschüssel, Statthalter, Hände waschen, Krone", "Stern, Weise, Palast, Neid",
+      "Steine, Diakon, Himmel, Angesicht", "Briefe, Damaskus, blind, Schiff", "Ermutigung, Reisen, Acker, Zypern", "jung, Briefe, Mutter, Großmutter",
+      "Purpur, Fluss, Händlerin, Haus",
+    ],
+    /** What the intruder bots say: vague words that fit many characters. */
+    intruderVague: ["Bibel", "Glaube", "Geschichte", "Gott", "berühmt", "alt", "Familie", "Gebet", "mutig", "Reise", "Volk", "Verheißung", "unterwegs", "Herz", "besonders", "Israel"],
     // Truth or Tale
     bluffHow: [
       "Auf dem großen Bildschirm erscheint der Anfang einer wahren (und überraschenden) Tatsache aus der Bibel.",

@@ -29,8 +29,14 @@ export const INTRUDER_ROUND_STEPS = [2, 3, 4, 5, 6];
 export const INTRUDER_DEFAULT_ROUNDS = 3;
 export const CLUE_SECOND_STEPS = [30, 45, 60];
 export const CLUE_DEFAULT_SECONDS = 45;
-/** Longest clue (one or two words). */
-export const CLUE_MAX = 24;
+/** Longest clue, and how many words it may have. */
+export const CLUE_MAX = 20;
+export const CLUE_WORDS = 2;
+
+/** A clue as the room keeps it: cleaned, at most CLUE_WORDS words and CLUE_MAX characters. */
+export function cleanClue(raw: unknown): string {
+  return cleanText(cleanText(raw, 200).split(" ").slice(0, CLUE_WORDS).join(" "), CLUE_MAX);
+}
 export const VOTE_SECONDS = 30;
 /** Seconds the intruders get to guess the character. */
 export const WORD_GUESS_SECONDS = 15;
