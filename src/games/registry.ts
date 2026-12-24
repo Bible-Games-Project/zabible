@@ -1,6 +1,7 @@
 import { drawOptions, partyOptions, redSeaOptions, solomonOptions, type PartyOptions } from "../data/storage";
 import { partyOptionsPanel } from "./party/options";
 import * as R from "./party/rules";
+import * as D from "./party/donkeyData";
 import { drawOptionsPanel } from "./draw/options";
 import { t } from "../i18n";
 import { isTestMode } from "../dev";
@@ -86,12 +87,19 @@ export const PARTY_GAMES: GameDef[] = [
   partyGame("emoji", "#a0c4ff", { rounds: R.EMOJI_DEFAULT_ROUNDS, seconds: R.COMPOSE_DEFAULT_SECONDS }, R.EMOJI_ROUND_STEPS, R.COMPOSE_SECOND_STEPS, () => ({
     scenes: t.drawScenes.map(([text, ref]) => [text, ref] as [string, string]),
   })),
+  partyGame("donkey", "#8fcbe6", { rounds: D.DONKEY_DEFAULT_ROUNDS, seconds: D.ASK_SECONDS }, D.DONKEY_ROUND_STEPS, null, () => ({
+    people: t.party.donkeyPeople.slice(),
+    asks: t.party.donkeyQuestions.slice(),
+  })),
+  partyGame("scroll", "#d98b5f", { rounds: R.SCROLL_DEFAULT_ROUNDS, seconds: R.SCROLL_DEFAULT_SECONDS }, R.SCROLL_ROUND_STEPS, R.SCROLL_SECOND_STEPS, () => ({
+    stories: t.party.scrollStories.map((s) => s.slice()),
+  })),
   game("whoami", { cover: img("party/whoami.webp"), color: "#c7a6f2", ready: false, party: true }),
 ];
 
 /** One of the party games in src/games/party: its page, its choices and its content in the host's language. */
 function partyGame(
-  id: "intruder" | "bluff" | "likely" | "emoji",
+  id: "intruder" | "bluff" | "likely" | "emoji" | "donkey" | "scroll",
   color: string,
   fallback: PartyOptions,
   rounds: number[],
@@ -107,7 +115,7 @@ function partyGame(
     liveOptions: () => ({ ...partyOptions(id, fallback), test: isTestMode() || undefined, ...content() }),
     options: partyOptionsPanel(id, fallback, [
       { key: "rounds", label: () => (id === "likely" ? t.party.questions : t.drawRounds), steps: rounds },
-      ...(seconds ? [{ key: "seconds" as const, label: () => (id === "emoji" ? t.party.timeToTell : t.party.timeToWrite), steps: seconds, seconds: true }] : []),
+      ...(seconds ? [{ key: "seconds" as const, label: () => (id === "emoji" ? t.party.timeToTell : id === "scroll" ? t.party.scrollTime : t.party.timeToWrite), steps: seconds, seconds: true }] : []),
     ]),
     how: () => t.party[`${id}How`],
     needs: () => t.party.needs3,

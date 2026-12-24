@@ -311,6 +311,21 @@ bgp-admin at `templates/agent-docs/`, so ask before adding it.
   `public/img/party/<id>.webp` are flat SVGs drawn by hand and rendered in Chromium (no image
   API had credit then). Need 3 players; bots only in test mode. Adding i18n blocks to 13
   files was done with a small bun script inserting before `drawScenes:`.
+- Two more party games (Dec 2026), on the same frame:
+  - **Balaam's Donkey** (`donkey`, a reverse Akinator). The donkey thinks of a character.
+    Players take turns choosing one of 4 offered questions, and it answers yes, no or "sort
+    of". Anyone may guess once per round: the earlier, the more points; a wrong guess loses
+    points. The 54 characters × 33 questions answer table is in
+    `src/games/party/donkeyData.ts`; every character has a distinct answer vector, so keep
+    it that way when you add one. Names and questions are i18n in the same order, and
+    phones fade characters that no longer fit. The host art is `img/party/donkey-talk.webp`.
+  - **The Broken Scroll** (`scroll`, Jeremiah 36). Teams are named after tribes (one team
+    under 6 players). Each team gets a story cut into 6 events, dealt to the phones as
+    `secret`. Players talk aloud, place the pieces in the shared scroll, then check it;
+    a wrong check says how many pieces are in place and locks checking for 4 s. Stories
+    (`t.party.scrollStories`, [title, ref, 6 events]) are stripped from players' opts in
+    `room.ts` welcome. Piece numbers are shuffled per team, so they reveal nothing.
+  - Test either one with `wrangler dev` and bots.
 - **Lobby fun** (every live room's waiting room, `src/screens/lobbyFun.ts`, used by
   `hostLobby`/`playerLobby` in liveShell.ts): the big screen has a meadow where the
   players walk (they walk in with a sound), a rotating "Did you know?" fact

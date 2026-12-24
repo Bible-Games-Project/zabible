@@ -3,12 +3,14 @@ import { BOT_NAMES, COLORS, MAX_PLAYERS } from "../../src/games/ark/rules";
 import { LOBBY_REACTIONS, lobbyTapsGoal, type ClientMsg, type LiveGame, type LiveOptions, type Phase, type PlayerInfo, type RoomState, type ServerMsg } from "../../src/net/protocol";
 import { ArkGame } from "./ark";
 import { BluffGame } from "./bluff";
+import { DonkeyGame } from "./donkey";
 import { DrawGame } from "./draw";
 import { EmojiGame } from "./emoji";
 import { stopTimer, type GameLogic, type Player, type RoomApi } from "./game";
 import { IntruderGame } from "./intruder";
 import { LikelyGame } from "./likely";
 import { RedSeaGame } from "./redsea";
+import { ScrollGame } from "./scroll";
 import { SolomonGame } from "./solomon";
 
 /** A room (and its code) never lives longer than this. */
@@ -46,6 +48,10 @@ function makeGame(game: LiveGame, room: RoomApi): GameLogic {
       return new LikelyGame(room);
     case "emoji":
       return new EmojiGame(room);
+    case "donkey":
+      return new DonkeyGame(room);
+    case "scroll":
+      return new ScrollGame(room);
     default:
       return new ArkGame(room);
   }
@@ -167,7 +173,7 @@ export class Room implements DurableObject {
 
   private welcome(meta: Meta, role: "host" | "player", p?: Player): ServerMsg {
     // Truth or Tale's true endings stay in the room: the phones only get each beginning when it is played
-    const opts = role === "player" && meta.opts?.facts ? { ...meta.opts, facts: undefined } : (meta.opts ?? {});
+    const opts = role === "player" && (meta.opts?.facts || meta.opts?.stories) ? { ...meta.opts, facts: undefined, stories: undefined } : (meta.opts ?? {});
     return { t: "welcome", role, code: meta.code, id: p?.id, token: p?.token, set: meta.set, game: meta.game ?? "ark", opts };
   }
 

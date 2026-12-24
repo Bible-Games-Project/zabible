@@ -1,5 +1,7 @@
 import type { Question, QuestionSet } from "../../src/data/types";
 import { isLang } from "../../src/i18n/langs";
+import { DONKEY_PEOPLE, DONKEY_QUESTION_COUNT } from "../../src/games/party/donkeyData";
+import { SCROLL_PIECES } from "../../src/games/party/rules";
 import { LIVE_GAMES, PARTY_LIVE, type LiveGame, type LiveOptions } from "../../src/net/protocol";
 import { AI_BATCH, AI_MAX_QUESTIONS, flagged, generateSet, type AiProviders, type WorkersAi } from "./ai";
 import { Library } from "./library";
@@ -87,6 +89,9 @@ function liveOptions(raw: unknown): LiveOptions {
     vague: texts(o.vague, 30, 1),
     facts: facts(o.facts),
     prompts: texts(o.prompts, 140, 3),
+    people: exactly(o.people, 40, DONKEY_PEOPLE.length),
+    asks: exactly(o.asks, 120, DONKEY_QUESTION_COUNT),
+    stories: stories(o.stories),
     track: num(o.track, 1000, 100000),
     endOnFirst: typeof o.endOnFirst === "boolean" ? o.endOnFirst : undefined,
     test: o.test === true ? true : undefined,
@@ -112,6 +117,25 @@ function texts(raw: unknown, max: number, least: number): string[] | undefined {
   return out.length >= least ? out : undefined;
 }
 
+/** Balaam's Donkey's names and questions: exactly `count` short texts (they go by index). */
+function exactly(raw: unknown, max: number, count: number): string[] | undefined {
+  if (!Array.isArray(raw) || raw.length !== count) return undefined;
+  const out = raw.map((x) => clip(x, max));
+  return out.every(Boolean) ? out : undefined;
+}
+
+/** The Broken Scroll's stories: [title, reference, the events in order]. */
+function stories(raw: unknown): string[][] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: string[][] = [];
+  for (const s of raw.slice(0, 100)) {
+    if (!Array.isArray(s) || s.length !== 2 + SCROLL_PIECES) continue;
+    const story = [clip(s[0], 60), clip(s[1], 40), ...s.slice(2).map((x) => clip(x, 100))];
+    if (story[0] && story.slice(2).every(Boolean)) out.push(story);
+  }
+  return out.length ? out : undefined;
+}
+
 /** Truth or Tale's facts: [beginning, true ending, reference]. */
 function facts(raw: unknown): [string, string, string][] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -132,6 +156,8 @@ const PARTY_CONTENT: Partial<Record<LiveGame, (o: LiveOptions) => unknown>> = {
   intruder: (o) => o.words,
   bluff: (o) => o.facts,
   likely: (o) => o.prompts,
+  donkey: (o) => o.people && o.asks,
+  scroll: (o) => o.stories,
 };
 
 const library = (env: Env) => env.LIBRARY.get(env.LIBRARY.idFromName("main"));

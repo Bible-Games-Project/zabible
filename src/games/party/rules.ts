@@ -132,3 +132,36 @@ export function cleanStory(raw: unknown): number[] {
     .filter((x) => x >= 0 && x < EMOJIS.length)
     .slice(0, MAX_EMOJIS);
 }
+
+// ---- The Broken Scroll
+
+export const SCROLL_ROUND_STEPS = [2, 3, 5];
+export const SCROLL_DEFAULT_ROUNDS = 3;
+export const SCROLL_SECOND_STEPS = [60, 90, 120];
+export const SCROLL_DEFAULT_SECONDS = 90;
+/** Events in every story (pieces of a scroll). */
+export const SCROLL_PIECES = 6;
+/** Tribes the teams are named after (t.party.scrollTribes, Genesis 49), with their emoji and colour. */
+export const SCROLL_TRIBES: [emoji: string, color: string][] = [
+  ["🦁", "#f4a261"],
+  ["⛵", "#4ea8de"],
+  ["🦌", "#6cc070"],
+  ["🐺", "#9b7fd1"],
+  ["🍞", "#e0b04f"],
+  ["🌳", "#2a9d8f"],
+];
+/** Teams for this many players: one team up to 5, then about 4 per team, at most one per tribe. */
+export const scrollTeams = (players: number) => (players < 6 ? 1 : Math.min(SCROLL_TRIBES.length, Math.round(players / 4)));
+/** After a wrong check the team waits this long before checking again. */
+export const CHECK_LOCK_MS = 4000;
+/**
+ * Points for every member of a team: finishing (more when quick, less for every wrong check), a bonus
+ * for the first team to finish (with more than one team), and when time runs out, some for each
+ * event in its place.
+ */
+export const SCROLL_DONE_POINTS = 200;
+export const SCROLL_SECOND_POINTS = 3;
+export const SCROLL_CHECK_COST = 30;
+export const SCROLL_MIN_POINTS = 60;
+export const SCROLL_FIRST_POINTS = 100;
+export const SCROLL_SLOT_POINTS = 20;

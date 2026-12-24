@@ -7,10 +7,10 @@ import type { QuestionSet } from "../data/types";
 import type { Drawing } from "../games/draw/rules";
 
 /** The games a room can play. */
-export type LiveGame = "ark" | "redsea" | "solomon" | "draw" | "intruder" | "bluff" | "likely" | "emoji";
-export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon", "draw", "intruder", "bluff", "likely", "emoji"];
+export type LiveGame = "ark" | "redsea" | "solomon" | "draw" | "intruder" | "bluff" | "likely" | "emoji" | "donkey" | "scroll";
+export const LIVE_GAMES: LiveGame[] = ["ark", "redsea", "solomon", "draw", "intruder", "bluff", "likely", "emoji", "donkey", "scroll"];
 /** Party games: no question set, they play with the content in their options. */
-export const PARTY_LIVE: LiveGame[] = ["draw", "intruder", "bluff", "likely", "emoji"];
+export const PARTY_LIVE: LiveGame[] = ["draw", "intruder", "bluff", "likely", "emoji", "donkey", "scroll"];
 
 export type Phase =
   | "lobby"
@@ -38,7 +38,11 @@ export type Phase =
   | "write"
   | "vote"
   | "compose"
-  | "show";
+  | "show"
+  // Balaam's Donkey: somebody picks a question, the donkey answers; The Broken Scroll: putting the scroll in order
+  | "turn"
+  | "reply"
+  | "build";
 
 /** The choices made on the game card when the room was created. */
 export interface LiveOptions {
@@ -60,6 +64,11 @@ export interface LiveOptions {
   facts?: [string, string, string][];
   /** Most Likely To: the questions. */
   prompts?: string[];
+  /** Balaam's Donkey: the characters' names and the questions (same order as donkeyData.ts). */
+  people?: string[];
+  asks?: string[];
+  /** The Broken Scroll: [title, reference, the 6 events in order]. Never sent to the phones. */
+  stories?: string[][];
   /** Test mode (preview only): games without bots allow them, so one person can try them alone. */
   test?: boolean;
 }
@@ -140,6 +149,35 @@ export interface PartyState {
   seq?: number[];
   o?: number[];
   right?: number;
+  /** Balaam's Donkey: the questions asked and the donkey's answers [question, answer], who is asking, the questions they choose from, who has guessed. */
+  dq?: [number, number][];
+  asker?: string;
+  offer?: number[];
+  gs?: string[];
+  /** Balaam's Donkey, once revealed (the character is in `word`): [player, character guessed, questions asked when they guessed]. */
+  dg?: [string, number, number][];
+  /** The Broken Scroll: every team's scroll. */
+  sc?: ScrollTeam[];
+}
+
+/** The Broken Scroll: one team's scroll on screen. Pieces are numbered per team (0-5, not their place). */
+export interface ScrollTeam {
+  /** The tribe (index into t.party.scrollTribes), the story's title and reference, the members. */
+  t: number;
+  title: string;
+  ref: string;
+  m: string[];
+  /** The slots, top to bottom: [piece, its text], or null when empty. */
+  sl: ([number, string] | null)[];
+  /** Wrong checks, seconds it took (0 = not finished), finishing place, pieces in place at the last check (-1 = none since), ms it can't check yet. */
+  c: number;
+  d: number;
+  pl: number;
+  ok: number;
+  lk: number;
+  /** Once revealed: the events in the right order, and the points each member won. */
+  ans?: string[];
+  pts?: number;
 }
 
 /** Draw the Word: one drawing of the round, once it is shown. Scenes are indexes into opts.scenes. */
@@ -272,9 +310,9 @@ export type ServerMsg =
   /**
    * Party games, to one phone. The Intruder: your character (w; -1 = you are the intruder), later the
    * characters to guess from (o). Truth or Tale: the answers you wrote (own). Bible Emojis: the scene
-   * to tell (s) and your story so far (e, after a reconnection).
+   * to tell (s) and your story so far (e, after a reconnection). The Broken Scroll: your pieces (own) and their texts (tx).
    */
-  | { t: "secret"; n: number; w?: number; o?: number[]; own?: number[]; s?: number; e?: number[] }
+  | { t: "secret"; n: number; w?: number; o?: number[]; own?: number[]; s?: number; e?: number[]; tx?: string[] }
   /** Truth or Tale: what you wrote is the true ending: write something else. */
   | { t: "nope"; n: number }
   | { t: "error"; code: "notfound" | "full" | "badkey" | "badname" }
@@ -299,6 +337,11 @@ export type ClientMsg =
   | { t: "emo"; n: number; e: number[]; done: boolean }
   /** Party games: a choice (an answer, a character, a scene), seconds after it appeared. */
   | { t: "pick"; n: number; a: number; at?: number }
+  /** Balaam's Donkey: the character I think it is. */
+  | { t: "guess"; n: number; w: number }
+  /** The Broken Scroll: put piece k in slot s (-1: take it out), or check the scroll. */
+  | { t: "place"; n: number; k: number; s: number }
+  | { t: "check"; n: number }
   /** Party games: the player I vote for. */
   | { t: "vote"; n: number; id: string }
   /** Lobby fun: my character jumps, a reaction (index into LOBBY_REACTIONS), or n taps for the shared bar. */
